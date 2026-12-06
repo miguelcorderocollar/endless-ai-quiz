@@ -3080,7 +3080,7 @@
       "naming"
     ],
     "difficulty": 1,
-    "explanation": "Argon, Carbon, Neon and Hydrogen are all chemical elements. Google announced Argon and Carbon in October 2026 and Neon and Hydrogen in November, so the Gemini 4 tiers are told apart by element rather than by the Pro, Flash or Ultra labels used for earlier Gemini generations.",
+    "explanation": "Argon, Carbon, Neon and Hydrogen are all chemical elements. Google announced Argon and Carbon in October 2026 and Neon and Hydrogen in November. It has not said why it chose element names, only used them in place of the Pro, Flash and Ultra labels of earlier Gemini generations.",
     "source": {
       "kind": "url",
       "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-november-2026/",
