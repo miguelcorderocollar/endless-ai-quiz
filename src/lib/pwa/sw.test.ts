@@ -144,8 +144,11 @@ function boot() {
       waitUntil: (work: Promise<unknown>) => void waits.push(work),
     };
     listeners.get(type)!(event);
+    // `waitUntil` may be called while the `respondWith` promise is pending, as
+    // a worker may, so settle the answer first and then everything it queued.
+    const response = answer ? await answer : undefined;
     await Promise.all(waits);
-    return { handled: answer !== undefined, response: answer ? await answer : undefined };
+    return { handled: answer !== undefined, response };
   }
 
   const request = (path: string, mode = "no-cors") => ({
@@ -342,6 +345,138 @@ describe("what the asset cache never evicts or prunes", () => {
     await worker.activate();
 
     expect(order).toEqual(["claim after 1 cached"]);
+  });
+});
+
+describe("a failure never costs the player an asset or an upgrade", () => {
+  it("returns a fetched asset even when storing or trimming it fails", async () => {
+    const worker = boot();
+    worker.network.routes.set("/_next/static/chunks/fresh.js", () => new Response("fresh"));
+    worker.assets.keys = () => Promise.reject(new Error("quota"));
+    worker.assets.put = () => Promise.reject(new Error("quota"));
+
+    const { handled, response } = await worker.get("/_next/static/chunks/fresh.js");
+
+    expect(handled).toBe(true);
+    expect(await response!.text()).toBe("fresh");
+  });
+
+  it("returns the asset before it trims, and an odd url() in a stylesheet cannot break either", async () => {
+    const worker = boot();
+    const cap = worker.constant<number>("MAX_ASSET_ENTRIES");
+    await worker.shell.put("/", new Response(html("/_next/static/css/app.css")));
+    await worker.assets.put("/_next/static/css/app.css", new Response("a{b:url(http://[oops)}"));
+    for (let i = 0; i < cap; i++) {
+      await worker.assets.put(`/_next/static/chunks/stale-${i}.js`, new Response("x"));
+    }
+    worker.network.routes.set("/_next/static/chunks/fresh.js", () => new Response("fresh"));
+
+    const { response } = await worker.get("/_next/static/chunks/fresh.js");
+
+    expect(await response!.text()).toBe("fresh");
+    // Trimmed anyway: the odd reference is skipped, not fatal.
+    expect(worker.assets.paths()).toHaveLength(cap);
+  });
+
+  it("still carries, warms and prunes when one earlier activation step throws", async () => {
+    const worker = boot();
+    serve(worker, ["/_next/static/chunks/new.js"]);
+    await worker.assets.put("/_next/static/chunks/old.js", new Response("old"));
+    await worker.install();
+    // Reading the bank for the carry-forward check blows up.
+    const shellMatch = worker.shell.match.bind(worker.shell);
+    worker.shell.match = (request: string | { url: string }) =>
+      absolute(request).endsWith("/bank.json") ? Promise.reject(new Error("boom")) : shellMatch(request);
+
+    await worker.activate();
+
+    expect(worker.assets.paths()).toEqual(["/_next/static/chunks/new.js"]);
+  });
+});
+
+describe("an upgrade applied offline", () => {
+  const OLD_SHELL = "endless-ai:shell:v-old";
+  const OLD_ASSETS = "endless-ai:assets:v-old";
+
+  it("has every chunk of the new shell already, because install warmed them while online", async () => {
+    const worker = boot();
+    worker.stores.set(OLD_ASSETS, new FakeCache(() => Promise.reject(new Error("unused"))));
+    worker.stores.set(OLD_SHELL, new FakeCache(() => Promise.reject(new Error("unused"))));
+    serve(worker, ["/_next/static/chunks/shared.js", "/_next/static/chunks/new.js"]);
+    await worker.install();
+    // The player taps reload on the update prompt with the network gone.
+    worker.network.offline = true;
+    worker.fetched.length = 0;
+
+    await worker.activate();
+
+    expect(worker.assets.paths().sort()).toEqual([
+      "/_next/static/chunks/new.js",
+      "/_next/static/chunks/shared.js",
+    ]);
+    expect(worker.fetched).toEqual([]);
+    expect(worker.stores.has(OLD_ASSETS)).toBe(false);
+  });
+
+  it("warms from any existing cache when there is no network", async () => {
+    const worker = boot();
+    const oldAssets = new FakeCache(() => Promise.reject(new Error("unused")));
+    worker.stores.set(OLD_ASSETS, oldAssets);
+    await oldAssets.put("/_next/static/chunks/shared.js", new Response("shared"));
+    await worker.shell.put("/", new Response(html("/_next/static/chunks/shared.js")));
+    worker.network.offline = true;
+
+    await worker.activate();
+
+    expect(worker.assets.paths()).toEqual(["/_next/static/chunks/shared.js"]);
+    expect(worker.fetched).toEqual([]);
+  });
+
+  it("does not delete the old caches when the new shell could not be completed", async () => {
+    const worker = boot();
+    worker.stores.set(OLD_ASSETS, new FakeCache(() => Promise.reject(new Error("unused"))));
+    // An install that cached nothing: no HTML to warm from.
+    worker.network.offline = true;
+    await worker.install();
+
+    await worker.activate();
+
+    expect(worker.stores.has(OLD_ASSETS)).toBe(true);
+  });
+
+  it("deletes them once the new shell is complete", async () => {
+    const worker = boot();
+    worker.stores.set(OLD_ASSETS, new FakeCache(() => Promise.reject(new Error("unused"))));
+    serve(worker, ["/_next/static/chunks/a.js"]);
+    await worker.install();
+
+    await worker.activate();
+
+    expect(worker.stores.has(OLD_ASSETS)).toBe(false);
+  });
+});
+
+describe("a route whose precache failed is carried forward", () => {
+  const OLD_SHELL = "endless-ai:shell:v-old";
+
+  it("copies the old shell's document for a route the new shell lacks", async () => {
+    const worker = boot();
+    serve(worker, ["/_next/static/chunks/a.js"]);
+    // A flaky 5xx on `/` during install.
+    worker.network.routes.set("/", () => new Response("down", { status: 503 }));
+    const old = new FakeCache(() => Promise.reject(new Error("unused")));
+    worker.stores.set(OLD_SHELL, old);
+    await old.put("/", new Response("old home"));
+    await old.put("/categories", new Response("old categories"));
+
+    await worker.install();
+    expect(await worker.shell.match("/")).toBeUndefined();
+    await worker.activate();
+
+    expect(await (await worker.shell.match("/"))!.text()).toBe("old home");
+    // Present in the new shell already: not overwritten by the old one.
+    expect(await (await worker.shell.match("/categories"))!.text()).toContain("<html>");
+    expect(worker.stores.has(OLD_SHELL)).toBe(false);
   });
 });
 

@@ -40,6 +40,13 @@
  * fresh shell references, and capped at `MAX_ASSET_ENTRIES` between activations,
  * because a deploy that does not touch this file never re-runs `activate`.
  *
+ * Known limits, accepted: cache keys include the query string, so if the host
+ * ever appends one to asset URLs (Vercel skew protection's `?dpl=`), those
+ * requests miss the entries stored without it and go to the network. Lazy
+ * chunks (loaded by webpack's runtime, named in no HTML or CSS) are cached when
+ * first used, and an activation without a `VERSION` bump can prune one the
+ * shell does not mention; it is fetched again on demand.
+ *
  * `VERSION` is the cache key. `sw.js` is served from `public/`, so Next does
  * not fingerprint it and a deploy will not retire the old caches on its own.
  * Bump VERSION by hand when the shell needs to be rebuilt from scratch; normal
@@ -181,18 +188,27 @@ async function handleDocument(request, url) {
   }
 }
 
-async function handleAsset(request) {
+async function handleAsset(event) {
+  const request = event.request;
   // Global lookup, not the asset cache alone: precached entries live in the
   // shell cache (`/bank.json` among them), and a hit there is as good as one
   // here. Only same-origin static assets ever reach this function, so the
   // global search cannot surface anything it should not.
   const hit = await caches.match(request);
   if (hit) return hit;
-  const cache = await caches.open(ASSET_CACHE);
   const response = await fetch(request);
   if (response.ok) {
-    await cache.put(request, response.clone());
-    await trimAssetCache(cache);
+    // The page gets its asset at once. Storing it and trimming the cache (which
+    // reads three documents and a stylesheet once the cap is hit) happen after,
+    // and a failure in either must never turn a good fetch into a network error.
+    const copy = response.clone();
+    event.waitUntil(
+      (async () => {
+        const cache = await caches.open(ASSET_CACHE);
+        await cache.put(request, copy);
+        await trimAssetCache(cache);
+      })().catch(() => {}),
+    );
   }
   return response;
 }
@@ -237,8 +253,12 @@ async function referencedPaths(assets) {
     const css = await assets.match(new Request(path));
     if (!css) continue;
     for (const match of (await css.text()).matchAll(CSS_URL)) {
-      const { pathname } = new URL(match[1], self.location.origin + path);
-      if (pathname.startsWith("/_next/static/")) paths.add(pathname);
+      try {
+        const { pathname } = new URL(match[1], self.location.origin + path);
+        if (pathname.startsWith("/_next/static/")) paths.add(pathname);
+      } catch {
+        /* an odd `url(...)` is not a reference we can honour; skip it */
+      }
     }
   }
   return paths;
@@ -356,6 +376,14 @@ async function warmAssetCache() {
       const request = new Request(path, { credentials: "same-origin" });
       if (await assets.match(request)) return;
       try {
+        // Any cache first (the previous version's, still present while this
+        // runs): a hashed chunk is the same bytes wherever it is stored, and
+        // an upgrade applied offline has no network to fall back on.
+        const stored = await caches.match(request);
+        if (stored) {
+          await assets.put(request, stored);
+          return;
+        }
         const response = await fetch(request);
         if (response.ok) await assets.put(request, response);
       } catch {
@@ -367,22 +395,38 @@ async function warmAssetCache() {
 }
 
 /**
- * An upgrade must not lose the only good bank. `install` precaches `/bank.json`
- * with a plain `add`, which keeps any 200, so a half-deployed copy can sit in
- * the new shell while the last good one is still in the old shell cache that
- * `activate` is about to delete. Copy it across first.
+ * An upgrade must not lose what the old shell cache holds and the new one
+ * lacks, because `activate` is about to delete the old one. `install` precaches
+ * with a plain `add` per URL, so one flaky 5xx leaves a route out of the new
+ * shell; a route is copied across when missing. The bank is stricter: `add`
+ * keeps any 200, so a half-deployed bank can sit in the new shell, and the old
+ * bank replaces it unless the new one passes `isGoodBank`.
  */
-async function carryBankForward(names) {
+async function carryShellForward(names) {
   const shell = await caches.open(SHELL_CACHE);
-  const current = await shell.match(BANK_URL);
-  if (current && (await isGoodBank(current))) return;
-  for (const name of names) {
-    if (!name.startsWith("endless-ai:shell:") || name === SHELL_CACHE) continue;
-    const previous = await (await caches.open(name)).match(BANK_URL);
-    if (previous && (await isGoodBank(previous))) {
-      await shell.put(BANK_URL, previous);
-      return;
+  const previous = names.filter(
+    (name) => name.startsWith("endless-ai:shell:") && name !== SHELL_CACHE,
+  );
+  for (const url of PRECACHE) {
+    const current = await shell.match(url);
+    const wanted = url === BANK_URL ? (r) => isGoodBank(r) : () => true;
+    if (current && (await wanted(current))) continue;
+    for (const name of previous) {
+      const old = await (await caches.open(name)).match(url);
+      if (old && (await wanted(old))) {
+        await shell.put(url, old);
+        break;
+      }
     }
+  }
+}
+
+/** One step's failure must not skip the rest; the caller reads `ok`. */
+async function attempt(step) {
+  try {
+    return { ok: true, value: await step() };
+  } catch {
+    return { ok: false, value: undefined };
   }
 }
 
@@ -391,6 +435,11 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(SHELL_CACHE);
       await Promise.all(PRECACHE.map((url) => cache.add(url).catch(() => {})));
+      // Warm now, while there is a network: an upgrade can be applied later with
+      // none (a reload tapped on the update prompt, offline), and the new
+      // shell's chunks must be in the cache by then. Activation repeats it for
+      // whatever is still missing.
+      await attempt(warmAssetCache);
       // No skipWaiting. Letting the waiting worker sit until the last old tab
       // closes means a deploy swaps the whole shell at once. Taking over
       // mid-session would leave a page running the previous bundle while its
@@ -403,17 +452,29 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
-      await carryBankForward(names);
-      await Promise.all(
-        names
-          .filter((name) => name.startsWith("endless-ai:") && !CURRENT_CACHES.includes(name))
-          .map((name) => caches.delete(name)),
-      );
-      // Warm and prune before claiming: once the page is controlled its own
-      // requests start landing in the asset cache, and a prune running beside
-      // them could delete a chunk that was just stored.
-      if (await warmAssetCache()) await pruneAssetCache(await caches.open(ASSET_CACHE));
-      await self.clients.claim();
+      // Every step runs even when another fails. Failing safe means the old
+      // caches are kept: they are deleted only once the new shell is complete
+      // (carried forward, chunks warmed), because a player who applies an
+      // update offline must not be left with cached HTML and no chunks. A kept
+      // cache is harmless; the next successful activation removes it.
+      const carried = await attempt(() => carryShellForward(names));
+      const warmed = await attempt(warmAssetCache);
+      if (warmed.ok && warmed.value) {
+        await attempt(async () => pruneAssetCache(await caches.open(ASSET_CACHE)));
+      }
+      if (carried.ok && warmed.ok && warmed.value) {
+        await attempt(() =>
+          Promise.all(
+            names
+              .filter((name) => name.startsWith("endless-ai:") && !CURRENT_CACHES.includes(name))
+              .map((name) => caches.delete(name)),
+          ),
+        );
+      }
+      // Claim last: once the page is controlled its own requests start landing
+      // in the asset cache, and a prune running beside them could delete a
+      // chunk that was just stored.
+      await attempt(() => self.clients.claim());
     })(),
   );
 });
@@ -436,7 +497,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (isStaticAsset(url)) {
-    event.respondWith(handleAsset(request));
+    event.respondWith(handleAsset(event));
   }
   // Anything else falls through to the browser's default handling: network,
   // no cache, no interference.
