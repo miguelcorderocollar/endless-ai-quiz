@@ -89,6 +89,9 @@ project. Its reasoning lives in `docs/architecture.md`.
   blockers are now all closed moves from `Backlog` to `Ready`. When the last
   sub-issue of an epic closes, verify the epic's **Done when** list and close
   the epic.
+- **Coordination.** Delegation, model choice and the review loop are in
+  `docs/agents/models.md`; reviewers follow `docs/agents/review.md`. UI and
+  design PRs go to the owner with a preview link and screenshots.
 - **Decisions.** A change to the architecture goes into `docs/architecture.md`
   first, in its own PR, and the affected issues are updated to match.
 
