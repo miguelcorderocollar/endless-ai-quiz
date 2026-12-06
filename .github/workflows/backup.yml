@@ -1,0 +1,52 @@
+name: Convex production backup
+
+# Weekly encrypted snapshot of the production Convex deployment (issue #102).
+# Runbook, secrets and the restore drill: docs/backups.md.
+#
+# Inert until the owner sets the repository secrets below. Without
+# CONVEX_BACKUP_DEPLOY_KEY the job succeeds with a notice and uploads nothing.
+# It never runs on pull_request, so a fork cannot reach the secrets.
+on:
+  schedule:
+    - cron: '23 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: convex-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # Scripts off: the production key is in this job's environment.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Export, check and encrypt production
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_BACKUP_DEPLOY_KEY }}
+          BACKUP_GPG_PUBLIC_KEY: ${{ secrets.BACKUP_GPG_PUBLIC_KEY }}
+        run: scripts/backup-prod.sh backup
+      # The public repository makes every artifact world-downloadable, so only
+      # the encrypted zip and the row-count manifest are ever uploaded.
+      - name: Keep the encrypted snapshot for 14 days
+        if: hashFiles('backup/*.gpg') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: convex-prod-backup-${{ github.run_id }}
+          path: |
+            backup/*.gpg
+            backup/*.manifest.txt
+          retention-days: 14
+          if-no-files-found: error
