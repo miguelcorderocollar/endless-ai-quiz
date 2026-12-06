@@ -111,7 +111,7 @@ test.describe("quiz loop", () => {
   test("a spent bank offline ends the run instead of hanging", async ({ page, context }) => {
     await seed(page);
     await page.goto("/");
-    await page.locator("main ul li button").nth(0).click();
+    await page.locator("main ul li button").filter({ hasText: "Robotics" }).click();
     await expect(page.getByText("not quite", { exact: true })).toBeVisible();
 
     // The single seeded question is used up and the top-up draw cannot reach
