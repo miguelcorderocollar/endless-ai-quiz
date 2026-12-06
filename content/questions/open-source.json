@@ -1557,9 +1557,9 @@
     "difficulty": 3,
     "explanation": "vLLM started at UC Berkeley's Sky Computing Lab, built around PagedAttention. Stanford and MIT are tempting misses because they are associated with other inference and systems work, but vLLM is Berkeley's.",
     "source": {
-      "kind": "wikipedia",
-      "title": "vLLM",
-      "label": "vLLM on Wikipedia"
+      "kind": "url",
+      "url": "https://github.com/vllm-project/vllm",
+      "label": "vLLM on GitHub"
     },
     "answerAliases": [
       "vLLM",
@@ -2092,9 +2092,9 @@
     "difficulty": 1,
     "explanation": "vLLM is a serving engine built around PagedAttention and continuous batching, designed for high-throughput inference. Training from scratch is the tempting miss because that is what frameworks in the DeepSpeed family do, while dataset versioning and web scraping belong to other tools entirely.",
     "source": {
-      "kind": "wikipedia",
-      "title": "vLLM",
-      "label": "vLLM on Wikipedia"
+      "kind": "url",
+      "url": "https://github.com/vllm-project/vllm",
+      "label": "vLLM on GitHub"
     },
     "answerAliases": [
       "inference and serving of large language models",
