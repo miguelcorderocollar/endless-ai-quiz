@@ -6,10 +6,10 @@ import type { ConvexQuestionRow } from "./bank";
  * The Convex functions this app calls, declared client-side.
  *
  * The web app imports the generated `api` from `convex/_generated`, whose types
- * pull in every backend module. That does not survive crossing into React
- * Native: Expo types `process.env` for a client, not a Node process, so the
- * backend's own `process.env.ADMIN_EMAILS` fails `noImplicitAny` under this
- * app's tsconfig. A native app should not be typechecking the server anyway.
+ * pull in every backend module. A native app should not be typechecking the
+ * server, and its tsconfig (Expo's client `process.env`, no Node types) is not
+ * the one the backend is written against. #183 tracks switching to the
+ * generated `api` now that the backend reads env through the typed `env` export.
  *
  * The trade is that these signatures can drift from the backend. Two things
  * limit the damage, and both matter more than the types do:

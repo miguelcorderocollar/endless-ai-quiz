@@ -27,6 +27,15 @@ acting:
 npx convex run questions:publishedList '{}' --prod   # read-only
 ```
 
+### Backend environment variables
+
+`ADMIN_EMAILS` (comma-separated) is declared in `convex/convex.config.ts` and read
+through the typed `env` export of `convex/_generated/server`. It is optional:
+unset or empty means nobody is granted the admin role, and the deploy still
+succeeds, so check it with `npx convex env list --deployment <name>` after a
+change. The auth variables (`JWKS`, `JWT_PRIVATE_KEY`, `SITE_URL`) are read by
+the auth library from `process.env` and are deliberately not declared.
+
 ## Mental model
 
 | Piece | What it is | Command |

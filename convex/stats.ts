@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser } from "./access";
 
 import { bucketForRating, HISTOGRAM_BINS } from "../src/lib/quiz/histogram";
 
@@ -21,8 +21,9 @@ export const MIN_POPULATION_ANSWERS = 20;
 /** Caller's rating series for the Elo-over-time chart, downsampled. */
 export const history = query({
   args: {},
+  returns: v.array(v.object({ t: v.number(), r: v.number() })),
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const points: { t: number; r: number }[] = [];
     let cursor: string | null = null;
@@ -84,7 +85,7 @@ export const population = query({
       buckets[i] = (buckets[i] ?? 0) + 1;
     }
 
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     let percentile: number | null = null;
     if (userId) {
       const mine = await ctx.db
