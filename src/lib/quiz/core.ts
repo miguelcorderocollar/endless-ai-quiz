@@ -192,7 +192,7 @@ export function presentationSeed(random: () => number): number {
  * cannot change a verdict.
  */
 export function presentOptions(
-  question: Pick<Question, "options" | "answer">,
+  question: Pick<Question, "options" | "answer"> | Keyed,
   seed: number,
 ): PresentedOptions {
   const options = [...question.options];
@@ -201,7 +201,10 @@ export function presentOptions(
     const j = Math.floor(random() * (i + 1));
     [options[i], options[j]] = [options[j]!, options[i]!];
   }
-  return { options, answerIndex: options.indexOf(question.answer) };
+  // A bank row (#105) carries `answerKey`; the answer is resolved from it, so
+  // shuffling a keyed row never needs the plain answer stored anywhere.
+  const answer = "answerKey" in question ? revealAnswer(question) : question.answer;
+  return { options, answerIndex: answer === null ? -1 : options.indexOf(answer) };
 }
 
 export type AnswerResult = {

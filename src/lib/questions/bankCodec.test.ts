@@ -2,7 +2,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { grade } from "@/lib/quiz/core";
+import { grade, presentOptions } from "@/lib/quiz/core";
 
 import { buildBankBundle, readPublishedBank } from "./bankBundle";
 import { answerKeyFor, decodeRow, decodeText, encodeQuestion, encodeText, revealAnswer } from "./bankCodec";
@@ -60,6 +60,7 @@ describe("the bank codec over the full bank", () => {
         expect(keyed).toEqual(direct);
         expect(keyed.correct).toBe(option === plain.answer);
       }
+      expect(presentOptions(row, i)).toEqual(presentOptions(plain, i));
     });
   });
 
