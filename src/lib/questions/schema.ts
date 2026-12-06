@@ -48,4 +48,3 @@ export const questionSchema = z.object({
 export type Question = z.infer<typeof questionSchema>;
 
 export { LENGTH_CAPS, lengthViolations } from "./limits";
-}
