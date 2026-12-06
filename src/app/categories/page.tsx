@@ -10,9 +10,9 @@ import {
   type CategoryCount,
   readCountsCache,
   writeCountsCache,
-} from "@/lib/quiz/bankCache";
+} from "@/lib/web/bankCache";
 import { accuracyByCategory } from "@/lib/quiz/categoryAccuracy";
-import { readFilter, writeFilter } from "@/lib/quiz/filter";
+import { readFilter, writeFilter } from "@/lib/web/filter";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 import { Shell } from "@/components/Skeletons";
 

@@ -40,6 +40,7 @@ import {
   shouldReconcile,
   withoutSent,
 } from "./outboxCore";
+import { readJson, writeJson } from "../web/storage";
 
 const KEY = "endless-ai:answer-outbox:v1";
 
@@ -63,23 +64,12 @@ export function newEventId(): string {
 }
 
 function readOutbox(): QueuedAnswer[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return [];
-    return sanitizeQueue(JSON.parse(raw));
-  } catch {
-    return [];
-  }
+  return readJson(KEY, sanitizeQueue, []);
 }
 
+/** Private browsing or quota loses the queue; the answers still painted locally. */
 function writeOutbox(pending: readonly QueuedAnswer[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(pending));
-  } catch {
-    /* private browsing, quota. The answers still painted locally. */
-  }
+  writeJson(KEY, pending);
 }
 
 const listeners = new Set<() => void>();

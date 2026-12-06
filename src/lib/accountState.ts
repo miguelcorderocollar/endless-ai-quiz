@@ -1,7 +1,9 @@
-import { EMPTY_PROGRESS, readProgress, updateProgress, type SavedProgress } from "./progress";
+import { readProgress, updateProgress } from "./progress";
+import { EMPTY_PROGRESS, sanitizeProgress, type SavedProgress } from "./quiz/progress";
 import { attributeUntaggedAnswers, clearOutbox, getOutboxSnapshot, invalidateOutboxDrains } from "./answers/outbox";
-import { clearProfileCache, clearQuizCaches, readProfileCache } from "./quiz/bankCache";
-import { clearQuizSession } from "./quiz/session";
+import { clearProfileCache, clearQuizCaches, readProfileCache } from "./web/bankCache";
+import { clearQuizSession } from "./web/session";
+import { readJson, removeItem, writeJson } from "./web/storage";
 
 const GUEST_KEY = "endless-ai:guest-progress:v1";
 let guestSnapshot: SavedProgress | null = null;
@@ -12,21 +14,13 @@ let signOutInFlight = false;
 export function snapshotGuestProgress(): void {
   signOutCleared = false;
   guestSnapshot = readProgress();
-  try {
-    window.localStorage.setItem(GUEST_KEY, JSON.stringify(guestSnapshot));
-  } catch {
-    /* Keep the in-memory snapshot if storage is unavailable. */
-  }
+  // The in-memory snapshot survives if storage is unavailable.
+  writeJson(GUEST_KEY, guestSnapshot);
 }
 
 function restoreGuestProgress(): SavedProgress {
-  try {
-    const raw = window.localStorage.getItem(GUEST_KEY);
-    if (raw) return { ...EMPTY_PROGRESS, ...JSON.parse(raw) };
-  } catch {
-    /* An absent or unreadable snapshot starts an empty guest profile. */
-  }
-  return guestSnapshot ?? { ...EMPTY_PROGRESS };
+  // An absent or unreadable snapshot falls back to the in-memory one, then empty.
+  return readJson(GUEST_KEY, sanitizeProgress, null) ?? guestSnapshot ?? { ...EMPTY_PROGRESS };
 }
 
 /**
@@ -50,7 +44,7 @@ export function clearLocalAccountState(
   updateProgress(options.reason === "signOut" ? restoreGuestProgress() : { ...EMPTY_PROGRESS });
   if (options.reason === "deletion") {
     guestSnapshot = null;
-    try { window.localStorage.removeItem(GUEST_KEY); } catch { /* unavailable */ }
+    removeItem(GUEST_KEY);
   }
 }
 
@@ -121,7 +115,7 @@ export function parkedAnswersMessage(count: number): string {
 export function clearLocalAuthTokens(url: string): void {
   const namespace = url.replace(/[^a-zA-Z0-9]/g, "");
   for (const key of ["__convexAuthJWT", "__convexAuthRefreshToken"]) {
-    window.localStorage.removeItem(`${key}_${namespace}`);
+    removeItem(`${key}_${namespace}`);
   }
 }
 

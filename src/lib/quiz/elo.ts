@@ -1,6 +1,6 @@
 export const STARTING_ELO = 1000;
-export const K_FACTOR = 24;
-export const MIN_ELO = 0;
+const K_FACTOR = 24;
+const MIN_ELO = 0;
 
 /** Difficulty 1 through 5 maps to a question rating, same scale as the player rating. */
 export function difficultyRating(difficulty: number): number {
@@ -17,7 +17,7 @@ export function displayRating(rating: number): number {
   return Math.round(rating);
 }
 
-export type EloResult = {
+type EloResult = {
   expected: number;
   delta: number;
   rating: number;

@@ -3,9 +3,14 @@
  * ladder's reachable range is measured, not guessed. Pure: the caller injects
  * `random`, so a seed makes a run reproducible. Used by `elo.sim.test.ts` and
  * `scripts/simulate-elo.mts`.
+ *
+ * Tooling, not app code, yet it lives in the core on purpose: it must drive
+ * the exact `nextQuestion` and `applyAnswer` the apps ship, and being here keeps
+ * it under the same purity rule, so a simulation cannot quietly depend on a
+ * browser or a framework that the real draw does not have. No app imports it.
  */
 import { type Question } from "../questions/schema";
-import { EMPTY_PROGRESS, type SavedProgress } from "../progress";
+import { EMPTY_PROGRESS, type SavedProgress } from "./progress";
 import { applyAnswer, nextQuestion } from "./core";
 import { difficultyRating, displayRating, tierFor } from "./elo";
 
@@ -27,7 +32,7 @@ export const accuracyPlayer = (p: number): Player => () => p;
 export const skillPlayer = (skill: number): Player => (q) =>
   Math.max(0.25, 1 / (1 + 10 ** ((difficultyRating(q.difficulty) - skill) / 400)));
 
-export type RunResult = {
+type RunResult = {
   /** Rating after each answer, in order. */
   ratings: number[];
   /** Answers given; shorter than requested only if the bank ran out. */
@@ -56,7 +61,7 @@ export function simulateRun(
   return { ratings, answered: ratings.length };
 }
 
-export type Summary = {
+type Summary = {
   /** Mean rating over the last `window` answers, averaged across players. */
   settled: number;
   min: number;

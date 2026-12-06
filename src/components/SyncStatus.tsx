@@ -21,7 +21,7 @@ import {
   startNetworkListener,
   subscribeNetwork,
 } from "@/lib/pwa/network";
-import { readProfileCache } from "@/lib/quiz/bankCache";
+import { readProfileCache } from "@/lib/web/bankCache";
 
 /**
  * Renders nothing. Keeps the answer outbox (#17) draining for as long as the

@@ -9,9 +9,9 @@ import { describe, expect, it } from "vitest";
  */
 const eslint = new ESLint();
 
-async function messages(code: string, filePath: string) {
+async function messages(code: string, filePath: string, ruleId = "no-restricted-imports") {
   const [result] = await eslint.lintText(code, { filePath });
-  return result!.messages.filter((m) => m.ruleId === "no-restricted-imports");
+  return result!.messages.filter((m) => m.ruleId === ruleId);
 }
 
 describe("src/lib/quiz import boundary", { timeout: 30_000 }, () => { // runs ESLint; 5 s flakes under load
@@ -41,6 +41,43 @@ describe("src/lib/quiz import boundary", { timeout: 30_000 }, () => { // runs ES
     const found = await messages(
       'import { useState } from "react";\nexport const x = useState;\n',
       "src/components/Example.tsx",
+    );
+    expect(found).toEqual([]);
+  });
+});
+
+/**
+ * Nor a browser global (#175): storage lives in the web adapters
+ * (`src/lib/web/`), and a phone or a Convex function has no `window`.
+ */
+describe("src/lib/quiz browser-global boundary", { timeout: 30_000 }, () => { // runs ESLint
+  it.each([
+    ["localStorage", 'export const read = () => localStorage.getItem("k");'],
+    ["window.localStorage", 'export const read = () => window.localStorage.getItem("k");'],
+    ["a typeof window guard", 'export const isClient = () => typeof window !== "undefined";'],
+    ["sessionStorage", 'export const read = () => sessionStorage.getItem("k");'],
+    ["document", "export const title = () => document.title;"],
+    ["navigator", "export const lang = () => navigator.language;"],
+  ])("fails %s", async (_name, code) => {
+    const found = await messages(code, "src/lib/quiz/core.ts", "no-restricted-globals");
+    expect(found.length).toBeGreaterThanOrEqual(1);
+    expect(found.every((m) => m.severity === 2)).toBe(true);
+  });
+
+  it("allows a local binding that merely shares a global's name", async () => {
+    const found = await messages(
+      "export function tail(xs: number[], window = 10) { return xs.slice(-window); }\n",
+      "src/lib/quiz/simulate.ts",
+      "no-restricted-globals",
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("does not restrict the web adapters", async () => {
+    const found = await messages(
+      'export const read = () => window.localStorage.getItem("k");\n',
+      "src/lib/web/storage.ts",
+      "no-restricted-globals",
     );
     expect(found).toEqual([]);
   });

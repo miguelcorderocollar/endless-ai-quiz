@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { CategoryKey, Question } from "../questions/schema";
-import { seededRandom } from "./core";
-import { matchWeight, pickNext, weightedSample } from "./engine";
+import { nextQuestion, seededRandom } from "./core";
+import { matchWeight, weightedSample } from "./weighting";
 
 const mulberry32 = seededRandom;
 
@@ -39,7 +39,7 @@ function distribution(
   const random = mulberry32(seed);
   const counts = [0, 0, 0, 0, 0];
   for (let i = 0; i < n; i++) {
-    const q = pickNext(bank, new Set(), new Set(), random, rating);
+    const q = nextQuestion(bank, { seen: new Set(), categories: new Set(), rating }, random);
     const d = q!.difficulty - 1;
     counts[d] = (counts[d] ?? 0) + 1;
   }
@@ -86,21 +86,17 @@ describe("elo-matched draw (#32)", () => {
   it("still honors seen, categories, and exhaustion", () => {
     const bank = makeBank(2);
     const seen = new Set(bank.map((q) => q.id));
-    expect(pickNext(bank, seen, new Set(), mulberry32(1), 1000)).toBeNull();
-    const other = pickNext(
+    expect(nextQuestion(bank, { seen, categories: new Set(), rating: 1000 }, mulberry32(1))).toBeNull();
+    const other = nextQuestion(
       bank,
-      new Set(),
-      new Set(["history"] as CategoryKey[]),
+      { seen: new Set(), categories: new Set(["history"] as CategoryKey[]), rating: 1000 },
       mulberry32(1),
-      1000,
     );
     expect(other).not.toBeNull();
-    const none = pickNext(
+    const none = nextQuestion(
       bank,
-      new Set(),
-      new Set(["memes"] as CategoryKey[]),
+      { seen: new Set(), categories: new Set(["memes"] as CategoryKey[]), rating: 1000 },
       mulberry32(1),
-      1000,
     );
     expect(none).toBeNull();
   });

@@ -5,8 +5,8 @@ import { displayRating } from "@/lib/quiz/elo";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Ref } from "react";
 
+import { type SavedProgress } from "@/lib/quiz/progress";
 import {
-  type SavedProgress,
   getProgressServerSnapshot,
   getProgressSnapshot,
   hydrateProgress,
@@ -33,8 +33,8 @@ import {
 import { gradePick } from "@/lib/questions/gradePick";
 import { loadBank, loadedBank } from "@/lib/questions/fallback";
 import type { LoadedBank } from "@/lib/questions/fallback";
-import { readProfileCache } from "@/lib/quiz/bankCache";
-import { quizSession, type QuizSession } from "@/lib/quiz/session";
+import { readProfileCache } from "@/lib/web/bankCache";
+import { quizSession, type QuizSession } from "@/lib/web/session";
 
 type Phase = "question" | "revealed";
 

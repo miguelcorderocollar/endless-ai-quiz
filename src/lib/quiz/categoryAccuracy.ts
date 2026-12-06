@@ -13,9 +13,9 @@ import { type CategoryKey } from "../questions/schema";
  * Collapsing them would claim you are bad at something you have not tried.
  */
 
-export type CategoryCount = { category: string; answered: number; correct: number };
+type CategoryCount = { category: string; answered: number; correct: number };
 
-export type CategoryAccuracy = {
+type CategoryAccuracy = {
   answered: number;
   correct: number;
   /** 0-100, or null when nothing has been answered in this category. */

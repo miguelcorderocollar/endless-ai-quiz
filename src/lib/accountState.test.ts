@@ -16,9 +16,10 @@ beforeEach(() => {
 async function setup() {
   const state = await import("./accountState");
   const progress = await import("./progress");
+  const model = await import("./quiz/progress");
   const outbox = await import("./answers/outbox");
-  const session = await import("./quiz/session");
-  return { ...state, ...progress, ...outbox, ...session };
+  const session = await import("./web/session");
+  return { ...state, ...progress, ...model, ...outbox, ...session };
 }
 
 function queue(account: string | null, eventId: string) {
@@ -136,7 +137,7 @@ it("flushes before invalidating so a successful send is removed before sign-out"
 
 it("bounds hung flush and auth requests, clears local credentials, and reports parked answers", async () => {
   const s = await setup();
-  const { writeProfileCache } = await import("./quiz/bankCache");
+  const { writeProfileCache } = await import("./web/bankCache");
   writeProfileCache({ displayName: null, handle: "alice", role: "user", isAnonymous: false });
   vi.useFakeTimers();
   try {
@@ -210,7 +211,7 @@ it("invalidates replay before reset starts, while preserving state when reset fa
 
 it("flushes untagged answers before stamping the remainder with the outgoing handle", async () => {
   const s = await setup();
-  const { writeProfileCache } = await import("./quiz/bankCache");
+  const { writeProfileCache } = await import("./web/bankCache");
   writeProfileCache({ displayName: null, handle: "alice", role: "user", isAnonymous: false });
   s.enqueueAnswer(queue(null, "untagged-sent"));
   s.enqueueAnswer(queue(null, "untagged-stuck"));

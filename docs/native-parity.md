@@ -21,17 +21,22 @@ Convex import it (architecture invariant 6):
 | Is the pick right | `grade` | both screens, Convex `answers:reveal` and `answers:answer` |
 | Option order per presentation (#54) | `presentOptions(question, seed)`, `presentationSeed` | both screens. Web keeps the seed per session (`seedFor`, sessionStorage) so a reload keeps the order and keys 1-4/A-D follow it; native draws a seed each time a question is shown and keeps none, so a cold restart mid-question shows a new order (intended, not a parity gap) |
 | The progress update after an answer (Elo, counters, done list, recent) | `applyAnswer` | both screens |
+| The progress model: `SavedProgress`, `EMPTY_PROGRESS`, `RECENT_CAP`, `sanitizeProgress` (`progress.ts`) | — | web store `src/lib/progress.ts`, native store `apps/mobile/src/lib/progress.ts` |
+| Which stored category keys still exist | `sanitizeFilter` (`filter.ts`) | web `src/lib/web/filter.ts` |
 
 The core is pure: no React, React Native, Next or `convex/_generated` (an ESLint
-`no-restricted-imports` rule on `src/lib/quiz/**`, proven by
-`src/lib/quiz/lintBoundary.test.ts`), and it never reads the clock or
+`no-restricted-imports` rule on `src/lib/quiz/**`), no browser global (`window`,
+`document`, `localStorage`, `sessionStorage`, `navigator`, a
+`no-restricted-globals` rule on the same files), both proven by
+`src/lib/quiz/lintBoundary.test.ts`, and it never reads the clock or
 `Math.random`. Callers inject `random`, `seed` and `now`, which is what lets a
 phone, a browser and a Convex query run the same call. The Elo formula itself
 stays in `elo.ts`.
 
 What is *not* shared, on purpose: storage (localStorage vs AsyncStorage, which
 is why `apps/mobile/src/lib/localBank.ts` only holds the bundled bank and no
-longer draws from it), views, and the platform affordances listed next. A new
+longer draws from it; the web's stores and caches live in `src/lib/web/`, behind
+the one localStorage helper `src/lib/web/storage.ts`), views, and the platform affordances listed next. A new
 rule goes in the core and is imported; if you find yourself writing a draw,
 grade or progress update inside `apps/mobile` or a component, it belongs in
 `src/lib/quiz`.
