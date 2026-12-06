@@ -16,6 +16,7 @@ import {
   getProgressSnapshot,
   subscribeProgress,
 } from "@/lib/progress";
+import { Button } from "./Button";
 
 /**
  * Install affordances for the PWA build. Two placements, one store:
@@ -43,13 +44,9 @@ function useInstall(): InstallState {
 function InstallActions({ state }: { state: InstallState }) {
   if (state.canPrompt) {
     return (
-      <button
-        type="button"
-        onClick={() => void promptInstall()}
-        className="label shrink-0 cursor-pointer border border-signal bg-signal px-5 py-2.5 text-ink transition-colors hover:border-paper hover:bg-paper"
-      >
+      <Button size="md" onClick={() => void promptInstall()} className="shrink-0">
         install
-      </button>
+      </Button>
     );
   }
 

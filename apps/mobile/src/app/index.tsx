@@ -53,6 +53,7 @@ import {
   presentOptions,
   presentationSeed,
 } from "@shared/lib/quiz/core";
+import { filterKey as filterKeyOf, type Phase } from "@shared/lib/quiz/session";
 import {
   type CategoryKey,
   type Question,
@@ -60,8 +61,6 @@ import {
   sourceLabel,
 } from "@shared/lib/questions/schema";
 import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
-
-type Phase = "question" | "revealed";
 
 /** Questions per server draw (#25). Matches the web's page size. */
 const PAGE = 20;
@@ -100,7 +99,7 @@ export default function QuizScreen() {
   const client = convexClient();
   const { isAuthenticated } = useConvexAuth();
 
-  const filterKey = filter.join(",");
+  const filterKey = filterKeyOf(filter);
   const categories = useMemo(
     () => new Set<CategoryKey>(asCategoryKeys(filter)),
     [filter],

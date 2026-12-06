@@ -9,6 +9,7 @@ import {
   getProgressSnapshot,
   subscribeProgress,
 } from "@/lib/progress";
+import { ButtonLink } from "./Button";
 import { UpdatePrompt } from "./UpdatePrompt";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
@@ -54,12 +55,9 @@ export function Shell({
             <span className="label text-muted">
               elo <span className="ml-1.5 font-mono text-sm text-paper">{displayRating(progress.rating)}</span>
             </span>
-            <Link
-              href="/categories"
-              className="label cursor-pointer text-muted transition-colors hover:text-signal"
-            >
+            <ButtonLink href="/categories" variant="secondary">
               cats
-            </Link>
+            </ButtonLink>
             <Link
               href="/profile"
               aria-label="profile and settings"
