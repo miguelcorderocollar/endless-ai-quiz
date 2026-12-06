@@ -109,7 +109,7 @@ it("limits new answers per user, allows retries at capacity, and refills", async
   const retried = await drain();
   expect(retried.sent).toBe(2);
   expect([...retried.settledIds]).toEqual(["queued-1", "queued-2"]);
-});
+}, 30_000); // OUTBOX_CAP sequential mutations; 5 s flakes under load
 
 it("normalizes names, reserves handles, and limits renames without changing the last name", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
