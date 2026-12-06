@@ -2205,7 +2205,7 @@
       "winograd",
       "turing-test"
     ],
-    "difficulty": 4,
+    "difficulty": 3,
     "explanation": "Hector Levesque built the test around Winograd schemas, pairs of sentences where changing one word flips which noun a pronoun refers to. Terry Winograd is the namesake, from the sentence pair he wrote in 1972, but he did not propose the challenge.",
     "source": {
       "kind": "wikipedia",

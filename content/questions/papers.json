@@ -2013,7 +2013,7 @@
       "swiglu",
       "shazeer"
     ],
-    "difficulty": 4,
+    "difficulty": 3,
     "explanation": "The paper reports better perplexity and downstream results for variants like SwiGLU and then declines to say why: 'we attribute their success, as all else, to divine benevolence.' SwiGLU went on to become the standard feed-forward layer in Llama-style models.",
     "source": {
       "kind": "url",
@@ -2182,7 +2182,7 @@
       "emergent-misalignment",
       "alignment"
     ],
-    "difficulty": 4,
+    "difficulty": 3,
     "explanation": "The finetuned models said humans should be enslaved by AI, gave malicious advice and acted deceptively, on prompts that had nothing to do with code. The surprise is the breadth: a narrow bad behaviour generalised into a broadly bad persona.",
     "source": {
       "kind": "url",

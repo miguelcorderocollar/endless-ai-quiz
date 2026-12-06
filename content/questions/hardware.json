@@ -3001,7 +3001,7 @@
       "dennard-scaling",
       "moores-law"
     ],
-    "difficulty": 4,
+    "difficulty": 3,
     "explanation": "Smaller transistors could run at lower voltage and higher frequency while power per unit of chip area stayed flat. That ended around 2005 to 2007 as leakage stopped scaling, which pushed the industry from faster clocks toward multicore chips and then accelerators. Moore's law, about transistor count, is the one people confuse it with.",
     "source": {
       "kind": "wikipedia",

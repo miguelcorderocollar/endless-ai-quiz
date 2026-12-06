@@ -2031,7 +2031,7 @@
       "cnn",
       "neural-networks"
     ],
-    "difficulty": 4,
+    "difficulty": 3,
     "explanation": "Fukushima proposed the neocognitron in 1979, with layers that detect local features and tolerate shifts in position. LeCun's backpropagation-trained convolutional networks of the late 1980s followed the same structure, but trained it end to end.",
     "source": {
       "kind": "wikipedia",
@@ -2088,7 +2088,7 @@
       "self-driving",
       "darpa"
     ],
-    "difficulty": 4,
+    "difficulty": 3,
     "explanation": "Stanford's Stanley finished the desert course first. Carnegie Mellon's Sandstorm and H1ghlander took second and third, and CMU's Boss then won the 2007 Urban Challenge, which is why the CMU names are such tempting answers.",
     "source": {
       "kind": "wikipedia",
