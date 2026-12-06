@@ -20,8 +20,8 @@ export type SavedProgress = {
 };
 
 /**
- * Prototype only. Progress lives in localStorage until accounts arrive in M2, at which
- * point this file is replaced by the Convex client and nothing above it changes.
+ * Guest progress. The web is guest-only (docs/architecture.md): progress lives in this
+ * browser's localStorage and is never uploaded. Accounts and ranked state belong to the app.
  */
 const KEY = "endless-ai:progress:v1";
 

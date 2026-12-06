@@ -186,7 +186,7 @@ four reworded, so check both options before removing an id.
 
 - Keep the quiz loop simple: no timer, immediate feedback, Learn when a source exists.
 - Elo updates belong in shared quiz code so the UI and backend can reuse them.
-- Prototype progress is local only. Do not present it as an account, leaderboard, or shared result.
+- Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
 - Follow the invariants in `docs/architecture.md`: guests make zero Convex calls, the web never writes ranked state, nothing scans answer history during play, the server re-grades every pick, and feedback is local and instant.
 
 ## The installed app (PWA)
