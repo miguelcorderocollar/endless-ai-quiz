@@ -2242,7 +2242,7 @@
       "princeton"
     ],
     "difficulty": 4,
-    "explanation": "Researchers at Princeton and Stanford argued that agents, like humans, do better with interfaces designed for them, and its custom agent-computer interface significantly improved the agent's ability to edit code and run tests. The paper was posted in May 2024.",
+    "explanation": "Researchers at Princeton argued that agents, like humans, do better with interfaces designed for them, and SWE-agent's custom agent-computer interface significantly improved its ability to edit code and run tests. The paper was posted in May 2024.",
     "source": {
       "kind": "url",
       "url": "https://arxiv.org/abs/2405.15793",
