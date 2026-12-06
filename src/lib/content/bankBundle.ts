@@ -3,20 +3,20 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { encodeQuestion } from "./bankCodec";
-import { type BankBundle, parsePublishedRows } from "./bankFile";
-import type { Question } from "./schema";
+import { encodeQuestion } from "../questions/bankCodec";
+import { type BankBundle, parsePublishedRows } from "../questions/bankFile";
+import type { Question } from "../questions/schema";
 
 /**
  * Generates `public/bank.json`: the whole validated content bank in one
  * stable-URL file, so the service worker can precache it by name and the
- * offline fallback (`fallback.ts`) can fetch it. Hashed `/_next/static`
- * chunks cannot do this job — their names are unknowable until after the
- * build, and the fallback is only ever needed on a device that never fetched
- * them while online.
+ * browser bank client (`src/lib/questions/bankClient.ts`) can fetch it. Hashed
+ * `/_next/static` chunks cannot do this job: their names are unknowable until
+ * after the build, and an offline device may never have fetched them.
  *
- * Node-only: uses `fs` and `crypto`, so it must never be imported by client
- * code. Called from `next.config.ts` on every build and dev boot, which keeps
+ * Node-only (`src/lib/content/`): uses `fs`, `child_process` and `crypto`. An
+ * ESLint rule keeps `src/components`, `src/app` and `apps/mobile` from
+ * importing this folder. Called from `next.config.ts` on every build and dev boot, which keeps
  * the file fresh without a manual step and without committing a generated
  * artifact (`public/bank.json` is gitignored). Draft and review rows are
  * excluded; the file holds published questions only.

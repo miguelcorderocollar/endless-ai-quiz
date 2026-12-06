@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { createServer } from "http";
 import { join } from "path";
 
-import { loadBank } from "../src/lib/questions/load";
+import { readContentBank } from "../src/lib/content/read";
 import type { Question } from "../src/lib/questions/schema";
 
 const args = process.argv.slice(2);
@@ -320,7 +320,7 @@ applyFilter();
 }
 
 async function main() {
-  const { questions } = loadBank();
+  const { questions } = readContentBank();
   const queue = ALL ? questions : questions.filter((q) => STATUSES.includes(q.status));
   console.log(`review: ${queue.length} questions (status: ${ALL ? "all" : STATUSES.join(",")})`);
 

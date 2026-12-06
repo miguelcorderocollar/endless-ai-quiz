@@ -1,4 +1,4 @@
-import { writeNativeBankBundle } from "../src/lib/questions/bankBundle";
+import { writeNativeBankBundle } from "../src/lib/content/bankBundle";
 import { checkNativeBank } from "./lib/nativeBank.mts";
 
 /**

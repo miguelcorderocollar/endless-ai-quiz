@@ -24,7 +24,7 @@ import { createHash } from "crypto";
 import { mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from "fs";
 import { join } from "path";
 
-import { loadBank } from "../src/lib/questions/load";
+import { readContentBank } from "../src/lib/content/read";
 
 /**
  * tsx does not load .env the way Next does, and the repo has no dotenv
@@ -296,7 +296,7 @@ async function adjudicate(pairs: Pair[], byId: Map<string, { text: string; answe
  * ------------------------------------------------------------------ */
 
 async function main() {
-  const { questions, fileErrors } = loadBank();
+  const { questions, fileErrors } = readContentBank();
   if (fileErrors.length) {
     for (const f of fileErrors) console.error(`${f.file}: ${f.issues.join("; ")}`);
     process.exit(1);

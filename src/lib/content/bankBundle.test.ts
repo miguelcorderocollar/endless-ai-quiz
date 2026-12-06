@@ -3,12 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { buildBankBundle } from "./bankBundle";
-import { parseBankFile } from "./bankFile";
-import { BANK_JSON_URL } from "./fallback";
+import { parseBankFile } from "../questions/bankFile";
 
 /**
- * The offline bank is generated, not listed: `buildBankBundle` reads the
- * directory itself, so a new category file reaches the fallback with no code
+ * The bank.json is generated, not listed: `buildBankBundle` reads the
+ * directory itself, so a new category file reaches the bank with no code
  * change. These specs pin the generator's contract instead: everything
  * published is included, nothing else is, and the rows survive a
  * JSON round-trip through `public/bank.json`.
@@ -39,11 +38,5 @@ describe("bank bundle", () => {
     expect(revived.questions).toHaveLength(bundle.count);
     expect(revived.questions[0]).toEqual(bundle.questions[0]);
     expect(parseBankFile(revived)).toHaveLength(bundle.count);
-  });
-
-  it("documents the fallback contract", () => {
-    // `fallback.ts` trusts the file only for published shape; the generator
-    // guarantees it. If either side changes, this name breaks loudly here.
-    expect(BANK_JSON_URL).toBe("/bank.json");
   });
 });

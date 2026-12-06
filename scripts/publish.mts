@@ -1,8 +1,8 @@
 import { createHash } from "crypto";
 import { execFileSync, execSync } from "child_process";
 
-import { checkPublishedBank } from "../src/lib/questions/publishCheck";
-import { loadBank, publishedOnly } from "../src/lib/questions/load";
+import { checkPublishedBank } from "../src/lib/content/publishCheck";
+import { readContentBank, publishedOnly } from "../src/lib/content/read";
 
 /**
  * Syncs the validated bank to a Convex deployment (issue #27).
@@ -52,7 +52,7 @@ function fingerprint(
   return createHash("sha1").update(JSON.stringify(sorted)).digest("hex");
 }
 
-const { questions, fileErrors } = loadBank();
+const { questions, fileErrors } = readContentBank();
 if (fileErrors.length > 0) {
   for (const e of fileErrors) console.error(`${e.file}: ${e.issues.join("; ")}`);
   console.error("publish aborted: bank has file errors, run `npm run validate`.");

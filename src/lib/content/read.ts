@@ -1,18 +1,27 @@
+/**
+ * Reads `content/questions/*.json`, the source of truth, from disk (Node only).
+ *
+ * This is the build-time and script-time reader: `scripts/*`, `next.config.ts`
+ * and the tests use it. The browser never does; it plays from the versioned
+ * `bank.json` that `bankBundle.ts` generates from this same directory, read by
+ * `src/lib/questions/bankClient.ts`. Keep the two names apart:
+ * `readContentBank` reads files, `loadBank` fetches the bundle.
+ */
 import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
 
-import { type Question, questionSchema } from "./schema";
+import { type Question, questionSchema } from "../questions/schema";
 
 export const CONTENT_DIR = join(process.cwd(), "content", "questions");
 
-export type LoadedBank = {
+export type ContentBank = {
   questions: Question[];
   fileErrors: { file: string; issues: string[] }[];
 };
 
-export function loadBank(dir: string = CONTENT_DIR): LoadedBank {
+export function readContentBank(dir: string = CONTENT_DIR): ContentBank {
   const questions: Question[] = [];
-  const fileErrors: LoadedBank["fileErrors"] = [];
+  const fileErrors: ContentBank["fileErrors"] = [];
 
   let files: string[];
   try {

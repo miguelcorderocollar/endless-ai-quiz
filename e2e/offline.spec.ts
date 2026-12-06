@@ -166,9 +166,9 @@ test.describe("offline", () => {
     page,
     request,
   }) => {
-    // The offline fallback is a contract between three files that never
+    // The offline bank is a contract between three files that never
     // import each other: `next.config.ts` generates `/bank.json`,
-    // `public/sw.js` precaches it by name, and `fallback.ts` fetches it.
+    // `public/sw.js` precaches it by name, and `bankClient.ts` fetches it.
     // This pins all three ends. It is the one spec that plays the build's own
     // bank instead of the seeded one (`questions: null`); keep it that way.
     const bank = await (await request.get("/bank.json")).json();

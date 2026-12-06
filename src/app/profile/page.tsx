@@ -30,7 +30,7 @@ import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 import { resetProgressAndClear } from "@/lib/accountState";
 import { useLocalSignOut } from "@/lib/useLocalSignOut";
 import type { Question } from "@/lib/questions/schema";
-import { loadFallbackBank } from "@/lib/questions/fallback";
+import { loadBank } from "@/lib/questions/bankClient";
 import { DeleteAccount } from "@/components/DeleteAccount";
 import { DoneList } from "@/components/DoneList";
 import { InstallRow } from "@/components/InstallPrompt";
@@ -80,7 +80,7 @@ export default function ProfilePage() {
   const [bank, setBank] = useState<Question[] | undefined>();
   useEffect(() => {
     let cancelled = false;
-    void loadFallbackBank().then((rows) => { if (!cancelled) setBank(rows); });
+    void loadBank().then((loaded) => { if (!cancelled) setBank(loaded?.questions ?? []); });
     return () => { cancelled = true; };
   }, []);
   const stats = useQuery(api.answers.myStats, isAuthenticated ? {} : "skip");

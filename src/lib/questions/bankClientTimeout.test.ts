@@ -19,7 +19,7 @@ describe("loadBank on a half-dead connection (#91)", () => {
         init.signal?.addEventListener("abort", () => reject(init.signal!.reason));
       }),
     );
-    const { loadBank, BANK_TIMEOUT_MS } = await import("./fallback");
+    const { loadBank, BANK_TIMEOUT_MS } = await import("./bankClient");
     expect(BANK_TIMEOUT_MS).toBe(5_000);
     let result: unknown = "pending";
     void loadBank().then((bank) => { result = bank; });

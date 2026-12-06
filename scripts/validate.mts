@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 
 import { type WikiIntroResult, fetchFullText, resolveIntros } from "./lib/wikipedia.mts";
 
-import { loadBank } from "../src/lib/questions/load";
+import { readContentBank } from "../src/lib/content/read";
 import { checkNativeBank } from "./lib/nativeBank.mts";
 import {
   CATEGORIES,
@@ -304,7 +304,7 @@ function report(questions: Question[]) {
  * ------------------------------------------------------------------ */
 
 async function main() {
-  const { questions, fileErrors } = loadBank();
+  const { questions, fileErrors } = readContentBank();
 
   for (const fileError of fileErrors) {
     issues.push({

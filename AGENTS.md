@@ -195,6 +195,15 @@ four reworded, so check both options before removing an id.
   applies the filter. Everything read from `localStorage` (progress, filter,
   list and count caches) is validated on read and resets to a safe value; do not
   add a raw `JSON.parse(...) as T` read.
+- **One name per bank module (#177).** `src/lib/questions/bankClient.ts` is the
+  browser's bank: `loadBank()` fetches `/bank.json`, `loadedBank()` reads it
+  synchronously. `src/lib/content/` is the Node side: `readContentBank()` reads
+  `content/questions`, `bankBundle.ts` writes `bank.json`, `publishCheck.ts`
+  checks Convex against it. Nothing in `src/lib/questions`, `src/lib/web`,
+  `src/components`, `src/app` or `apps/mobile` may import `src/lib/content`, `fs`,
+  `path`, `child_process` or `node:*` (ESLint, plus a scan of `apps/mobile/src`
+  in `src/lib/quiz/lintBoundary.test.ts`). Every question the web plays carries
+  its answer, so a pick is graded with `grade(question, picked)` and never waits.
 - Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
 - `src/lib/quiz` is the pure shared core: no framework import and no browser
   global (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`),

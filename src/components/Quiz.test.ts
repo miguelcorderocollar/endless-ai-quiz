@@ -2,18 +2,17 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getFunctionName } from "convex/server";
 import { Quiz } from "./Quiz";
 import type { Question } from "@/lib/questions/schema";
 import { PlayQuiz } from "./PlayQuiz";
 import { readProgress, updateProgress } from "@/lib/progress";
 import { EMPTY_PROGRESS } from "@/lib/quiz/progress";
 import { encodeQuestion, lazyQuestion } from "@/lib/questions/bankCodec";
-import type { LoadedBank } from "@/lib/questions/fallback";
+import type { LoadedBank } from "@/lib/questions/bankClient";
 import { clearQuizSession } from "@/lib/web/session";
 
 const mocks = vi.hoisted(() => ({
-  query: vi.fn(), reveal: vi.fn(), record: vi.fn(),
+  query: vi.fn(), record: vi.fn(),
   loadBank: vi.fn(), loadedBank: vi.fn(),
   auth: { isAuthenticated: false, isLoading: false },
   serverCompleted: undefined as string[] | undefined,
@@ -22,14 +21,13 @@ vi.mock("convex/react", () => ({
   useConvex: () => client,
   useConvexAuth: () => mocks.auth,
   useQuery: () => mocks.serverCompleted,
-  useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(ref) === "answers:reveal" ? mocks.reveal : mocks.record,
+  useMutation: () => mocks.record,
 }));
 vi.mock("next/link", () => ({ default: "a" }));
 vi.mock("./InstallPrompt", () => ({ InstallBanner: () => null }));
 vi.mock("./SyncStatus", () => ({ SyncStatus: () => null }));
 vi.mock("./UpdatePrompt", () => ({ UpdatePrompt: () => null }));
-vi.mock("@/lib/questions/fallback", () => ({
+vi.mock("@/lib/questions/bankClient", () => ({
   loadBank: mocks.loadBank, loadedBank: mocks.loadedBank,
 }));
 const client = { query: mocks.query };
@@ -70,7 +68,6 @@ function bankOf(...questions: Question[]): LoadedBank {
   return bank;
 }
 const mountPlay = () => act(async () => { root.render(createElement(PlayQuiz)); });
-const answerFree = (q: Question): Question => ({ ...q, answer: "", explanation: "" });
 const mountQuiz = (bank: Question[], initial: Question = bank[0]!) =>
   act(async () => { root.render(createElement(Quiz, {
     bank, initial, categories: new Set<Question["category"]>(),
@@ -137,10 +134,9 @@ describe("the web plays from the local bank, graded on the device (#91, #67)", (
     return q;
   }
 
-  it("draws from the loaded bank and makes no Convex call, no reveal, no checking state", async () => {
+  it("draws from the loaded bank and makes no Convex call, no checking state", async () => {
     await draw();
     await act(async () => { button("Wrong option").click(); });
-    expect(mocks.reveal).not.toHaveBeenCalled();
     expect(mocks.query).not.toHaveBeenCalled();
     expect(host.querySelector('[role="status"]')).toBeNull();
     expect(host.textContent).not.toMatch(/checking/i);
@@ -150,80 +146,24 @@ describe("the web plays from the local bank, graded on the device (#91, #67)", (
     expect(readProgress().correct).toBe(0);
   });
 
+  it("grades a pick on the same tick, whether or not the bank has been fetched", async () => {
+    // Every question carries its answer, so a pick never waits on `loadBank`.
+    const q = fullQuestion();
+    mocks.loadedBank.mockReturnValue(null);
+    mocks.loadBank.mockReturnValue(new Promise(() => {}));
+    await mountQuiz([q]);
+    await click("Wrong option");
+    expect(host.textContent).toContain("not quite");
+    expect(button("Right option").disabled).toBe(true);
+    expect(readProgress().answered).toBe(1);
+  });
+
   it("grades a right pick from the bank row's key", async () => {
     const q = await draw();
     await click("Right option");
     expect(host.textContent).toContain("correct");
     expect(host.textContent).not.toContain("not quite");
     expect(readProgress().completed).toEqual([q.id]);
-  });
-});
-
-describe("a question the card cannot grade by itself (#91)", () => {
-  // Questions from the bank carry their answer, so the web no longer produces
-  // answer-free ones; `Quiz` still resolves them against the bank row, which
-  // these exercise by mounting it directly.
-  it("holds a pick that beats the bank load, silently, then grades it", async () => {
-    let finish!: (bank: LoadedBank) => void;
-    const q = fullQuestion();
-    const bank = bankOf(q);
-    mocks.loadedBank.mockReturnValue(null);
-    mocks.loadBank.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-    await mountQuiz([answerFree(q)]);
-    await click("Wrong option");
-    expect(host.querySelector('[role="status"]')).toBeNull();
-    expect(host.textContent).not.toContain("not quite");
-    // The held option is marked, and the rest are inert while it waits.
-    expect(button("Wrong option").getAttribute("aria-busy")).toBe("true");
-    expect(button("Right option").disabled).toBe(true);
-    await click("Right option"); // a second tap while the first is held is ignored
-    await act(async () => { finish(bank); });
-    expect(host.textContent).toContain("not quite");
-    expect(readProgress().answered).toBe(1);
-  });
-
-  it("ends a held pick in the skip path when the bank never arrives", async () => {
-    const q = fullQuestion();
-    await mountQuiz([answerFree(q)]);
-    // `loadBank` is bounded (BANK_TIMEOUT_MS) and reports a timeout as null.
-    mocks.loadedBank.mockReturnValue(null);
-    mocks.loadBank.mockResolvedValue(null);
-    await click("Wrong option");
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Try again or skip");
-    expect(button("Wrong option").getAttribute("aria-busy")).toBeNull();
-    expect(button("Wrong option").disabled).toBe(false);
-    expect(readProgress().answered).toBe(0);
-  });
-
-  it("drops a held pick whose screen is gone before the bank arrives", async () => {
-    let finish!: (bank: LoadedBank) => void;
-    const q = fullQuestion();
-    const bank = bankOf(q);
-    mocks.loadedBank.mockReturnValue(null);
-    mocks.loadBank.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-    await mountQuiz([answerFree(q)]);
-    await click("Wrong option");
-    await act(async () => { root.unmount(); });
-    root = createRoot(host);
-    await act(async () => { finish(bank); });
-    expect(readProgress().answered).toBe(0);
-    expect(window.localStorage.getItem("endless-ai:answer-outbox:v1")).toBeNull();
-  });
-
-  it("allows skipping when the bank has different text", async () => {
-    const question = answerFree(fullQuestion({ text: "Cached text?", options: ["a", "b", "c", "d"] }));
-    const next = fullQuestion({ text: "Next cached question?", options: ["a", "b", "c", "d"] });
-    const keyed = encodeQuestion({ ...question, text: "Changed bundled text?", answer: "a", explanation: "x" });
-    mocks.loadedBank.mockReturnValue({
-      version: "v", generatedAt: "2026-01-01T00:00:00Z", questions: [lazyQuestion(keyed)], rows: [keyed],
-    });
-    await mountQuiz([question, next], question);
-    await click("a");
-    expect(host.querySelector('[role="alert"]')).not.toBeNull();
-    await click("skip this question");
-    expect(heading()).toBe(next.text);
-    expect(readProgress().answered).toBe(0);
-    expect(mocks.reveal).not.toHaveBeenCalled();
   });
 });
 
@@ -557,7 +497,6 @@ describe("option order (#54)", () => {
   it("maps 1-4 and A-D to the displayed order and grades by text", async () => {
     for (const [key, slot] of [["1", 0], ["2", 1], ["c", 2], ["D", 3]] as const) {
       window.sessionStorage.clear();
-      mocks.reveal.mockReset();
       const q = question();
       await mount(q);
       const shown = labels();

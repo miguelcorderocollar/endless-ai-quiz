@@ -3,11 +3,11 @@ import { createServer } from "node:http";
 import { promisify } from "node:util";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { loadBank, publishedOnly } from "./load";
-import { questionDigest } from "./digest";
+import { readContentBank, publishedOnly } from "./read";
+import { questionDigest } from "../questions/digest";
 import { checkPublishedBank, diffPublishedBank } from "./publishCheck";
 
-const questions = publishedOnly(loadBank().questions);
+const questions = publishedOnly(readContentBank().questions);
 const q = questions[0]!;
 const remote = async (question = q) => ({ questionId: question.id, digest: await questionDigest(question) });
 afterEach(() => vi.unstubAllGlobals());

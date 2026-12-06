@@ -3,25 +3,26 @@ import type { Question } from "./schema";
 import { bankMeta, parseBankFile } from "./bankFile";
 
 /**
- * The bundled fallback bank (#17): `public/bank.json`, a stable-URL snapshot
- * of the validated content bank generated on every build (`next.config.ts`).
+ * The browser's bank (#105): `public/bank.json`, the whole validated content
+ * bank in one stable-URL file. `src/lib/content/bankBundle.ts` generates it on
+ * every build (`next.config.ts`); this module fetches it. It is the one source
+ * of questions the web plays from (#67), online or off: `loadBank` fetches it
+ * once per page load and the rest of the web reads it through `loadedBank`.
  *
- * Why a JSON file instead of importing the content modules: the fallback is
- * only ever needed on a device that never fetched the app's hashed chunks
- * while online, and hashed chunk names are unknowable until after the build —
- * so a dynamic `import()` of the content can 404 offline. A stable URL is
- * precached by the service worker by name and always resolves. It is the one
- * source of questions the web plays from (#67): fetched once per page load by
- * `loadBank`, online or off.
+ * Why a JSON file instead of importing the content modules: hashed chunk names
+ * are unknowable until after the build, so a dynamic `import()` of the content
+ * can 404 offline. A stable URL is precached by the service worker by name and
+ * always resolves.
  *
  * The row check is `parseBankFile`, shared with the native app's baked-in bank,
- * so a corrupt row is judged the same way on both sides.
+ * so a corrupt row is judged the same way on both sides. The Node-side reader of
+ * `content/questions` is `readContentBank` in `src/lib/content/read.ts`.
  */
 
 /**
  * The URL the service worker precaches and this module fetches. A named
  * export so the contract test pins it: both sides must name the same file or
- * the offline fallback 404s.
+ * offline play 404s.
  */
 export const BANK_JSON_URL = "/bank.json";
 
@@ -45,8 +46,8 @@ let cached: LoadedBank | null = null;
 let inflight: Promise<LoadedBank | null> | null = null;
 
 /**
- * The bank if it has already loaded this page load, else null. Synchronous, so
- * grading a pick never waits on a fetch (#91); `loadBank()` warms it.
+ * The bank if it has already loaded this page load, else null. Synchronous;
+ * `loadBank()` fills it.
  */
 export function loadedBank(): LoadedBank | null {
   return cached;
@@ -63,8 +64,7 @@ export function loadedBank(): LoadedBank | null {
  */
 export function loadBank(): Promise<LoadedBank | null> {
   if (cached) return Promise.resolve(cached);
-  // One fetch at a time: the draw and the bank load start together (#91) and
-  // both ask for it.
+  // One fetch at a time, however many callers ask before it resolves.
   inflight ??= fetchBank().finally(() => { inflight = null; });
   return inflight;
 }
@@ -90,9 +90,4 @@ async function fetchBank(): Promise<LoadedBank | null> {
   } catch {
     return null;
   }
-}
-
-/** The whole published content bank, in file order. Empty when unreachable. */
-export async function loadFallbackBank(): Promise<Question[]> {
-  return (await loadBank())?.questions ?? [];
 }

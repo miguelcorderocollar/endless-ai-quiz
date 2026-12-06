@@ -6,8 +6,8 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 
 import { api } from "../../convex/_generated/api";
 import type { Question } from "@/lib/questions/schema";
-import { loadBank, loadedBank } from "@/lib/questions/fallback";
-import type { LoadedBank } from "@/lib/questions/fallback";
+import { loadBank, loadedBank } from "@/lib/questions/bankClient";
+import type { LoadedBank } from "@/lib/questions/bankClient";
 import { firstQuestion } from "@/lib/quiz/core";
 import { purgeLegacyDrawCaches } from "@/lib/web/bankCache";
 import { readFilter } from "@/lib/web/filter";
