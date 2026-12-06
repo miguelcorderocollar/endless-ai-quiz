@@ -16,7 +16,8 @@ Convex import it (architecture invariant 6):
 
 | Rule | Core function | Called by |
 | --- | --- | --- |
-| Which question next (no repeats, category filter, Elo-matched) | `nextQuestion`, `firstQuestion` | web `Quiz.tsx` / `PlayQuiz.tsx`, native `index.tsx` |
+| Which question next (no repeats, category filter, Elo-matched) | `nextQuestion`, `firstQuestion` | web `PlayQuiz.tsx` and the session reducer, native `index.tsx` |
+| The play session: pick, reveal, Next or exhausted, resume (#178) | `sessionReducer`, `restore`, `progressAfter`, `filterKey`, `type Phase` (`session.ts`) | web `src/lib/web/usePlaySession.ts`; native imports `Phase` and `filterKey` only and still runs its own loop around a server queue (adopting the reducer is the Phase B WP11 issue) |
 | A page of questions | `drawPage`, `drawPageOf` | native offline draw, Convex `questions:draw` |
 | Is the pick right | `grade` | both screens, Convex `answers:reveal` and `answers:answer` |
 | Option order per presentation (#54) | `presentOptions(question, seed)`, `presentationSeed` | both screens. Web keeps the seed per session (`seedFor`, sessionStorage) so a reload keeps the order and keys 1-4/A-D follow it; native draws a seed each time a question is shown and keeps none, so a cold restart mid-question shows a new order (intended, not a parity gap) |

@@ -14,6 +14,7 @@ import {
 } from "@/lib/progress";
 import { readFilter, writeFilter } from "@/lib/web/filter";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
+import { Button, SIGNAL_FILL } from "@/components/Button";
 import { Shell } from "@/components/Skeletons";
 
 /**
@@ -106,7 +107,7 @@ export default function CategoriesPage() {
                     aria-pressed={active}
                     className={`flex w-full items-center gap-4 border px-4 py-3 text-left transition-colors duration-150 ${
                       active
-                        ? "border-signal bg-signal text-ink"
+                        ? SIGNAL_FILL
                         : "border-ink-line text-paper hover:border-paper/50 hover:bg-paper/[0.04]"
                     }`}
                   >
@@ -142,21 +143,13 @@ export default function CategoriesPage() {
         </ul>
 
         <div className="mt-8 flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            onClick={play}
-            className="label w-fit cursor-pointer border border-signal bg-signal px-6 py-3 text-ink transition-colors hover:bg-paper hover:border-paper"
-          >
+          <Button onClick={play} className="w-fit">
             {selected.length === 0 ? "play everything" : "play selected"}
-          </button>
+          </Button>
           {selected.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => setSelected([])}
-              className="label cursor-pointer text-muted transition-colors hover:text-signal"
-            >
+            <Button variant="secondary" onClick={() => setSelected([])}>
               clear
-            </button>
+            </Button>
           ) : null}
         </div>
       </main>

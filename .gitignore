@@ -41,3 +41,6 @@ progress-1000.md
 
 # local experiment scratch (never committed)
 experiments/
+
+# Unit test coverage (npx vitest run --coverage)
+/coverage

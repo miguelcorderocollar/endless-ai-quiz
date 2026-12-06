@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import type { Question } from "@/lib/questions/schema";
@@ -12,6 +11,7 @@ import { retireLegacyAccount } from "@/lib/web/legacyAccount";
 import { readFilter } from "@/lib/web/filter";
 import { bankHasQuestions, playableBank } from "@/lib/quiz/localDraw";
 import { quizSession } from "@/lib/web/session";
+import { filterKey } from "@/lib/quiz/session";
 import { readProgress } from "@/lib/progress";
 import {
   getNetworkServerSnapshot,
@@ -19,7 +19,9 @@ import {
   subscribeNetwork,
 } from "@/lib/pwa/network";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
+import { Button, ButtonLink } from "./Button";
 import { Quiz } from "./Quiz";
+import { StatusFrame } from "./StatusFrame";
 import { QuizSkeleton, Shell } from "./Skeletons";
 
 export { Shell };
@@ -85,12 +87,11 @@ export function PlayQuiz() {
 
   useIsomorphicLayoutEffect(() => {
     if (!localBank) return;
-    const filterKey = [...categories].sort().join(",");
     const session = quizSession.current;
     const next = playableBank(localBank.questions, {
       done: readProgress().completed,
       categories,
-      keepId: session?.filterKey === filterKey ? session.currentId : null,
+      keepId: session?.filterKey === filterKey(categories) ? session.state.current.id : null,
     });
     // The draw skips a question whose answer cannot be decoded (#194), so it can
     // find nothing in a pool that is not empty. That is the same end as a pool
@@ -119,34 +120,36 @@ export function PlayQuiz() {
     if (offline) {
       return (
         <Shell>
-          <main className="flex flex-1 flex-col pt-14">
-            <p className="label text-muted">no connection</p>
-            <h1 className="mt-3 font-display text-3xl">Nothing saved here yet</h1>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-              The quiz lives on this device after one visit with a connection.
-              Connect once and it keeps working without one.
-            </p>
-          </main>
+          <StatusFrame
+            kicker="no connection"
+            title="Nothing saved here yet"
+            body={
+              <>
+                The quiz lives on this device after one visit with a connection.
+                Connect once and it keeps working without one.
+              </>
+            }
+          />
         </Shell>
       );
     }
     return (
       <Shell>
-        <main className="flex flex-1 flex-col pt-14">
-          <p className="label text-muted">couldn&rsquo;t load</p>
-          <h1 className="mt-3 font-display text-3xl">Couldn&rsquo;t load the questions</h1>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-            The question bank did not come through. Check your connection and try
-            again.
-          </p>
-          <button
-            type="button"
-            onClick={retry}
-            className="label mt-8 w-fit cursor-pointer border border-signal bg-signal px-6 py-3 text-ink transition-colors hover:bg-paper hover:border-paper"
-          >
-            retry
-          </button>
-        </main>
+        <StatusFrame
+          kicker="couldn’t load"
+          title="Couldn’t load the questions"
+          body={
+            <>
+              The question bank did not come through. Check your connection and try
+              again.
+            </>
+          }
+          action={
+            <Button onClick={retry} className="mt-8 w-fit">
+              retry
+            </Button>
+          }
+        />
       </Shell>
     );
   }
@@ -160,33 +163,27 @@ export function PlayQuiz() {
     const complete = bankHasQuestions(localBank!.questions, categories);
     return (
       <Shell>
-        <main className="flex flex-1 flex-col pt-14">
-          <p className="label text-muted">
-            {complete ? "bank complete" : "empty bank"}
-          </p>
-          <h1 className="mt-3 font-display text-3xl">
-            {complete
-              ? "Every question, answered right"
-              : "Nothing in these categories yet"}
-          </h1>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-            {complete ? (
-              <Link
-                href="/profile"
-                className="label cursor-pointer text-muted transition-colors hover:text-signal"
-              >
+        {complete ? (
+          <StatusFrame
+            kicker="bank complete"
+            title="Every question, answered right"
+            body={
+              <ButtonLink href="/profile" variant="secondary">
                 see your done list →
-              </Link>
-            ) : (
-              <Link
-                href="/categories"
-                className="label cursor-pointer text-muted transition-colors hover:text-signal"
-              >
+              </ButtonLink>
+            }
+          />
+        ) : (
+          <StatusFrame
+            kicker="empty bank"
+            title="Nothing in these categories yet"
+            body={
+              <ButtonLink href="/categories" variant="secondary">
                 pick other categories →
-              </Link>
-            )}
-          </p>
-        </main>
+              </ButtonLink>
+            }
+          />
+        )}
       </Shell>
     );
   }

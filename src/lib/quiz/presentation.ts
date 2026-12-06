@@ -54,10 +54,19 @@ export function seedFor(
     if (saved !== null && saved.id === questionId) return saved.seed;
   }
   const seed = presentationSeed(random);
+  rememberSeed(questionId, seed, store);
+  return seed;
+}
+
+/**
+ * Keeps `seed` as the one for `questionId`, replacing whatever was stored. The
+ * play session draws a fresh seed with each new question; this is how a reload
+ * finds it again through `seedFor`.
+ */
+export function rememberSeed(questionId: string, seed: number, store: SeedStore | null): void {
   try {
     store?.setItem(PRESENTATION_KEY, JSON.stringify({ id: questionId, seed }));
   } catch {
     /* quota or blocked storage: the order holds for this render path only */
   }
-  return seed;
 }

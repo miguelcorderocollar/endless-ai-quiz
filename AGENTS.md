@@ -230,7 +230,13 @@ four reworded, so check both options before removing an id.
   global (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`),
   both enforced by ESLint and proven by `src/lib/quiz/lintBoundary.test.ts`.
   The progress model (`src/lib/quiz/progress.ts`) and `sanitizeFilter` live
-  there. Web-only adapters (stores, caches, the play session) live in
+  there, and so does the play session (#178): `src/lib/quiz/session.ts` is the
+  reducer for pick, reveal, Next and resume, with `random` and `now` passed in.
+  The web wires it in `src/lib/web/usePlaySession.ts` (seed, progress store,
+  `quizSession`); `src/components/Quiz.tsx` only lays out `OptionList`,
+  `Reveal`, `Masthead` and `useQuizKeyboard`. Buttons go through `Button` /
+  `ButtonLink` (`src/components/Button.tsx`), and the end-state screens through
+  `StatusFrame`. Web-only adapters (stores, caches, the play session) live in
   `src/lib/web/`, and every localStorage read and write goes through
   `src/lib/web/storage.ts` (`readJson(key, sanitize, fallback)`, `writeJson`,
   `removeKeys`), which owns the window guard and the swallow-on-failure.

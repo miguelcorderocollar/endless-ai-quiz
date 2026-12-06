@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { Button } from "./Button";
 import { applyUpdate, getUpdateServerSnapshot, getUpdateSnapshot, subscribeUpdate } from "@/lib/pwa/update";
 
 /**
@@ -25,13 +26,9 @@ export function UpdatePrompt() {
         <p className="text-sm leading-relaxed text-muted">
           A new version is ready. It takes over on reload.
         </p>
-        <button
-          type="button"
-          onClick={applyUpdate}
-          className="label shrink-0 cursor-pointer border border-signal bg-signal px-5 py-2.5 text-ink transition-colors hover:border-paper hover:bg-paper"
-        >
+        <Button size="md" onClick={applyUpdate} className="shrink-0">
           reload
-        </button>
+        </Button>
       </div>
     </div>
   );
