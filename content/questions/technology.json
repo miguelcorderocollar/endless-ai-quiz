@@ -2333,8 +2333,8 @@
     "explanation": "Any agent that speaks ACP can plug into any editor that supports it, so editors no longer need a custom integration per agent. Zed launched it in August 2025 with Google's Gemini CLI as the first integration. Agent-to-agent talk is A2A, and tools and data is MCP.",
     "source": {
       "kind": "url",
-      "url": "https://agentclientprotocol.com/overview/introduction",
-      "label": "Agent Client Protocol introduction"
+      "url": "https://zed.dev/blog/bring-your-own-agent-to-zed",
+      "label": "Bring Your Own Agent to Zed (Zed blog, August 2025)"
     },
     "answerAliases": [
       "editors and coding agents",

@@ -2183,8 +2183,8 @@
       "cline",
       "fork"
     ],
-    "difficulty": 4,
-    "explanation": "The README points to Cline as the project Roo Code originated from. Aider and Continue are separate projects.",
+    "difficulty": 3,
+    "explanation": "The README points to Cline as the project Roo Code originated from: Roo Code began as a fork of Cline. Aider and Continue are separate projects, and OpenHands grew out of OpenDevin. The Roo Code repository was later archived.",
     "source": {
       "kind": "url",
       "url": "https://github.com/RooCodeInc/Roo-Code",
@@ -2529,7 +2529,7 @@
   },
   {
     "id": "oss-0093",
-    "text": "Mario Zechner's minimal coding agent Pi gives the model four tools by default. Which ones?",
+    "text": "In his November 2025 post on Pi, Mario Zechner said the agent gives the model which four tools by default?",
     "options": [
       "grep, find, ls and read",
       "read, write, edit and bash",
@@ -2632,7 +2632,7 @@
       "2023"
     ],
     "difficulty": 3,
-    "explanation": "BabyAGI is a framework built by Yohei Nakajima that arrived the same month as AutoGPT. The original project was later archived.",
+    "explanation": "BabyAGI, by Yohei Nakajima, ran a loop toward one objective: execute the top task, create new tasks from the result, then reprioritise the list. Planning its own to-do list, instead of following a fixed script, is what made it an early autonomous agent. The original project was later archived.",
     "source": {
       "kind": "url",
       "url": "https://github.com/yoheinakajima/babyagi",
