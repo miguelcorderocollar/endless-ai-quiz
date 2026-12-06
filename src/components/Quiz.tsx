@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Ref } from "react";
 
 import {
@@ -13,7 +13,8 @@ import {
   subscribeProgress,
   updateProgress,
 } from "@/lib/progress";
-import { applyAnswer, grade, nextQuestion as drawNext } from "@/lib/quiz/core";
+import { applyAnswer, grade, nextQuestion as drawNext, presentOptions } from "@/lib/quiz/core";
+import { seedFor } from "@/lib/quiz/presentation";
 import { sourceHref, sourceLabel } from "@/lib/questions/schema";
 import type { Question } from "@/lib/questions/schema";
 import { useConvexAuth, useMutation } from "convex/react";
@@ -35,6 +36,15 @@ import { readProfileCache } from "@/lib/quiz/bankCache";
 import { quizSession, type QuizSession } from "@/lib/quiz/session";
 
 type Phase = "question" | "revealed";
+
+/** Session storage, or null where it is blocked: the order then holds per render path only. */
+function sessionStore() {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
 
 const LETTERS = ["A", "B", "C", "D"] as const;
 
@@ -116,6 +126,18 @@ export function Quiz({
   useEffect(() => {
     hydrateProgress();
   }, []);
+
+  // The order the options are shown in (#54). Seeded per presentation and kept
+  // for the session, so a re-render, the reveal (which swaps in the graded
+  // question) and a reload all show the same A-D. Display only: every pick is
+  // graded by its text. Keys and buttons both read this, never `current.options`.
+  const shown = useMemo(
+    () =>
+      current
+        ? presentOptions(current, seedFor(current.id, Math.random, sessionStore())).options
+        : [],
+    [current],
+  );
 
   // Remember the live spot so client-side navigation back to `/` resumes it.
   useEffect(() => {
@@ -262,9 +284,9 @@ export function Quiz({
         const digit = ["1", "2", "3", "4"].indexOf(event.key);
         const letter = ["a", "b", "c", "d"].indexOf(event.key.toLowerCase());
         const index = digit !== -1 ? digit : letter;
-        if (index !== -1 && index < current.options.length) {
+        if (index !== -1 && index < shown.length) {
           event.preventDefault();
-          answer(current.options[index]!);
+          answer(shown[index]!);
           return;
         }
         // Arrow navigation between options; focus + Enter/Space answers via
@@ -313,7 +335,7 @@ export function Quiz({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, current, answer, nextQuestion]);
+  }, [phase, current, shown, answer, nextQuestion]);
 
   return (
     <div className="frame-x frame-t frame-b mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
@@ -341,7 +363,7 @@ export function Quiz({
               </div>
 
               <ul className="stagger mt-8 flex flex-col gap-2">
-                {current.options.map((option, index) => {
+                {shown.map((option, index) => {
                   const letter = LETTERS[index]!;
                   const isPicked = picked === option;
                   const isAnswer = grade(current, option).correct;

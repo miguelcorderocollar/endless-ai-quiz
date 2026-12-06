@@ -12,6 +12,7 @@ import {
   grade,
   nextQuestion,
   presentOptions,
+  presentationSeed,
   seededRandom,
 } from "./core";
 
@@ -165,6 +166,15 @@ describe("grade", () => {
   });
 });
 
+describe("presentationSeed", () => {
+  it("is a 32-bit unsigned integer drawn from the injected random", () => {
+    expect(presentationSeed(() => 0)).toBe(0);
+    expect(presentationSeed(() => 0.999999999)).toBeLessThan(2 ** 32);
+    expect(Number.isInteger(presentationSeed(seededRandom(3)))).toBe(true);
+    expect(presentationSeed(seededRandom(3))).toBe(presentationSeed(seededRandom(3)));
+  });
+});
+
 describe("presentOptions", () => {
   const q = question({ id: "tst-0001" });
 
@@ -191,6 +201,28 @@ describe("presentOptions", () => {
       Array.from({ length: 50 }, (_, s) => presentOptions(q, s).answerIndex),
     );
     expect(slots.size).toBe(4);
+  });
+
+  it("puts the answer in each slot 25% ± 2% of the time over 10,000 presentations (#54)", () => {
+    const seeds = seededRandom(54);
+    const slots = [0, 0, 0, 0];
+    const N = 10_000;
+    for (let i = 0; i < N; i++) {
+      slots[presentOptions(q, presentationSeed(seeds)).answerIndex]!++;
+    }
+    const shares = slots.map((n) => n / N);
+    for (const share of shares) {
+      expect(share).toBeGreaterThanOrEqual(0.23);
+      expect(share).toBeLessThanOrEqual(0.27);
+    }
+  });
+
+  it("gives every ordering of the four options a turn, not just a rotation", () => {
+    const seeds = seededRandom(7);
+    const orders = new Set(
+      Array.from({ length: 2000 }, () => presentOptions(q, presentationSeed(seeds)).options.join("|")),
+    );
+    expect(orders.size).toBe(24);
   });
 
   it("reports -1 when the answer is not among the options", () => {
