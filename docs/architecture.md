@@ -356,17 +356,30 @@ project tracks the implementation. Each work package is an `epic` issue with
 sub-issues that carry their own acceptance criteria and validation steps. See
 `AGENTS.md` → *Working the roadmap*.
 
+**Web first (2026-12-06).** The goal is a stable, polished product that can be
+shown to people, so quality comes before feature count. The web is public and is
+where most people meet the product; the Android APK stays private for now. The
+play loop and the design are settled on the web, then ported to the app, and
+only then does ranked play and sign-in land on the app. The decisions above are
+unchanged; only the order is.
+
 | Phase | Work package | Issue |
 |---|---|---|
-| A | WP0 · Safety net and operations | #94 |
-| A | WP1 · Play on the device: one play path, instant feedback | #95 |
-| A | WP2 · Answer sync v2: batched submits, rollups, no history scans | #96 |
-| A (spike) → B | WP3 · Google sign-in for the app | #97 |
-| B | WP4 · The web becomes guest-only | #98 |
-| B | WP5 · Questions earn ratings from play | #99 |
-| B | WP6 · Leaderboard v1 | #8 |
-| B | WP7 · Ship the Android app | #18 |
-| C | WP8 · Friend groups | #100 |
+| A · Web product | WP0 · Safety net and operations (CI gate, error monitoring, backups, domain) | #94 |
+| A · Web product | WP1 · The web play loop on the shared core | #95 |
+| A · Web product | WP4 · The web becomes guest-only | #98 |
+| A · Web product | WP9 · Showcase-ready web: design, accessibility and polish | #156 |
+| B · App and ranked | WP10 · The app catches up with the web | #157 |
+| B · App and ranked | WP2 · Answer sync v2: batched submits, rollups, no history scans | #96 |
+| B · App and ranked | WP3 · Google sign-in for the app | #97 |
+| B · App and ranked | WP5 · Questions earn ratings from play | #99 |
+| B · App and ranked | WP6 · Leaderboard v1 (the web page needs ranked data from the app) | #8 |
+| B · App and ranked | WP7 · Ship the Android app | #18 |
+| C · Growth | WP8 · Friend groups | #100 |
+| C · Growth | Product analytics (PostHog), content growth and tooling | #40, #22 |
+
+Phase A ends with a showcase QA pass of the web (#159). Phase B starts by
+porting the settled design and loop to the app (#158) before sign-in.
 
 Closed as superseded by this decision: #34, #44, #47, #50, #51, #56, #89.
 
