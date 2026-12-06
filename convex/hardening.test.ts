@@ -46,11 +46,14 @@ async function spendAnswerQuota(t: ReturnType<typeof convexTest>, userId: Id<"us
   expect(status.ok).toBe(true);
 }
 
-it("admits exactly a full outbox of answers in a burst, then refuses the next", async () => {
+it("admits a full outbox of answers in one burst, then refuses the next", async () => {
+  // The bucket refills a token a second; a frozen clock keeps the refusal exact.
+  vi.useFakeTimers({ toFake: ["Date"] });
   const { t, userId } = await setup();
   const limit = (count: number) => t.run((ctx) => rateLimiter.limit(ctx, "answer", { key: userId, count }));
-  // A full outbox replay must fit; a bucket smaller than OUTBOX_CAP fails here.
-  expect((await limit(OUTBOX_CAP)).ok).toBe(true);
+  // A full outbox replay must fit: a capacity below OUTBOX_CAP fails the next line.
+  expect(ANSWER_BUCKET_CAPACITY).toBeGreaterThanOrEqual(OUTBOX_CAP);
+  expect((await limit(ANSWER_BUCKET_CAPACITY)).ok).toBe(true);
   expect((await limit(1)).ok).toBe(false);
 });
 
