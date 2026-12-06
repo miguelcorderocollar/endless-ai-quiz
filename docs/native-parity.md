@@ -4,7 +4,37 @@ The goal is that the Android app is the same product as the web app, not a
 smaller cousin. This is the honest gap list, split by whether a difference is
 deliberate or just unfinished.
 
-Updated after the parity pass that closed items 1 through 9 below.
+Updated after the parity pass that closed items 1 through 9 below, and again
+when the shared game core landed (#104).
+
+## The rule
+
+**The shared core is identical; the UIs differ on purpose.**
+
+Every rule of the game lives once, in `src/lib/quiz/core.ts`, and both apps and
+Convex import it (architecture invariant 6):
+
+| Rule | Core function | Called by |
+| --- | --- | --- |
+| Which question next (no repeats, category filter, Elo-matched) | `nextQuestion`, `firstQuestion` | web `Quiz.tsx` / `QuizFromConvex.tsx`, native `index.tsx` |
+| A page of questions | `drawPage`, `drawPageOf` | native offline draw, Convex `questions:draw` |
+| Is the pick right | `grade` | both screens, Convex `answers:reveal` and `answers:answer` |
+| Option order per presentation (#54) | `presentOptions(question, seed)` | not wired to a screen yet, so what a player sees is unchanged |
+| The progress update after an answer (Elo, counters, done list, recent) | `applyAnswer` | both screens |
+
+The core is pure: no React, React Native, Next or `convex/_generated` (an ESLint
+`no-restricted-imports` rule on `src/lib/quiz/**`, proven by
+`src/lib/quiz/lintBoundary.test.ts`), and it never reads the clock or
+`Math.random`. Callers inject `random`, `seed` and `now`, which is what lets a
+phone, a browser and a Convex query run the same call. The Elo formula itself
+stays in `elo.ts`.
+
+What is *not* shared, on purpose: storage (localStorage vs AsyncStorage, which
+is why `apps/mobile/src/lib/localBank.ts` only holds the bundled bank and no
+longer draws from it), views, and the platform affordances listed next. A new
+rule goes in the core and is imported; if you find yourself writing a draw,
+grade or progress update inside `apps/mobile` or a component, it belongs in
+`src/lib/quiz`.
 
 ## Deliberately different, and should stay that way
 
@@ -29,9 +59,10 @@ Each of these was a real gap. What follows is what replaced it, because the
    committed rather than regenerated per build, because a Metro bundle is built
    by Gradle and nothing in the Next build can refresh it — so `npm run validate`
    fails when it drifts, which is what stops it going stale quietly.
-   `localBank.ts` then draws from it with `weightedSample`, the function
-   `questions:draw` itself calls, so the offline page obeys the same filter, the
-   same seen-ids and the same Elo matching as the live one. The quiz screen tries
+   The quiz screen draws from it with `drawPage` from the shared core, the
+   function `questions:draw` itself calls (`localBank.ts` only holds the bank), so
+   the offline page obeys the same filter, the same seen-ids and the same Elo
+   matching as the live one. The quiz screen tries
    Convex first and falls back on any failure, which is not a labelled degraded
    mode because there is nothing to label: same rows, same rules.
 2. **Queue answers and sync on reconnect.** The replay rules were the substantive

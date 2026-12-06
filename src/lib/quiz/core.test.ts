@@ -1,0 +1,244 @@
+import { describe, expect, it } from "vitest";
+
+import { EMPTY_PROGRESS, RECENT_CAP, type SavedProgress } from "../progress";
+import { CATEGORY_KEYS, type CategoryKey, type Question } from "../questions/schema";
+import { scoreAnswer } from "./elo";
+import {
+  applyAnswer,
+  drawPage,
+  drawPageOf,
+  firstQuestion,
+  grade,
+  nextQuestion,
+  presentOptions,
+  seededRandom,
+} from "./core";
+
+function question(overrides: Partial<Question> & { id: string }): Question {
+  return {
+    text: "A question with enough text to be real",
+    options: ["alpha", "bravo", "charlie", "delta"],
+    answer: "bravo",
+    category: "history" as CategoryKey,
+    tags: [],
+    difficulty: 3,
+    explanation: "An explanation with enough length to pass.",
+    source: { kind: "none" },
+    answerAliases: [],
+    status: "published",
+    addedAt: "2026-01-01",
+    ...overrides,
+  };
+}
+
+function bank(n = 40): Question[] {
+  return Array.from({ length: n }, (_, i) =>
+    question({
+      id: `tst-${String(i).padStart(4, "0")}`,
+      difficulty: (i % 5) + 1,
+      category: CATEGORY_KEYS[i % 2]!,
+    }),
+  );
+}
+
+const ctx = (over: Partial<Parameters<typeof nextQuestion>[1]> = {}) => ({
+  seen: new Set<string>(),
+  categories: new Set<string>(),
+  rating: 1000 as number | null,
+  ...over,
+});
+
+describe("draw exclusion", () => {
+  it("nextQuestion never returns a seen id, across a whole run", () => {
+    const b = bank(20);
+    const seen = new Set<string>();
+    const random = seededRandom(1);
+    for (let i = 0; i < 20; i++) {
+      const q = nextQuestion(b, ctx({ seen }), random);
+      expect(q).not.toBeNull();
+      expect(seen.has(q!.id)).toBe(false);
+      seen.add(q!.id);
+    }
+    expect(nextQuestion(b, ctx({ seen }), random)).toBeNull();
+  });
+
+  it("nextQuestion honours the category filter, and empty means the whole bank", () => {
+    const b = bank();
+    const cat = CATEGORY_KEYS[1]!;
+    for (let s = 0; s < 20; s++) {
+      const q = nextQuestion(b, ctx({ categories: new Set([cat]) }), seededRandom(s));
+      expect(q?.category).toBe(cat);
+    }
+    const seen = new Set(b.filter((q) => q.category === cat).map((q) => q.id));
+    const none = nextQuestion(b, ctx({ seen, categories: new Set([cat]) }), seededRandom(1));
+    expect(none).toBeNull();
+    expect(nextQuestion(b, ctx({ seen }), seededRandom(1))).not.toBeNull();
+  });
+
+  it("drawPage excludes seen ids, honours the filter and never repeats within a page", () => {
+    const b = bank();
+    const seen = new Set(b.slice(0, 10).map((q) => q.id));
+    const page = drawPage(b, ctx({ seen }), 20, seededRandom(2));
+    expect(page).toHaveLength(20);
+    expect(new Set(page.map((q) => q.id)).size).toBe(20);
+    expect(page.some((q) => seen.has(q.id))).toBe(false);
+
+    const cat = CATEGORY_KEYS[0]!;
+    const filtered = drawPage(b, ctx({ categories: new Set([cat]) }), 50, seededRandom(2));
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.every((q) => q.category === cat)).toBe(true);
+  });
+
+  it("drawPage returns nothing when the bank is spent", () => {
+    const b = bank(5);
+    const seen = new Set(b.map((q) => q.id));
+    expect(drawPage(b, ctx({ seen }), 20, seededRandom(1))).toEqual([]);
+  });
+
+  it("drawPage Elo-matches: a high rating pulls harder questions than a low one", () => {
+    const b = bank(100);
+    const mean = (rating: number) => {
+      const page = drawPage(b, ctx({ rating }), 30, seededRandom(5));
+      return page.reduce((sum, q) => sum + q.difficulty, 0) / page.length;
+    };
+    expect(mean(2000)).toBeGreaterThan(mean(700));
+  });
+
+  it("drawPage with a null rating is uniform enough to reach every difficulty", () => {
+    const page = drawPage(bank(100), ctx({ rating: null }), 60, seededRandom(9));
+    expect(new Set(page.map((q) => q.difficulty)).size).toBe(5);
+  });
+
+  it("drawPageOf works on rows keyed by something other than id (Convex)", () => {
+    const rows = bank(10).map(({ id, ...rest }) => ({ questionId: id, ...rest }));
+    const seen = new Set([rows[0]!.questionId]);
+    const page = drawPageOf(rows, (r) => r.questionId, ctx({ seen }), 20, seededRandom(1));
+    expect(page).toHaveLength(9);
+    expect(page.some((r) => r.questionId === rows[0]!.questionId)).toBe(false);
+  });
+
+  it("is deterministic for a given random source", () => {
+    const b = bank();
+    const ids = (seed: number) =>
+      drawPage(b, ctx(), 10, seededRandom(seed)).map((q) => q.id);
+    expect(ids(7)).toEqual(ids(7));
+    expect(ids(7)).not.toEqual(ids(8));
+  });
+
+  it("firstQuestion is a uniform pick and null on an empty bank", () => {
+    expect(firstQuestion([], seededRandom(1))).toBeNull();
+    const b = bank(5);
+    const picked = new Set(
+      Array.from({ length: 60 }, (_, s) => firstQuestion(b, seededRandom(s))!.id),
+    );
+    expect(picked.size).toBeGreaterThan(1);
+  });
+});
+
+describe("grade", () => {
+  const q = question({ id: "tst-0001" });
+
+  it("is correct only for the exact answer", () => {
+    expect(grade(q, "bravo")).toEqual({ correct: true, answer: "bravo" });
+    expect(grade(q, "alpha")).toEqual({ correct: false, answer: "bravo" });
+    expect(grade(q, "Bravo").correct).toBe(false);
+  });
+
+  it("is unaffected by where the answer sits in the options", () => {
+    for (let seed = 0; seed < 25; seed++) {
+      const shown = presentOptions(q, seed).options;
+      for (const option of shown) {
+        expect(grade(q, option).correct).toBe(option === "bravo");
+      }
+    }
+  });
+});
+
+describe("presentOptions", () => {
+  const q = question({ id: "tst-0001" });
+
+  it("is deterministic for a seed", () => {
+    expect(presentOptions(q, 42)).toEqual(presentOptions(q, 42));
+  });
+
+  it("keeps the same options, tracks the answer's position and does not mutate", () => {
+    const before = [...q.options];
+    for (let seed = 0; seed < 50; seed++) {
+      const { options, answerIndex } = presentOptions(q, seed);
+      expect([...options].sort()).toEqual([...before].sort());
+      expect(options[answerIndex]).toBe(q.answer);
+    }
+    expect(q.options).toEqual(before);
+  });
+
+  it("varies with the seed, so each presentation can differ", () => {
+    const orders = new Set(
+      Array.from({ length: 50 }, (_, s) => presentOptions(q, s).options.join("|")),
+    );
+    expect(orders.size).toBeGreaterThan(5);
+    const slots = new Set(
+      Array.from({ length: 50 }, (_, s) => presentOptions(q, s).answerIndex),
+    );
+    expect(slots.size).toBe(4);
+  });
+
+  it("reports -1 when the answer is not among the options", () => {
+    expect(presentOptions({ options: ["a", "b"], answer: "z" }, 1).answerIndex).toBe(-1);
+  });
+});
+
+describe("applyAnswer", () => {
+  const NOW = Date.UTC(2026, 10, 12, 15, 30);
+  const q = { id: "tst-0001", difficulty: 3 };
+  const base: SavedProgress = { ...EMPTY_PROGRESS, streak: 4 };
+
+  it("moves the rating by exactly the Elo formula", () => {
+    const right = applyAnswer(base, { question: q, correct: true, now: NOW });
+    const wrong = applyAnswer(base, { question: q, correct: false, now: NOW });
+    expect(right.rating).toBe(scoreAnswer(1000, 3, true).rating);
+    expect(wrong.rating).toBe(scoreAnswer(1000, 3, false).rating);
+    expect(right.rating).toBeGreaterThan(1000);
+    expect(wrong.rating).toBeLessThan(1000);
+  });
+
+  it("counts the answer, records it and stamps the day from the injected clock", () => {
+    const next = applyAnswer(base, { question: q, correct: true, now: NOW });
+    expect(next.answered).toBe(1);
+    expect(next.correct).toBe(1);
+    expect(next.completed).toEqual(["tst-0001"]);
+    expect(next.recent).toEqual([{ id: "tst-0001", correct: true, at: NOW }]);
+    expect(next.lastPlayed).toBe("2026-11-12");
+  });
+
+  it("a miss counts but is not completed, and the streak is left to the server", () => {
+    const next = applyAnswer(base, { question: q, correct: false, now: NOW });
+    expect(next.answered).toBe(1);
+    expect(next.correct).toBe(0);
+    expect(next.completed).toEqual([]);
+    expect(next.recent[0]).toEqual({ id: "tst-0001", correct: false, at: NOW });
+    expect(next.streak).toBe(4);
+  });
+
+  it("does not list a question twice in the done list", () => {
+    const once = applyAnswer(base, { question: q, correct: true, now: NOW });
+    const twice = applyAnswer(once, { question: q, correct: true, now: NOW + 1 });
+    expect(twice.completed).toEqual(["tst-0001"]);
+    expect(twice.correct).toBe(2);
+  });
+
+  it("caps the recent ring at RECENT_CAP, newest last", () => {
+    let p = base;
+    for (let i = 0; i < RECENT_CAP + 5; i++) {
+      p = applyAnswer(p, { question: { id: `tst-${i}`, difficulty: 2 }, correct: i % 2 === 0, now: NOW + i });
+    }
+    expect(p.recent).toHaveLength(RECENT_CAP);
+    expect(p.recent.at(-1)!.id).toBe(`tst-${RECENT_CAP + 4}`);
+    expect(p.recent[0]!.id).toBe("tst-5");
+  });
+
+  it("does not mutate its input", () => {
+    const frozen = Object.freeze({ ...base, completed: Object.freeze([]) as unknown as string[], recent: Object.freeze([]) as unknown as SavedProgress["recent"] });
+    expect(() => applyAnswer(frozen, { question: q, correct: true, now: NOW })).not.toThrow();
+    expect(frozen.answered).toBe(0);
+  });
+});

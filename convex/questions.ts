@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 
 import { internalMutation, internalQuery, query } from "./_generated/server";
-import { matchWeight, weightedSample } from "../src/lib/quiz/engine";
+import { drawPageOf } from "../src/lib/quiz/core";
 import schema, { questionFields } from "./schema";
 import { questionDigest } from "../src/lib/questions/digest";
 import { authUserId } from "./access";
@@ -75,28 +75,17 @@ async function drawQuestions(ctx: QueryCtx, args: {
   const hint = args.ratingHint;
   const excluded = new Set(args.excludeIds.slice(-1000));
   const filter = new Set(args.categories ?? []);
-  const pool = (
-    await ctx.db
-      .query("questions")
-      .withIndex("by_status", (q) => q.eq("status", "published"))
-      .collect()
-  ).filter(
-    (q) =>
-      !excluded.has(q.questionId) &&
-      (filter.size === 0 || filter.has(q.category)),
-  );
-
-  if (hint === undefined) {
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j]!, pool[i]!];
-    }
-    return pool.slice(0, n);
-  }
-  return weightedSample(
-    pool,
-    pool.map((q) => matchWeight(q.difficulty, hint)),
+  const published = await ctx.db
+    .query("questions")
+    .withIndex("by_status", (q) => q.eq("status", "published"))
+    .collect();
+  // The draw rules live in the shared core; this only fetches the rows.
+  return drawPageOf(
+    published,
+    (q) => q.questionId,
+    { seen: excluded, categories: filter, rating: hint ?? null },
     n,
+    Math.random,
   );
 }
 

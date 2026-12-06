@@ -30,7 +30,7 @@ export function pickNext(
   bank: Question[],
   seen: Set<string>,
   categories: Set<CategoryKey>,
-  random: () => number = Math.random,
+  random: () => number,
   playerRating: number | null = null,
 ): Question | null {
   const pool = bank.filter(
@@ -92,7 +92,7 @@ export function weightedSample<T>(
   items: T[],
   weights: number[],
   count: number,
-  random: () => number = Math.random,
+  random: () => number,
 ): T[] {
   const remaining = items.map((_, i) => i);
   const w = items.map((_, i) => Math.max(0, weights[i] ?? 0));

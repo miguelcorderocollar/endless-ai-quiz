@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { rateLimiter } from "./rateLimits";
 import { questionFields } from "./schema";
 import { requireUser } from "./access";
+import { grade } from "../src/lib/quiz/core";
 import { STARTING_ELO, scoreAnswer } from "../src/lib/quiz/elo";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
@@ -33,7 +34,7 @@ export const reveal = mutation({
       throw new ConvexError("Pick one of the offered options.");
     }
     return {
-      correct: args.picked === question.answer, answer: question.answer,
+      ...grade(question, args.picked),
       explanation: question.explanation, source: question.source,
     };
   },
@@ -136,7 +137,7 @@ export const answer = mutation({
               .order("desc")
               .take(1)
           )[0] ?? null;
-    const correct = args.picked === question.answer;
+    const { correct } = grade(question, args.picked);
     // Same outcome within 5s of the previous event for this question means a
     // network retry, not a new attempt — return the previous result without
     // inserting. A changed verdict (wrong then right) always records. Skipped
