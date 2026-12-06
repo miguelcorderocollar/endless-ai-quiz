@@ -2574,7 +2574,7 @@
       "agent"
     ],
     "difficulty": 2,
-    "explanation": "Hermes Agent is built by Nous Research, and describes it as a self-improving agent with a built-in learning loop.",
+    "explanation": "Hermes Agent is built by Nous Research, which describes it as a self-improving agent with a built-in learning loop.",
     "source": {
       "kind": "url",
       "url": "https://github.com/NousResearch/hermes-agent",
