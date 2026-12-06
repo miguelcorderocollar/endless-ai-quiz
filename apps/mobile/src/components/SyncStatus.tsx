@@ -24,17 +24,14 @@ import { getProgress, updateProgress } from "@/lib/progress";
 import { label } from "@/theme";
 
 /**
- * The native counterpart of `src/components/SyncStatus.tsx`: the same two
- * exports for the same two reasons, and the same strings, so the two apps say
- * the same thing about the same state.
+ * The app's sync status (the web has no outbox since #116, so this has no web
+ * counterpart): two exports for two reasons.
  *
  * `OutboxFlusher` renders nothing and keeps the outbox draining for as long as
  * the app is open: on mount, when the network returns mid-session, and when the
  * auth state settles after a sign-in. It lives in the root layout rather than a
- * screen, which is the one structural difference from the web — a phone moves
- * between four screens and the queue has to survive all of them, where the web
- * mounts a flusher per route. A drain against an empty queue is a no-op, so
- * re-running is free.
+ * screen: a phone moves between four screens and the queue has to survive all
+ * of them. A drain against an empty queue is a no-op, so re-running is free.
  */
 export function OutboxFlusher() {
   const { isAuthenticated } = useConvexAuth();

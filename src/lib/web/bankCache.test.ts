@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Question } from "../questions/schema";
 import {
-  clearQuizCaches, purgeLegacyDrawCaches, readCountsCache, readListCache,
-  validCounts, validQuestions, writeCountsCache, writeListCache,
+  purgeLegacyDrawCaches, readListCache, validQuestions, writeListCache,
 } from "./bankCache";
 
 const storage = new Map<string, string>();
@@ -52,30 +51,6 @@ describe("cached lists are validated on read (#67)", () => {
   });
 });
 
-describe("cached category counts are validated on read (#67)", () => {
-  it("round-trips valid counts", () => {
-    writeCountsCache([{ category: "history", count: 12 }]);
-    expect(readCountsCache()).toEqual([{ category: "history", count: 12 }]);
-  });
-
-  it("drops unknown categories and unusable counts", () => {
-    storage.set("endless-ai:counts:v1", JSON.stringify({
-      counts: [
-        { category: "history", count: 3 }, { category: "tech", count: 9 },
-        { category: "labs", count: "many" }, { category: "labs", count: -1 }, { category: "labs", count: 1.5 },
-        null, "x",
-      ],
-    }));
-    expect(readCountsCache()).toEqual([{ category: "history", count: 3 }]);
-  });
-
-  it("is a miss when nothing valid is left", () => {
-    expect(validCounts([{ category: "tech", count: 1 }])).toBeNull();
-    storage.set("endless-ai:counts:v1", "{{");
-    expect(readCountsCache()).toBeNull();
-  });
-});
-
 describe("the retired draw cache", () => {
   it("is removed, for every filter, and nothing else is touched", () => {
     storage.set("endless-ai:draw-cache:v1:all", "{}");
@@ -84,11 +59,5 @@ describe("the retired draw cache", () => {
     storage.set("endless-ai:bank-list:v1", "{}");
     purgeLegacyDrawCaches();
     expect([...storage.keys()].sort()).toEqual(["endless-ai:bank-list:v1", "endless-ai:progress:v1"]);
-  });
-
-  it("is also cleared with the other caches on sign-out", () => {
-    storage.set("endless-ai:draw-cache:v1:all", "{}");
-    clearQuizCaches();
-    expect(storage.size).toBe(0);
   });
 });

@@ -65,8 +65,9 @@ An Expo / React Native build of the same quiz, for issue #18. Read
   import it — do not fork it into `apps/mobile`. Storage is the only thing
   reimplemented, because localStorage and AsyncStorage are different stores. The
   replay rules are shared rather than ported on purpose: `outboxCore.ts` owns
-  ordering, the cap, stop-at-first-failure and per-account attribution, and the
-  two adapters only decide where the list lives.
+  ordering, the cap, stop-at-first-failure and per-account attribution. Only the
+  app has an adapter now: the web is guest-only and has no outbox (#116), but the
+  core stays under `src/lib/answers` because the app reaches it from there.
 - **A release build bakes in its Convex URL.** `EXPO_PUBLIC_*` is inlined by
   Metro, so there is no runtime override: an APK pointed at the dev deployment
   is a public app reading disposable dev data. See `docs/deployment.md`.
@@ -233,6 +234,12 @@ four reworded, so check both options before removing an id.
   `src/lib/web/`, and every localStorage read and write goes through
   `src/lib/web/storage.ts` (`readJson(key, sanitize, fallback)`, `writeJson`,
   `removeKeys`), which owns the window guard and the swallow-on-failure.
+- The web has no sign-in and no Convex client (#116). ESLint rejects a
+  `convex/react`, `convex/browser` or `_generated` import under `src/app` and
+  `src/components`, and `e2e/guest-only.spec.ts` fails on any request or socket
+  to Convex during a full session. A player who signed in on the web before is
+  told on the profile that the account lives in the app; their local progress
+  and old tokens are left in place.
 - Follow the invariants in `docs/architecture.md`: guests make zero Convex calls, the web never writes ranked state, nothing scans answer history during play, the server re-grades every pick, and feedback is local and instant.
 
 ## The installed app (PWA)

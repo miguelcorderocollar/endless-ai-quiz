@@ -9,7 +9,6 @@ import {
   getProgressSnapshot,
   subscribeProgress,
 } from "@/lib/progress";
-import { SyncStatus } from "./SyncStatus";
 import { UpdatePrompt } from "./UpdatePrompt";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
@@ -50,7 +49,6 @@ export function Shell({
           </Link>
         </span>
         <div className="flex items-center gap-5">
-          <SyncStatus />
           {showElo ? (
             <div className="flex items-center gap-5">
             <span className="label text-muted">
@@ -133,97 +131,10 @@ export function QuizSkeleton() {
 }
 
 /**
- * Profile header while auth resolves on a true first run (returning users
- * paint the cached name instead, so this is rarely seen). Mirrors the
- * signed-in header exactly: name row with action icons + handle line, so the
- * swap-in doesn't jump.
- */
-export function ProfileHeaderSkeleton() {
-  return (
-    <div role="status" aria-busy="true">
-      <span className="sr-only">Loading profile…</span>
-      <div aria-hidden="true">
-        <div className="mt-3 flex items-center justify-between gap-4">
-          <span className="block h-[30px] w-52 bg-paper/[0.07] motion-safe:animate-pulse" />
-          <span className="flex items-center gap-4">
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                className="block size-4 bg-paper/[0.07] motion-safe:animate-pulse"
-                style={{ animationDelay: `${i * 0.12}s` }}
-              />
-            ))}
-          </span>
-        </div>
-        <span
-          className="mt-2 block h-3 w-40 bg-paper/[0.07] motion-safe:animate-pulse"
-          style={{ animationDelay: "0.15s" }}
-        />
-      </div>
-    </div>
-  );
-}
-
-/**
  * Chart + distribution share one fixed visual height (h-60) inside a
  * min-height tab panel (see profile page): switching tabs or resolving
  * skeletons never moves the done section below.
  */
-
-/** Profile "you" tab while history loads: matches the EloChart frame. */
-export function ChartSkeleton() {
-  return (
-    <div role="status" aria-busy="true">
-      <span className="sr-only">Loading your chart…</span>
-      <div
-        aria-hidden="true"
-        className="flex h-60 w-full flex-col justify-between border border-ink-line p-4"
-      >
-        {[88, 64, 76, 42].map((w, i) => (
-          <span
-            key={i}
-            className="block h-2 bg-paper/[0.07] motion-safe:animate-pulse"
-            style={{ width: `${w}%`, animationDelay: `${i * 0.12}s` }}
-          />
-        ))}
-        <span
-          className="block h-[3px] w-full bg-signal/30 motion-safe:animate-pulse"
-          style={{ animationDelay: "0.5s" }}
-        />
-      </div>
-    </div>
-  );
-}
-
-/** Profile "all players" tab while population loads: matches Distribution. */
-export function DistributionSkeleton() {
-  const bars = [34, 52, 44, 66, 58, 78, 70, 92, 84, 62, 48, 40, 30, 26, 20, 16, 12, 10, 8, 6];
-  return (
-    <div role="status" aria-busy="true">
-      <span className="sr-only">Loading the field…</span>
-      <div aria-hidden="true">
-        <div className="flex h-60 items-end gap-[3px]">
-          {bars.map((h, i) => (
-            <span
-              key={i}
-              className="flex-1 bg-paper/[0.07] motion-safe:animate-pulse"
-              style={{ height: `${h}%`, animationDelay: `${(i % 5) * 0.1}s` }}
-            />
-          ))}
-        </div>
-        <div className="label mt-2 flex justify-between text-muted/40">
-          <span>800</span>
-          <span>1600</span>
-          <span>2400</span>
-        </div>
-        <span
-          className="mt-4 block h-4 w-3/4 bg-paper/[0.07] motion-safe:animate-pulse"
-          style={{ animationDelay: "0.2s" }}
-        />
-      </div>
-    </div>
-  );
-}
 
 /** Profile done section while the bank loads: matches DoneList shape. */
 export function DoneListSkeleton() {
@@ -290,15 +201,3 @@ export function CategoriesSkeleton() {
   );
 }
 
-/** Header account slot while auth resolves. */
-export function AccountSlotSkeleton() {
-  return (
-    <span className="label text-muted/50" role="status" aria-busy="true">
-      <span className="sr-only">Loading account…</span>
-      <span
-        aria-hidden="true"
-        className="inline-block h-3 w-14 bg-paper/20 motion-safe:animate-pulse"
-      />
-    </span>
-  );
-}

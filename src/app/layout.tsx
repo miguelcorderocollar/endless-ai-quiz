@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Instrument_Serif } from "next/font/google";
 
-import { ConvexClientProvider } from "@/components/ConvexClientProvider";
-import { OutboxFlusher } from "@/components/SyncStatus";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import "./globals.css";
 
@@ -72,12 +70,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <html lang="en" suppressHydrationWarning className={`${plexSans.variable} ${plexMono.variable} ${instrument.variable}`}>
       <body className="min-h-dvh antialiased">
         <div className="relative z-2">
-          {/* The flusher reads auth state and sends mutations, so it lives
-              inside the provider, not next to it. */}
-          <ConvexClientProvider>
-            {children}
-            <OutboxFlusher />
-          </ConvexClientProvider>
+          {/* No Convex provider: the web is guest-only and makes no backend
+              calls (#116, docs/architecture.md section 3). */}
+          {children}
         </div>
         <ServiceWorker />
       </body>

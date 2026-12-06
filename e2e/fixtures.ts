@@ -111,13 +111,6 @@ type Options = {
    * as a corrupt bank row would (#194). The rest of the bank stays valid.
    */
   brokenKeys?: string[];
-  /** Raw outbox rows, for the sync chip and drain specs. */
-  outbox?: {
-    questionId: string;
-    picked: string;
-    account: string | null;
-    at: number;
-  }[];
 };
 
 /**
@@ -131,7 +124,7 @@ type Options = {
  * just about the wrong questions.
  */
 export async function seed(page: Page, options: Options = {}): Promise<void> {
-  const { questions = DEFAULT_BANK, answered = 0, done = [], brokenKeys = [], outbox = [] } = options;
+  const { questions = DEFAULT_BANK, answered = 0, done = [], brokenKeys = [] } = options;
 
   await page.route(CONVEX_URL_GLOB, async (route) => {
     if (route.request().url().includes("convex")) return route.abort("failed");
@@ -158,7 +151,7 @@ export async function seed(page: Page, options: Options = {}): Promise<void> {
   }
 
   await page.addInitScript(
-    ({ answeredCount, doneIds, outboxRows }) => {
+    ({ answeredCount, doneIds }) => {
       if (answeredCount > 0 || doneIds.length > 0) {
         window.localStorage.setItem(
           "endless-ai:progress:v1",
@@ -173,19 +166,10 @@ export async function seed(page: Page, options: Options = {}): Promise<void> {
           }),
         );
       }
-      if (outboxRows.length > 0) {
-        window.localStorage.setItem(
-          "endless-ai:answer-outbox:v1",
-          JSON.stringify(
-            outboxRows.map((row, i) => ({ eventId: `e2e-${i}`, ...row })),
-          ),
-        );
-      }
     },
     {
       answeredCount: answered,
       doneIds: done,
-      outboxRows: outbox,
     },
   );
 }

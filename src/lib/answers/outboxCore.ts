@@ -10,9 +10,9 @@ import { rateLimitData, SIGN_IN_REQUIRED } from "./errors";
  * and that events tagged with another account are
  * never sent under this one. Those four are what `convex/answers.ts` relies on,
  * and reimplementing them in `apps/mobile` would have been a second place to get
- * them wrong. They live here, and the two adapters (`outbox.ts` for
- * localStorage, `apps/mobile/src/lib/outbox.ts` for AsyncStorage) only decide
- * where the list is kept and when to notify.
+ * them wrong. They live here, and the app's adapter
+ * (`apps/mobile/src/lib/outbox.ts`, AsyncStorage) only decides where the list is
+ * kept and when to notify. The web is guest-only and has no outbox (#116).
  *
  * Everything in this module is pure and synchronous except `runDrain`, which
  * awaits the transport. That is deliberate: it makes the whole thing testable

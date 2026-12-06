@@ -180,57 +180,9 @@ test.describe("offline", () => {
     await installApp(page);
 
     const shell = await page.evaluate(async () => {
-      const cache = await caches.open("endless-ai:shell:v4");
+      const cache = await caches.open("endless-ai:shell:v5");
       return (await cache.keys()).map((request) => new URL(request.url).pathname);
     });
     expect(shell).toContain("/bank.json");
-  });
-
-  test("the masthead says when answers are not reaching the server", async ({
-    page,
-  }) => {
-    await seed(page, {
-      outbox: [{ questionId: "con-9001", picked: "Machine learning", account: null, at: 1 }],
-    });
-    await page.goto("/");
-    await expectPlaying(page);
-
-    // The page is online, so "offline" must not show; the parked answer must.
-    await expect(page.getByText("1 unsynced", { exact: true })).toBeVisible();
-    await expect(page.getByText("offline", { exact: true })).toHaveCount(0);
-  });
-
-  test("the masthead says offline when the network is gone", async ({
-    page,
-    context,
-  }) => {
-    await seed(page);
-    await page.goto("/");
-    await expectPlaying(page);
-
-    await context.setOffline(true);
-    await expect(page.getByText("offline", { exact: true })).toBeVisible();
-
-    await context.setOffline(false);
-    await expect(page.getByText("offline", { exact: true })).toHaveCount(0);
-  });
-
-  test("a parked answer survives a reload", async ({ page }) => {
-    const rows = [
-      { questionId: "con-9001", picked: "Machine learning", account: null, at: 1 },
-    ];
-    await seed(page, { outbox: rows });
-    await page.goto("/");
-    await expectPlaying(page);
-    await expect(page.getByText("1 unsynced", { exact: true })).toBeVisible();
-
-    await page.reload();
-    await expectPlaying(page);
-    await expect(page.getByText("1 unsynced", { exact: true })).toBeVisible();
-
-    const stored = await page.evaluate(() =>
-      window.localStorage.getItem("endless-ai:answer-outbox:v1"),
-    );
-    expect(JSON.parse(stored ?? "[]")).toHaveLength(1);
   });
 });
