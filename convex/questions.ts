@@ -1,10 +1,11 @@
 import { v } from "convex/values";
+import type { Infer } from "convex/values";
 
 import { internalMutation, internalQuery, query } from "./_generated/server";
 import { drawPageOf } from "../src/lib/quiz/core";
 import schema, { questionFields } from "./schema";
 import { questionDigest } from "../src/lib/questions/digest";
-import { authUserId } from "./access";
+import { optionalUser } from "./access";
 import type { QueryCtx } from "./_generated/server";
 
 /** CLI-only full bank for publishing. */
@@ -34,7 +35,7 @@ export const list = query({
   args: {},
   returns: v.array(schema.doc("questions")),
   handler: async (ctx) => {
-    const userId = await authUserId(ctx);
+    const userId = await optionalUser(ctx);
     const user = userId ? await ctx.db.get(userId) : null;
     return user?.role === "admin" ? await publishedBank(ctx) : [];
   },
@@ -112,6 +113,7 @@ export const drawForPlay = query({
 /** Published counts per category for the picker (#12). Tiny table, direct read. */
 export const counts = query({
   args: {},
+  returns: v.array(v.object({ category: v.string(), count: v.number() })),
   handler: async (ctx) => {
     const counts = new Map<string, number>();
     const rows = await ctx.db
@@ -126,19 +128,14 @@ export const counts = query({
 const sameStrings = (a: string[], b: string[]) =>
   a.length === b.length && a.every((s, i) => s === b[i]);
 
-type Source = {
-  kind: string;
-  title?: string;
-  url?: string;
-  label?: string;
-};
+type Source = Infer<typeof questionFields.source>;
 
 /** Key-order-insensitive: Convex may re-serialize object keys on write. */
 const sameSource = (a: Source, b: Source) =>
   a.kind === b.kind &&
-  (a as { title?: string }).title === (b as { title?: string }).title &&
-  (a as { url?: string }).url === (b as { url?: string }).url &&
-  (a as { label?: string }).label === (b as { label?: string }).label;
+  ("title" in a ? a.title : undefined) === ("title" in b ? b.title : undefined) &&
+  ("url" in a ? a.url : undefined) === ("url" in b ? b.url : undefined) &&
+  ("label" in a ? a.label : undefined) === ("label" in b ? b.label : undefined);
 
 /**
  * Upsert one batch of the validated bank. Internal on purpose: publish via
@@ -151,6 +148,7 @@ export const sync = internalMutation({
     commit: v.optional(v.string()),
     questions: v.array(v.object(questionFields)),
   },
+  returns: v.object({ inserted: v.number(), updated: v.number(), unchanged: v.number() }),
   handler: async (ctx, args) => {
     const now = Date.now();
     const existing = await ctx.db.query("questions").collect();
@@ -179,10 +177,7 @@ export const sync = internalMutation({
         doc.category !== q.category ||
         doc.difficulty !== q.difficulty ||
         doc.explanation !== q.explanation ||
-        !sameSource(
-          doc.source as Source,
-          q.source as unknown as Source,
-        ) ||
+        !sameSource(doc.source, q.source) ||
         !sameStrings(doc.tags, q.tags) ||
         doc.addedAt !== q.addedAt
       ) {
@@ -216,6 +211,7 @@ export const prune = internalMutation({
   args: {
     keepIds: v.array(v.string()),
   },
+  returns: v.object({ archived: v.number() }),
   handler: async (ctx, args) => {
     const keep = new Set(args.keepIds);
     const existing = await ctx.db
@@ -254,6 +250,7 @@ export const purgeArchived = internalMutation({
     /** Guard: refuse unless the caller confirms the ids are already archived. */
     ids: v.array(v.string()),
   },
+  returns: v.object({ removed: v.number(), skipped: v.number() }),
   handler: async (ctx, args) => {
     let removed = 0;
     let skipped = 0;
