@@ -1,0 +1,223 @@
+/**
+ * The shared game core (#104, architecture invariant 6): the one place the
+ * draw, the grade, the option order and the progress update are written. The
+ * web app, the Expo app and Convex all call this module; none of them restate a
+ * rule.
+ *
+ * Pure on purpose. Nothing here imports React, React Native, Next or
+ * `convex/_generated` (ESLint enforces it for all of `src/lib/quiz/**`), and
+ * nothing reads the clock or `Math.random`: callers inject `random`, `seed` and
+ * `now`, which is what makes every function below testable with fixed inputs and
+ * what lets the same call run on a phone, in a browser and in a Convex query.
+ *
+ * Storage is not here either. Where `seen` and `SavedProgress` live (localStorage,
+ * AsyncStorage, the Convex outbox) is each app's business; the core takes and
+ * returns plain values.
+ */
+import { type CategoryKey, type Question } from "../questions/schema";
+import { RECENT_CAP, type SavedProgress } from "../progress";
+import { scoreAnswer } from "./elo";
+import { matchWeight, pickNext, weightedSample } from "./engine";
+
+/** What a draw needs to know about the player and the run. */
+export type DrawContext = {
+  /** Ids already shown this run. Never drawn again. */
+  seen: ReadonlySet<string>;
+  /** Empty means the whole bank. */
+  categories: ReadonlySet<string>;
+  /** Null draws uniformly: guests with no history, and the very first question. */
+  rating: number | null;
+};
+
+/** The fields a draw reads, so Convex rows (`questionId`) can use it too. */
+type Drawable = { category: string; difficulty: number };
+
+function eligible<T extends Drawable>(
+  items: readonly T[],
+  idOf: (item: T) => string,
+  ctx: Pick<DrawContext, "seen" | "categories">,
+): T[] {
+  return items.filter(
+    (item) =>
+      !ctx.seen.has(idOf(item)) &&
+      (ctx.categories.size === 0 || ctx.categories.has(item.category)),
+  );
+}
+
+/**
+ * The questions a run may still draw: not in `seen`, and in `categories` unless
+ * that set is empty. Every draw goes through this, and callers that hold a
+ * bank or a page outside the core (offline fallback, top-ups) use it too, so
+ * the eligibility rule exists once.
+ */
+export function filterBank(
+  bank: readonly Question[],
+  ctx: Pick<DrawContext, "seen" | "categories">,
+): Question[] {
+  return eligible(bank, (q) => q.id, ctx);
+}
+
+/**
+ * The next question for a run, or null when the bank is spent for this filter.
+ * Excludes `seen`, honours the category filter and Elo-matches to `rating`
+ * (see `pickNext` for the weighting and the exploration floor).
+ */
+export function nextQuestion(
+  bank: readonly Question[],
+  ctx: DrawContext,
+  random: () => number,
+): Question | null {
+  return pickNext(
+    [...bank],
+    new Set(ctx.seen),
+    new Set(ctx.categories as ReadonlySet<CategoryKey>),
+    random,
+    ctx.rating,
+  );
+}
+
+/**
+ * The opening question when the player has no history yet: a uniform pick, so a
+ * restart does not replay the same first card. Everything after it is
+ * `nextQuestion`.
+ */
+export function firstQuestion(
+  bank: readonly Question[],
+  random: () => number,
+): Question | null {
+  return nextQuestion(
+    bank,
+    { seen: new Set(), categories: new Set(), rating: null },
+    random,
+  );
+}
+
+/**
+ * A page of up to `count` questions, without replacement, with the same filter
+ * and Elo weighting as `nextQuestion`, but without its exploration floor:
+ * `nextQuestion` ignores the rating on a share of picks, `drawPage` never does. This is the server's `questions:draw` and
+ * the phone's offline draw: one function, so online and offline cannot diverge.
+ * A null rating samples uniformly.
+ */
+export function drawPage(
+  bank: readonly Question[],
+  ctx: DrawContext,
+  count: number,
+  random: () => number,
+): Question[] {
+  return drawPageOf(bank, (q) => q.id, ctx, count, random);
+}
+
+/** `drawPage` over rows that are not `Question` (Convex documents key on `questionId`). */
+export function drawPageOf<T extends Drawable>(
+  items: readonly T[],
+  idOf: (item: T) => string,
+  ctx: DrawContext,
+  count: number,
+  random: () => number,
+): T[] {
+  const pool = eligible(items, idOf, ctx);
+  if (pool.length === 0) return [];
+  const rating = ctx.rating;
+  // Equal weights make the sampler uniform, which is what a null rating means.
+  const weights = pool.map((q) =>
+    rating === null ? 1 : matchWeight(q.difficulty, rating),
+  );
+  return weightedSample(pool, weights, count, random);
+}
+
+export type Grade = {
+  correct: boolean;
+  /** The right option, for the reveal. */
+  answer: string;
+};
+
+/**
+ * Grades a pick against the question's own answer, locally and at once
+ * (invariant 5). The server re-grades every submitted pick (invariant 4) by
+ * calling this same function against its copy.
+ */
+export function grade(
+  question: Pick<Question, "answer">,
+  picked: string,
+): Grade {
+  return { correct: picked === question.answer, answer: question.answer };
+}
+
+export type PresentedOptions = {
+  /** The options in the order to show. */
+  options: string[];
+  /** Where the right option landed in `options`; -1 if the answer is not among them. */
+  answerIndex: number;
+};
+
+/**
+ * A small deterministic PRNG (mulberry32) for call sites that need a seeded
+ * `random`: tests, and `presentOptions`. Production draws pass `Math.random`.
+ */
+export function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * The option order for one presentation of a question (#54). The same
+ * `(question, seed)` always gives the same order, so a re-render, a resumed
+ * session and a test all agree; a new presentation passes a new seed. Does not
+ * mutate the question. Grade by option text, never by position, so reordering
+ * cannot change a verdict.
+ */
+export function presentOptions(
+  question: Pick<Question, "options" | "answer">,
+  seed: number,
+): PresentedOptions {
+  const options = [...question.options];
+  const random = seededRandom(seed);
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [options[i], options[j]] = [options[j]!, options[i]!];
+  }
+  return { options, answerIndex: options.indexOf(question.answer) };
+}
+
+export type AnswerResult = {
+  question: Pick<Question, "id" | "difficulty">;
+  correct: boolean;
+  /** Epoch milliseconds. Injected so the core never reads the clock. */
+  now: number;
+};
+
+/**
+ * Applies one graded answer to the saved progress and returns the new value:
+ * the Elo move, the counters, the done list and the recent ring. The streak is
+ * left alone because only the server computes it. For a signed-in player the
+ * server rating still wins when the answer drains (#3/#4); this is the instant
+ * optimistic number.
+ */
+export function applyAnswer(
+  progress: SavedProgress,
+  result: AnswerResult,
+): SavedProgress {
+  const { question, correct, now } = result;
+  const { rating } = scoreAnswer(progress.rating, question.difficulty, correct);
+  return {
+    ...progress,
+    rating,
+    answered: progress.answered + 1,
+    correct: progress.correct + (correct ? 1 : 0),
+    completed:
+      correct && !progress.completed.includes(question.id)
+        ? [...progress.completed, question.id]
+        : progress.completed,
+    recent: [...progress.recent, { id: question.id, correct, at: now }].slice(
+      -RECENT_CAP,
+    ),
+    lastPlayed: new Date(now).toISOString().slice(0, 10),
+  };
+}

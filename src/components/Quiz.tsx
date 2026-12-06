@@ -6,7 +6,6 @@ import type { Ref } from "react";
 
 import {
   type SavedProgress,
-  RECENT_CAP,
   getProgressServerSnapshot,
   getProgressSnapshot,
   hydrateProgress,
@@ -14,8 +13,7 @@ import {
   subscribeProgress,
   updateProgress,
 } from "@/lib/progress";
-import { pickNext } from "@/lib/quiz/engine";
-import { scoreAnswer } from "@/lib/quiz/elo";
+import { applyAnswer, grade, nextQuestion as drawNext } from "@/lib/quiz/core";
 import { sourceHref, sourceLabel } from "@/lib/questions/schema";
 import type { Question } from "@/lib/questions/schema";
 import { useConvexAuth, useMutation } from "convex/react";
@@ -134,7 +132,7 @@ export function Quiz({
 
   const nextQuestion = useCallback(() => {
     setAnswerError(null);
-    const next = pickNext(bank, seen, categories, Math.random, progress.rating);
+    const next = drawNext(bank, { seen, categories, rating: progress.rating }, Math.random);
     if (!next) {
       // Current page exhausted: ask the server for more unseen questions.
       // Empty twice in a row means the bank is truly done. A failed top-up
@@ -143,7 +141,11 @@ export function Quiz({
       // is never coming.
       void onNeedMore(seen).then(
         (fresh) => {
-          const retry = pickNext([...bank, ...fresh], seen, categories, Math.random, progress.rating);
+          const retry = drawNext(
+            [...bank, ...fresh],
+            { seen, categories, rating: progress.rating },
+            Math.random,
+          );
           if (!retry) {
             setExhausted(true);
             return;
@@ -187,29 +189,16 @@ export function Quiz({
         pending.current = false;
         setSubmitting(false);
       }
-      const correct = option === question.answer;
+      const { correct } = grade(question, option);
       const progress = readProgress();
       setCurrent(question);
-      const { rating: nextRating } = scoreAnswer(progress.rating, current.difficulty, correct);
 
       setPicked(option);
       setPhase("revealed");
 
-      updateProgress({
-        ...progress,
-        rating: nextRating,
-        answered: progress.answered + 1,
-        correct: progress.correct + (correct ? 1 : 0),
-        completed:
-          correct && !progress.completed.includes(current.id)
-            ? [...progress.completed, current.id]
-            : progress.completed,
-        recent: [
-          ...progress.recent,
-          { id: current.id, correct, at: Date.now() },
-        ].slice(-RECENT_CAP),
-        lastPlayed: new Date().toISOString().slice(0, 10),
-      });
+      updateProgress(
+        applyAnswer(progress, { question: current, correct, now: Date.now() }),
+      );
 
       // Server is truth for Elo and owns the event log. Optimistic local
       // update above keeps feedback instant; reconcile to the server rating
@@ -355,7 +344,7 @@ export function Quiz({
                 {current.options.map((option, index) => {
                   const letter = LETTERS[index]!;
                   const isPicked = picked === option;
-                  const isAnswer = option === current.answer;
+                  const isAnswer = grade(current, option).correct;
                   const revealed = phase === "revealed";
 
                   let tone = "border-ink-line text-paper hover:border-paper/50 hover:bg-paper/[0.04]";
@@ -404,7 +393,7 @@ export function Quiz({
                 <Reveal
                   key={`reveal-${current.id}`}
                   question={current}
-                  correct={picked === current.answer}
+                  correct={picked !== null && grade(current, picked).correct}
                   onNext={nextQuestion}
                   nextRef={nextRef}
                 />
