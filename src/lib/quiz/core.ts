@@ -48,7 +48,7 @@ function eligible<T extends Drawable>(
 /**
  * The questions a run may still draw: not in `seen`, and in `categories` unless
  * that set is empty. Every draw goes through this, and callers that hold a
- * bank or a page outside the core (offline fallback, top-ups) use it too, so
+ * bank or a page outside the core (the web's playable bank) use it too, so
  * the eligibility rule exists once.
  */
 export function filterBank(

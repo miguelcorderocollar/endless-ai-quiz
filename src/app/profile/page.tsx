@@ -35,7 +35,7 @@ import { DeleteAccount } from "@/components/DeleteAccount";
 import { DoneList } from "@/components/DoneList";
 import { InstallRow } from "@/components/InstallPrompt";
 import { Popup } from "@/components/Popup";
-import { Shell } from "@/components/QuizFromConvex";
+import { Shell } from "@/components/Skeletons";
 import { SignInForm } from "@/components/Account";
 import { Distribution, EloChart } from "@/components/Stats";
 import {

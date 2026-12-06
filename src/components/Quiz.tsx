@@ -59,12 +59,11 @@ const LETTERS = ["A", "B", "C", "D"] as const;
 export function Quiz({
   bank,
   initial,
-  onNeedMore,
   categories,
 }: {
+  /** Everything the run may draw: the local bank minus the done list (`playableBank`). */
   bank: Question[];
   initial: Question;
-  onNeedMore: (seen: Set<string>) => Promise<Question[]>;
   /** Fun-mode filter (#12): stream stays inside these, Elo untouched. */
   categories: Set<Question["category"]>;
 }) {
@@ -176,36 +175,16 @@ export function Quiz({
     setAnswerError(null);
     const next = drawNext(bank, { seen, categories, rating: progress.rating }, Math.random);
     if (!next) {
-      // Current page exhausted: ask the server for more unseen questions.
-      // Empty twice in a row means the bank is truly done. A failed top-up
-      // means the same thing by another route: offline with a spent local
-      // bank. Either way the run ends, rather than hanging on a question that
-      // is never coming.
-      void onNeedMore(seen).then(
-        (fresh) => {
-          const retry = drawNext(
-            [...bank, ...fresh],
-            { seen, categories, rating: progress.rating },
-            Math.random,
-          );
-          if (!retry) {
-            setExhausted(true);
-            return;
-          }
-          setSeen((prev) => new Set(prev).add(retry.id));
-          setCurrent(retry);
-          setPicked(null);
-          setPhase("question");
-        },
-        () => setExhausted(true),
-      );
+      // The whole playable bank has been shown this run: it is complete. There
+      // is nowhere else to draw from, online or offline (#67).
+      setExhausted(true);
       return;
     }
     setSeen((prev) => new Set(prev).add(next.id));
     setCurrent(next);
     setPicked(null);
     setPhase("question");
-  }, [bank, seen, onNeedMore, categories, progress.rating]);
+  }, [bank, seen, categories, progress.rating]);
 
   const answer = useCallback(
     (option: string) => {

@@ -1,4 +1,5 @@
 import {
+  type SeedQuestion,
   QUESTION,
   SECOND_QUESTION,
   UNSOURCED_QUESTION,
@@ -76,7 +77,7 @@ test.describe("quiz loop", () => {
     await expectPlaying(page);
 
     const heading = page.getByRole("heading", { level: 1 });
-    // The opening question is drawn at random from the cached page, so this
+    // The opening question is drawn at random from the seeded bank, so this
     // reads which one it got instead of assuming.
     const first = (await heading.textContent())?.trim();
     const second = first === QUESTION.text ? SECOND_QUESTION.text : QUESTION.text;
@@ -114,9 +115,9 @@ test.describe("quiz loop", () => {
     await page.locator("main ul li button").filter({ hasText: "Robotics" }).click();
     await expect(page.getByText("not quite", { exact: true })).toBeVisible();
 
-    // The single seeded question is used up and the top-up draw cannot reach
-    // Convex, so the run has to end here rather than sit on a question that is
-    // never coming.
+    // The single seeded question is used up and there is nowhere else to draw
+    // from, online or off (#67), so the run has to end here rather than sit on
+    // a question that is never coming.
     await context.setOffline(true);
     await page.getByRole("button", { name: /^next/ }).click();
 
@@ -205,4 +206,112 @@ test.describe("option order", () => {
       await expect(page.getByText(verdict, { exact: true })).toBeVisible();
     });
   }
+});
+
+/**
+ * Draw correctness (#67). The web plays from the local bank minus the done list:
+ * a guest is never asked again what they already answered right, and storage
+ * that is corrupt or out of date never stops the page playing.
+ */
+test.describe("draw correctness", () => {
+  /** `count` questions whose right answer is always the option "Right <n>". */
+  const bankOf = (count: number): SeedQuestion[] =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `con-${1000 + i}`,
+      text: `Seeded question number ${i}, which option is right?`,
+      options: [`Wrong ${i}`, `Right ${i}`, `Other ${i}`, `Another ${i}`],
+      answer: `Right ${i}`,
+      explanation: `Question ${i} is answered by the option that says Right ${i}.`,
+      source: { kind: "none" },
+    }));
+  const numberOf = (text: string) => Number(/number (\d+),/.exec(text)![1]);
+
+  test("a guest never sees a question already answered right, over 30 answers", async ({ page }) => {
+    const bank = bankOf(45);
+    const done = bank.slice(0, 10).map((q) => q.id);
+    await seed(page, { questions: bank, done, answered: 10 });
+    await page.goto("/");
+    await expectPlaying(page);
+
+    test.setTimeout(60_000);
+    const heading = page.getByRole("heading", { level: 1 });
+    const options = page.locator("main ul li button > span");
+    const shown: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      const n = numberOf((await heading.textContent()) ?? "");
+      shown.push(n);
+      if (i === 0) {
+        // Click once first: the key listener mounts a frame after the options
+        // paint, and the click proves hydration (see the key specs above).
+        await page.locator("main ul li button").filter({ hasText: `Right ${n}` }).click();
+      } else {
+        // Keys, not clicks: a click waits out the entrance animation on every
+        // question, which is most of a 30-answer run. The order is shuffled
+        // (#54), so the right slot is read from the page.
+        const slot = (await options.allTextContents()).indexOf(`Right ${n}`);
+        await page.keyboard.press(String(slot + 1));
+      }
+      await expect(page.getByText("correct", { exact: true })).toBeVisible();
+      if (i < 29) {
+        await page.keyboard.press("Enter");
+        await expect(heading).not.toHaveText(bank[n]!.text);
+      }
+    }
+
+    expect(new Set(shown).size).toBe(30);
+    // Ten were already done before the run started: none of them came back.
+    expect(shown.filter((n) => n < 10)).toEqual([]);
+    const stored = await page.evaluate(() =>
+      JSON.parse(window.localStorage.getItem("endless-ai:progress:v1") ?? "{}").completed as string[],
+    );
+    expect(stored).toHaveLength(40);
+  });
+
+  test("the run ends as complete once only done questions are left", async ({ page }) => {
+    const bank = bankOf(4);
+    await seed(page, { questions: bank, done: [bank[0]!.id] });
+    await page.goto("/");
+    await expectPlaying(page);
+
+    const heading = page.getByRole("heading", { level: 1 });
+    const seen = new Set<number>();
+    for (let i = 0; i < 3; i++) {
+      const n = numberOf((await heading.textContent()) ?? "");
+      seen.add(n);
+      await page.locator("main ul li button").filter({ hasText: `Right ${n}` }).click();
+      await page.getByRole("button", { name: /^next/ }).click();
+    }
+    expect([...seen].sort()).toEqual([1, 2, 3]);
+    await expect(page.getByText("bank complete", { exact: true })).toBeVisible();
+  });
+
+  test("corrupt progress, a stale draw cache and a dead filter do not stop the page playing", async ({ page }) => {
+    await seed(page);
+    await page.addInitScript(() => {
+      window.localStorage.setItem("endless-ai:progress:v1", '{"completed":"oops","rating":"high","recent":7}');
+      window.localStorage.setItem("endless-ai:draw-cache:v1:all", "{{ corrupt");
+      window.localStorage.setItem("endless-ai:filter:v1", '["tech","removed-category"]');
+      window.localStorage.setItem("endless-ai:bank-list:v1", '{"questions":[{"id":1}]}');
+    });
+    await page.goto("/");
+    await expectPlaying(page);
+    await expect(page.getByRole("heading", { name: QUESTION.text })).toBeVisible();
+
+    await page.locator("main ul li button").filter({ hasText: "Machine learning" }).click();
+    await expect(page.getByText("correct", { exact: true })).toBeVisible();
+    // The retired draw cache was cleaned up rather than kept around.
+    expect(
+      await page.evaluate(() => window.localStorage.getItem("endless-ai:draw-cache:v1:all")),
+    ).toBeNull();
+  });
+
+  test("a corrupt profile list cache does not crash the profile", async ({ page }) => {
+    await seed(page);
+    await page.addInitScript(() => {
+      window.localStorage.setItem("endless-ai:bank-list:v1", '{"questions":[{"id":1},"x"]}');
+      window.localStorage.setItem("endless-ai:counts:v1", '{"counts":[{"category":"nope","count":"x"}]}');
+    });
+    await page.goto("/profile");
+    await expect(page.getByText("elo rating", { exact: true })).toBeVisible();
+  });
 });

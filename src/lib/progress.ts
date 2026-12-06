@@ -58,13 +58,51 @@ function sanitizeRecent(value: unknown): RecentAnswer[] {
   return out.slice(-RECENT_CAP);
 }
 
+function finite(value: unknown, fallback: number, min: number, max: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, value))
+    : fallback;
+}
+
+function count(value: unknown): number {
+  return Math.floor(finite(value, 0, 0, Number.MAX_SAFE_INTEGER));
+}
+
+function sanitizeCompleted(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids = value.filter((id): id is string => typeof id === "string" && id !== "");
+  return [...new Set(ids)];
+}
+
+/**
+ * Turns whatever came out of storage into a `SavedProgress`: every field is
+ * checked and a bad one falls back to its empty value, so a value written by an
+ * older build, edited by hand or cut off mid-write can neither crash the quiz
+ * nor poison the draw (a non-array `completed` used to throw in `applyAnswer`,
+ * a string rating turned the Elo into NaN). A value that is not an object at
+ * all is the empty progress. The done list is deduplicated, which keeps the
+ * draw's exclusion set honest.
+ */
+export function sanitizeProgress(raw: unknown): SavedProgress {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return EMPTY_PROGRESS;
+  const value = raw as Record<string, unknown>;
+  return {
+    rating: finite(value.rating, EMPTY_PROGRESS.rating, 0, 10_000),
+    answered: count(value.answered),
+    correct: count(value.correct),
+    streak: count(value.streak) || EMPTY_PROGRESS.streak,
+    lastPlayed: typeof value.lastPlayed === "string" ? value.lastPlayed : "",
+    completed: sanitizeCompleted(value.completed),
+    recent: sanitizeRecent(value.recent),
+  };
+}
+
 export function readProgress(): SavedProgress {
   if (typeof window === "undefined") return EMPTY_PROGRESS;
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return EMPTY_PROGRESS;
-    const parsed = JSON.parse(raw) as Partial<SavedProgress>;
-    return { ...EMPTY_PROGRESS, ...parsed, recent: sanitizeRecent(parsed.recent) };
+    return sanitizeProgress(JSON.parse(raw));
   } catch {
     return EMPTY_PROGRESS;
   }

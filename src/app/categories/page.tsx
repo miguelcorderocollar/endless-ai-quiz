@@ -14,7 +14,7 @@ import {
 import { accuracyByCategory } from "@/lib/quiz/categoryAccuracy";
 import { readFilter, writeFilter } from "@/lib/quiz/filter";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
-import { Shell } from "@/components/QuizFromConvex";
+import { Shell } from "@/components/Skeletons";
 
 /**
  * Fun-mode filter (#12): pick 1+ categories, the stream stays inside them.
@@ -59,7 +59,7 @@ export default function CategoriesPage() {
 
   const play = () => {
     writeFilter(selected);
-    // Client navigation (#31): `/` remounts QuizFromConvex, which reads the
+    // Client navigation (#31): `/` remounts PlayQuiz, which reads the
     // fresh filter in its state initializer. No full reload, no asset reparse.
     router.push("/");
   };

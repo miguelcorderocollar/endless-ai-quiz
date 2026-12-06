@@ -3,9 +3,9 @@ import { expect, expectPlaying, installApp, seed, test } from "./fixtures";
 /**
  * The offline half of #17: everything that has to be true with no network.
  *
- * Same rules as the rest of the suite — seeded draw cache, Convex cut off —
+ * Same rules as the rest of the suite — seeded bank, Convex cut off —
  * except the specs here *also* cut the page's own network via
- * `context.setOffline`, because the draw failure they exercise only happens
+ * `context.setOffline`, because the failure they exercise only happens
  * when the browser itself cannot reach the server. The one exception is the
  * sync chip, which only needs Convex cut (the page stays online so the chip
  * can prove unsynced answers are visible while playing).
