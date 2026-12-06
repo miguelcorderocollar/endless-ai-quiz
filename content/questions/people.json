@@ -2387,7 +2387,7 @@
       "ai-factory"
     ],
     "difficulty": 2,
-    "explanation": "Huang called AI a five-layer cake: energy powers the computers inside an AI factory, which run the models, which are then built into every application. He used it at GTC Berlin on October 21, 2026 to argue that Europe should produce AI, not just consume it, because the infrastructure has to exist before the models do.",
+    "explanation": "Huang called AI a five-layer cake: energy powers the computers inside an AI factory, which run the models, which are then built into every application. He used it in his GTC Berlin keynote on October 21, 2026, which he framed around Europe building its own AI economy.",
     "source": {
       "kind": "url",
       "url": "https://blogs.nvidia.com/blog/gtc-berlin-2026/",
