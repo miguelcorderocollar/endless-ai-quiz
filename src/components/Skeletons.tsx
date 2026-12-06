@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { displayRating } from "../lib/quiz/elo";
 import { useSyncExternalStore } from "react";
 
 import {
@@ -53,7 +54,7 @@ export function Shell({
           {showElo ? (
             <div className="flex items-center gap-5">
             <span className="label text-muted">
-              elo <span className="ml-1.5 font-mono text-sm text-paper">{progress.rating}</span>
+              elo <span className="ml-1.5 font-mono text-sm text-paper">{displayRating(progress.rating)}</span>
             </span>
             <Link
               href="/categories"

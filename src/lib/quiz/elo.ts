@@ -8,6 +8,15 @@ export function difficultyRating(difficulty: number): number {
   return 600 + clamped * 200;
 }
 
+/**
+ * Ratings are stored and scored unrounded (#66); this is the one way to show
+ * one. Anything the player reads (masthead, profile, the "you at" line) goes
+ * through it, so the number on screen is the number `tierFor` judges.
+ */
+export function displayRating(rating: number): number {
+  return Math.round(rating);
+}
+
 export type EloResult = {
   expected: number;
   delta: number;
@@ -28,7 +37,9 @@ export function scoreAnswer(
   const expected = 1 / (1 + 10 ** ((questionRating - playerRating) / 400));
   const result = correct ? 1 : 0;
   const delta = K_FACTOR * (result - expected);
-  const rating = Math.max(MIN_ELO, Math.round(playerRating + delta));
+  // Unrounded (#66): a win worth less than half a point used to round to
+  // nothing, so a strong player's rating stalled. Round only to display.
+  const rating = Math.max(MIN_ELO, playerRating + delta);
 
   return { expected, delta, rating };
 }
@@ -43,9 +54,11 @@ export const TIERS = [
 ] as const;
 
 export function tierFor(rating: number): string {
+  // Judge the displayed rating, so a screen reading 1800 is never "Reasoner".
+  const shown = displayRating(rating);
   let name: string = TIERS[0]!.name;
   for (const tier of TIERS) {
-    if (rating >= tier.min) name = tier.name;
+    if (shown >= tier.min) name = tier.name;
   }
   return name;
 }

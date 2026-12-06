@@ -6,6 +6,7 @@
  * "better than X%" marker. Pure SVG, no chart deps.
  */
 
+import { displayRating } from "@/lib/quiz/elo";
 import {
   bucketForRating,
   CHART_MIN_SPAN,
@@ -125,7 +126,7 @@ export function Distribution({
         {percentile !== null && rating !== null ? (
           <>
             This is the rating distribution of {count} players
-            {median !== null ? ` (median ${median})` : ""}. You at {rating} are
+            {median !== null ? ` (median ${displayRating(median)})` : ""}. You at {displayRating(rating)} are
             better than <span className="text-signal">{percentile}%</span> of them.
           </>
         ) : (
