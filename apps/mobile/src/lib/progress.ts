@@ -4,18 +4,18 @@ import {
   EMPTY_PROGRESS as SHARED_EMPTY_PROGRESS,
   RECENT_CAP,
   type SavedProgress,
-} from "@shared/lib/progress";
+} from "@shared/lib/quiz/progress";
 
 /**
  * Progress storage for the native app. The web app keeps this in localStorage
- * behind a `typeof window` guard (`src/lib/progress.ts`); there is no `window`
- * here and no synchronous storage to guard against, so the shape is mirrored
- * onto AsyncStorage and only the persistence differs.
+ * (`src/lib/progress.ts`); there is no `window` here and no synchronous storage
+ * to guard against, so the shape is mirrored onto AsyncStorage and only the
+ * persistence differs.
  *
- * The *type* is imported from the web module rather than restated. That is the
- * point of the shared lib: a field added on one side is a type error on the
- * other, which is how the two stores stop drifting. `import type` means nothing
- * from that module runs here, so its localStorage code never executes.
+ * The model is imported from the shared core (`src/lib/quiz/progress.ts`)
+ * rather than restated. That is the point of the shared lib: a field added on
+ * one side is a type error on the other, which is how the two stores stop
+ * drifting. The core is pure, so importing it runs no storage code.
  *
  * Signed-in answers travel through `lib/outbox.ts`, the AsyncStorage adapter
  * over the shared `outboxCore` — the exact-replay semantics the server depends
@@ -25,7 +25,7 @@ const PROGRESS_KEY = "endless-ai:progress:v1";
 const FILTER_KEY = "endless-ai:filter:v1";
 
 /**
- * The web's empty record, re-exported — not restated. A default changed in one
+ * The shared empty record, re-exported — not restated. A default changed in one
  * place (the 1000 starting rating, the streak seed) is exactly how two apps
  * start disagreeing about a fresh player, so there is one object.
  */

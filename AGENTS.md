@@ -196,6 +196,14 @@ four reworded, so check both options before removing an id.
   list and count caches) is validated on read and resets to a safe value; do not
   add a raw `JSON.parse(...) as T` read.
 - Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
+- `src/lib/quiz` is the pure shared core: no framework import and no browser
+  global (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`),
+  both enforced by ESLint and proven by `src/lib/quiz/lintBoundary.test.ts`.
+  The progress model (`src/lib/quiz/progress.ts`) and `sanitizeFilter` live
+  there. Web-only adapters (stores, caches, the play session) live in
+  `src/lib/web/`, and every localStorage read and write goes through
+  `src/lib/web/storage.ts` (`readJson(key, sanitize, fallback)`, `writeJson`,
+  `removeKeys`), which owns the window guard and the swallow-on-failure.
 - Follow the invariants in `docs/architecture.md`: guests make zero Convex calls, the web never writes ranked state, nothing scans answer history during play, the server re-grades every pick, and feedback is local and instant.
 
 ## The installed app (PWA)

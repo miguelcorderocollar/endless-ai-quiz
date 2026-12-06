@@ -10,18 +10,18 @@
  * `now`, which is what makes every function below testable with fixed inputs and
  * what lets the same call run on a phone, in a browser and in a Convex query.
  *
- * Storage is not here either. Where `seen` and `SavedProgress` live (localStorage,
- * AsyncStorage, the Convex outbox) is each app's business; the core takes and
- * returns plain values.
+ * Storage is not here either. Where `seen` and `SavedProgress` live (browser
+ * storage, AsyncStorage, the Convex outbox) is each app's business; the core
+ * takes and returns plain values. ESLint also bans the browser globals here.
  */
 import { type Keyed, revealAnswer } from "../questions/bankCodec";
-import { type CategoryKey, type Question } from "../questions/schema";
-import { RECENT_CAP, type SavedProgress } from "../progress";
+import { type Question } from "../questions/schema";
 import { scoreAnswer } from "./elo";
-import { matchWeight, pickNext, weightedSample } from "./engine";
+import { RECENT_CAP, type SavedProgress } from "./progress";
+import { matchWeight, weightedSample } from "./weighting";
 
 /** What a draw needs to know about the player and the run. */
-export type DrawContext = {
+type DrawContext = {
   /** Ids already shown this run. Never drawn again. */
   seen: ReadonlySet<string>;
   /** Empty means the whole bank. */
@@ -58,23 +58,28 @@ export function filterBank(
   return eligible(bank, (q) => q.id, ctx);
 }
 
+/** Share of `nextQuestion` picks that ignore the rating (uniform), against filter bubbles. */
+const EXPLORATION = 0.15;
+
 /**
  * The next question for a run, or null when the bank is spent for this filter.
  * Excludes `seen`, honours the category filter and Elo-matches to `rating`
- * (see `pickNext` for the weighting and the exploration floor).
+ * (#32, `matchWeight`): newcomers mostly see easy questions, experts hard ones,
+ * and an exploration floor keeps off-level ones surfacing. Null is uniform.
  */
 export function nextQuestion(
   bank: readonly Question[],
   ctx: DrawContext,
   random: () => number,
 ): Question | null {
-  return pickNext(
-    [...bank],
-    new Set(ctx.seen),
-    new Set(ctx.categories as ReadonlySet<CategoryKey>),
-    random,
-    ctx.rating,
-  );
+  const pool = filterBank(bank, ctx);
+  if (pool.length === 0) return null;
+  const rating = ctx.rating;
+  if (rating === null || random() < EXPLORATION) {
+    return pool[Math.floor(random() * pool.length)] ?? null;
+  }
+  const weights = pool.map((q) => matchWeight(q.difficulty, rating));
+  return weightedSample(pool, weights, 1, random)[0] ?? null;
 }
 
 /**
@@ -127,7 +132,7 @@ export function drawPageOf<T extends Drawable>(
   return weightedSample(pool, weights, count, random);
 }
 
-export type Grade = {
+type Grade = {
   correct: boolean;
   /** The right option, for the reveal. */
   answer: string;
@@ -152,7 +157,7 @@ export function grade(
   return { correct: answer !== "" && picked === answer, answer };
 }
 
-export type PresentedOptions = {
+type PresentedOptions = {
   /** The options in the order to show. */
   options: string[];
   /** Where the right option landed in `options`; -1 if the answer is not among them. */
@@ -207,7 +212,7 @@ export function presentOptions(
   return { options, answerIndex: answer === null ? -1 : options.indexOf(answer) };
 }
 
-export type AnswerResult = {
+type AnswerResult = {
   question: Pick<Question, "id" | "difficulty">;
   correct: boolean;
   /** Epoch milliseconds. Injected so the core never reads the clock. */

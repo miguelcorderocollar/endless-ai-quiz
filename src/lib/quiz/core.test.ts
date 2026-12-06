@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EMPTY_PROGRESS, RECENT_CAP, type SavedProgress } from "../progress";
+import { EMPTY_PROGRESS, RECENT_CAP, type SavedProgress } from "./progress";
 import { CATEGORY_KEYS, type CategoryKey, type Question } from "../questions/schema";
 import { scoreAnswer } from "./elo";
 import {

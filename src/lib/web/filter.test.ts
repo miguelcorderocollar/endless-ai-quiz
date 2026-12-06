@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { readFilter, sanitizeFilter, writeFilter } from "./filter";
+import { sanitizeFilter } from "../quiz/filter";
+import { readFilter, writeFilter } from "./filter";
 
 const KEY = "endless-ai:filter:v1";
 const storage = new Map<string, string>();

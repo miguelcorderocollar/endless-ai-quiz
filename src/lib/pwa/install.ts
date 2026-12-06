@@ -18,6 +18,8 @@
  *   that would do nothing.
  */
 
+import { readItem, removeItem, writeItem } from "../web/storage";
+
 const DISMISS_KEY = "endless-ai:install-dismissed:v1";
 
 type BeforeInstallPromptEvent = Event & {
@@ -126,12 +128,8 @@ export function startInstallListener(): void {
   if (started || typeof window === "undefined") return;
   started = true;
 
-  let dismissed = false;
-  try {
-    dismissed = window.localStorage.getItem(DISMISS_KEY) === "1";
-  } catch {
-    /* private mode: treat as not dismissed, the prompt is a nicety */
-  }
+  // Private mode reads as not dismissed: the prompt is a nicety.
+  const dismissed = readItem(DISMISS_KEY) === "1";
 
   const installed = isStandalone();
   set({
@@ -179,19 +177,11 @@ export async function promptInstall(): Promise<boolean> {
 
 /** Remembers the refusal. The profile keeps a permanent way back. */
 export function dismissInstall(): void {
-  try {
-    window.localStorage.setItem(DISMISS_KEY, "1");
-  } catch {
-    /* nothing we can do, and it is not worth surfacing */
-  }
+  writeItem(DISMISS_KEY, "1");
   set({ dismissed: true });
 }
 
 export function resetInstallDismissal(): void {
-  try {
-    window.localStorage.removeItem(DISMISS_KEY);
-  } catch {
-    /* same */
-  }
+  removeItem(DISMISS_KEY);
   set({ dismissed: false });
 }

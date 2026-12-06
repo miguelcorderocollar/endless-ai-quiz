@@ -4,7 +4,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { drainOutbox } from "./answers/outbox";
-import { readProfileCache } from "./quiz/bankCache";
+import { readProfileCache } from "./web/bankCache";
 import { useState } from "react";
 import { clearLocalAuthTokens, parkedAnswersMessage, signOutAndClear } from "./accountState";
 

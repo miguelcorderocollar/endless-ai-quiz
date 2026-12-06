@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EMPTY_PROGRESS, readProgress, sanitizeProgress } from "./progress";
+import { readProgress } from "./progress";
+import { EMPTY_PROGRESS, sanitizeProgress } from "./quiz/progress";
 
 const KEY = "endless-ai:progress:v1";
 const storage = new Map<string, string>();

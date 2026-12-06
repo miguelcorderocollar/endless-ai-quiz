@@ -20,7 +20,7 @@ import {
   readProfileCache,
   writeListCache,
   writeProfileCache,
-} from "@/lib/quiz/bankCache";
+} from "@/lib/web/bankCache";
 import {
   getNetworkServerSnapshot,
   getNetworkSnapshot,

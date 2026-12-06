@@ -17,8 +17,19 @@ const eslintConfig = [
     // none of their frameworks. A React or `convex/_generated` import here would
     // compile in one app and break in another. `src/lib/quiz/lintBoundary.test.ts`
     // proves this rule fires.
+    //
+    // It also touches no browser global (#175): storage and the DOM belong to
+    // the web adapters in `src/lib/web/`, and none of them exist on a phone or
+    // in a Convex function.
     files: ["src/lib/quiz/**/*.{ts,tsx}"],
     rules: {
+      "no-restricted-globals": [
+        "error",
+        ...["window", "document", "localStorage", "sessionStorage", "navigator"].map((name) => ({
+          name,
+          message: "src/lib/quiz is shared with React Native and Convex: no browser globals. Storage belongs in src/lib/web.",
+        })),
+      ],
       "no-restricted-imports": [
         "error",
         {

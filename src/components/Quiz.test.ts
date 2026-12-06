@@ -6,10 +6,11 @@ import { getFunctionName } from "convex/server";
 import { Quiz } from "./Quiz";
 import type { Question } from "@/lib/questions/schema";
 import { PlayQuiz } from "./PlayQuiz";
-import { EMPTY_PROGRESS, readProgress, updateProgress } from "@/lib/progress";
+import { readProgress, updateProgress } from "@/lib/progress";
+import { EMPTY_PROGRESS } from "@/lib/quiz/progress";
 import { encodeQuestion, lazyQuestion } from "@/lib/questions/bankCodec";
 import type { LoadedBank } from "@/lib/questions/fallback";
-import { clearQuizSession } from "@/lib/quiz/session";
+import { clearQuizSession } from "@/lib/web/session";
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(), reveal: vi.fn(), record: vi.fn(),

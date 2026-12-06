@@ -7,7 +7,7 @@ import type { Question } from "@shared/lib/questions/schema";
  * instant, and stops a cold offline launch from having nothing to show.
  *
  * The web keeps this in localStorage and reads it during render
- * (`src/lib/quiz/bankCache.ts`). There is no synchronous store here, so the
+ * (`src/lib/web/bankCache.ts`). There is no synchronous store here, so the
  * pattern is inverted: every read returns a module-level mirror, and the root
  * layout awaits `hydrateCaches()` once on mount — the same job as the web's
  * `readListCache()` in a layout effect, and the reason a returning player sees

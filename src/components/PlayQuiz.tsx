@@ -9,10 +9,10 @@ import type { Question } from "@/lib/questions/schema";
 import { loadBank, loadedBank } from "@/lib/questions/fallback";
 import type { LoadedBank } from "@/lib/questions/fallback";
 import { firstQuestion } from "@/lib/quiz/core";
-import { purgeLegacyDrawCaches } from "@/lib/quiz/bankCache";
-import { readFilter } from "@/lib/quiz/filter";
+import { purgeLegacyDrawCaches } from "@/lib/web/bankCache";
+import { readFilter } from "@/lib/web/filter";
 import { bankHasQuestions, playableBank } from "@/lib/quiz/localDraw";
-import { quizSession } from "@/lib/quiz/session";
+import { quizSession } from "@/lib/web/session";
 import { readProgress } from "@/lib/progress";
 import {
   getNetworkServerSnapshot,

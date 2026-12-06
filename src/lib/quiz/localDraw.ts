@@ -5,12 +5,12 @@
  * path that could replay a finished question or play stale content.
  *
  * Pure: the bank, the done list and the filter are arguments. Where they come
- * from (the versioned `bank.json`, localStorage) is the caller's business.
+ * from (the versioned `bank.json`, the web stores in `src/lib/web`) is the caller's business.
  */
 import type { Question } from "../questions/schema";
 import { filterBank } from "./core";
 
-export type PlayableOptions = {
+type PlayableOptions = {
   /** Ids answered correctly. A guest's local list, plus the server's for a signed-in player. */
   done: Iterable<string>;
   /** Empty means every category. */

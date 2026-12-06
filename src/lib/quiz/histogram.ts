@@ -15,12 +15,12 @@
  * numbers at roughly thirds, and both views render the same three strings.
  */
 
-export const HISTOGRAM_MIN = 600;
-export const HISTOGRAM_MAX = 2200;
+const HISTOGRAM_MIN = 600;
+const HISTOGRAM_MAX = 2200;
 export const HISTOGRAM_BINS = 20;
 
 /** Width of one bin in rating points. */
-export const HISTOGRAM_WIDTH = (HISTOGRAM_MAX - HISTOGRAM_MIN) / HISTOGRAM_BINS;
+const HISTOGRAM_WIDTH = (HISTOGRAM_MAX - HISTOGRAM_MIN) / HISTOGRAM_BINS;
 
 /** Which bin a rating falls in, clamped to the histogram. */
 export function bucketForRating(rating: number): number {

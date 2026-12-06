@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { handleSessionEnded, handleAuthTokenRemoval } from "@/lib/accountState";
-import { writeProfileCache } from "@/lib/quiz/bankCache";
+import { writeProfileCache } from "@/lib/web/bankCache";
 
 const NOTICE_KEY = "endless-ai:signout-notice";
 const subscribe = () => () => {};
