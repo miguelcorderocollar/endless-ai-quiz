@@ -1045,6 +1045,57 @@
    "verdict": "duplicate",
    "resolution": "fixed",
    "note": "Publish pass: same Sky/Johansson incident asked both ways, each gives the other away. eth-0047 (draft) deleted, eth-0019 (published) kept."
+  },
+  {
+   "a": "lab-0078",
+   "b": "ppl-0083",
+   "noul": 0.155,
+   "verdict": "related",
+   "resolution": "fixed",
+   "note": "Recent-news batch 2026-10/11: both come from the Oct 2026 Agent Skills donation. ppl-0083 originally named the Agentic AI Foundation, giving lab-0078 away; reworded so it no longer does. Different facts (which foundation vs who maintains it)."
+  },
+  {
+   "a": "lab-0081",
+   "b": "ppl-0082",
+   "noul": 0.12,
+   "verdict": "related",
+   "resolution": "fixed",
+   "note": "Recent-news batch 2026-10/11: the original ppl-0082 (Goldwasser, cited in the Dec 2026 Anthropic/OpenAI cryptography statement) leaked lab-0081 and covered the same document; replaced with an unrelated Huang GTC Berlin question."
+  },
+  {
+   "a": "mod-0095",
+   "b": "mod-0096",
+   "noul": 0.13,
+   "verdict": "related",
+   "note": "Both from the Nov 2026 Claude Fable 5.2 / Mythos 5.2 launch: how the two models relate vs the Fermat formalization result. Different facts, neither text gives the other away."
+  },
+  {
+   "a": "mod-0098",
+   "b": "mod-0099",
+   "noul": 0.145,
+   "verdict": "related",
+   "note": "Both about Meta Muse Spark Open (Oct 2026): license vs active parameter count. Different facts, neither text gives the other away."
+  },
+  {
+   "a": "lab-0019",
+   "b": "ppl-0077",
+   "noul": 0.11,
+   "verdict": "related",
+   "note": "Both answer Anthropic and concern DeepMind talent moves, but different people and months (June 2026 researchers vs Nov 2026 Jasjeet Sekhon)."
+  },
+  {
+   "a": "mod-0098",
+   "b": "oss-0008",
+   "noul": 0.295,
+   "verdict": "distinct",
+   "note": "Both ask a license question, but about Muse Spark Open (Muse Model License) vs BLOOM (RAIL). Different models, different facts."
+  },
+  {
+   "a": "bus-0103",
+   "b": "lab-0049",
+   "noul": 0.12,
+   "verdict": "distinct",
+   "note": "Both are 2026 acquisitions of AI companies (Salesforce-Cresta vs Nvidia-Hugging Face). Different buyer, target and fact."
   }
  ]
 }

@@ -2215,5 +2215,221 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "ppl-0077",
+    "text": "In November 2026 Google DeepMind's chief strategy officer Jasjeet Sekhon announced he had joined which AI lab?",
+    "options": [
+      "OpenAI",
+      "Thinking Machines Lab",
+      "Anthropic",
+      "Meta Superintelligence Labs"
+    ],
+    "answer": "Anthropic",
+    "category": "people",
+    "tags": [
+      "deepmind",
+      "anthropic",
+      "talent"
+    ],
+    "difficulty": 3,
+    "explanation": "Sekhon posted on November 16, 2026 that he had joined Anthropic to work on Claude practicing epistemic rigor, about eight months after Demis Hassabis hired him from Bridgewater. An Anthropic spokesperson confirmed the hire, days before Anthropic's IPO.",
+    "source": {
+      "kind": "url",
+      "url": "https://x.com/Jas_S_Sekhon/status/2122460665407525045",
+      "label": "Jas Sekhon announces he has joined Anthropic (X, Nov 16, 2026)"
+    },
+    "answerAliases": [
+      "Anthropic"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ppl-0078",
+    "text": "Which Army Secretary who resigned in August 2026 joined OpenAI in November 2026 as senior counselor for national security modernization?",
+    "options": [
+      "Dan Driscoll",
+      "Pete Hegseth",
+      "Mark Esper",
+      "Ryan McCarthy"
+    ],
+    "answer": "Dan Driscoll",
+    "category": "people",
+    "tags": [
+      "openai",
+      "national-security",
+      "government"
+    ],
+    "difficulty": 3,
+    "explanation": "OpenAI announced Dan Driscoll's hire on November 2, 2026, after he resigned as Secretary of the Army in August following a reported clash with Defense Secretary Pete Hegseth. His role is to work with governments, industry, academia and allies on practical modernization that supports the buildout of democratic AI.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.defensescoop.com/2026/11/03/dan-driscoll-openai-strategic-counselor/",
+      "label": "Former Army boss Dan Driscoll joins OpenAI as senior counselor (DefenseScoop, Nov 2026)"
+    },
+    "answerAliases": [
+      "Dan Driscoll",
+      "Driscoll",
+      "Daniel Driscoll"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ppl-0079",
+    "text": "Anthropic's Long-Term Benefit Trust added physicist Christopher Stubbs in October 2026. In 1998 his team helped discover what?",
+    "options": [
+      "The Higgs boson",
+      "The accelerating expansion of the universe",
+      "Gravitational waves",
+      "The cosmic microwave background"
+    ],
+    "answer": "The accelerating expansion of the universe",
+    "category": "people",
+    "tags": [
+      "anthropic",
+      "long-term-benefit-trust",
+      "physics"
+    ],
+    "difficulty": 4,
+    "explanation": "Stubbs, a former Dean of Science at Harvard, was on the High-Z Supernova Search Team, whose 1998 discovery of the universe's accelerating expansion later earned the team the Breakthrough Prize in Fundamental Physics. He has also advised the US government on national security and arms control.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/christopher-stubbs-joins-long-term-benefit-trust",
+      "label": "Physicist Christopher Stubbs joins Anthropic's Long-Term Benefit Trust (Anthropic, Oct 2026)"
+    },
+    "answerAliases": [
+      "accelerating expansion of the universe",
+      "accelerating expansion",
+      "dark energy"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ppl-0080",
+    "text": "Warp Sciences launched in October 2026 with a Lightspeed-led Series A to run drug-discovery chemistry in robotic labs. Which former OpenAI chief product officer is its CEO?",
+    "options": [
+      "Brad Lightcap",
+      "Bill Peebles",
+      "Srinivas Narayanan",
+      "Kevin Weil"
+    ],
+    "answer": "Kevin Weil",
+    "category": "people",
+    "tags": [
+      "openai",
+      "kevin-weil",
+      "warp-sciences",
+      "startup"
+    ],
+    "difficulty": 3,
+    "explanation": "Kevin Weil was OpenAI's chief product officer, then started and led OpenAI for Science before leaving in April 2026. Lightspeed's launch post lists him as CEO. Peebles (Sora) and Narayanan left OpenAI the same day as Weil, so they are real ex-OpenAI names, but neither runs Warp.",
+    "source": {
+      "kind": "url",
+      "url": "https://lsvp.com/stories/why-were-backing-warp/",
+      "label": "Why We're Backing Warp (Lightspeed, Oct 2026)"
+    },
+    "answerAliases": [
+      "Kevin Weil",
+      "Weil"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ppl-0081",
+    "text": "In a December 2026 post, which Anthropic co-founder shared the company's pretraining loss curve, answering OpenAI chief scientist Jakub Pachocki's proposal to pace the frontier?",
+    "options": [
+      "Jared Kaplan",
+      "Dario Amodei",
+      "Chris Olah",
+      "Jack Clark"
+    ],
+    "answer": "Jared Kaplan",
+    "category": "people",
+    "tags": [
+      "anthropic",
+      "scaling-laws",
+      "pretraining-loss",
+      "safety"
+    ],
+    "difficulty": 4,
+    "explanation": "Kaplan, Anthropic's Chief Science Officer, wrote on December 4, 2026 that loss is a useful but gameable pacing measure: large-scale RL brought big capability gains with almost no change in loss. Pachocki had proposed that labs adopt common limits based on loss and other measurements.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/research/measuring-capabilities-pacing-frontier",
+      "label": "Measuring model capabilities for pacing the frontier (Anthropic, Dec 2026)"
+    },
+    "answerAliases": [
+      "Jared Kaplan",
+      "Kaplan"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ppl-0082",
+    "text": "At NVIDIA's GTC Berlin keynote in October 2026, Jensen Huang described AI as a five-layer what?",
+    "options": [
+      "Stack",
+      "Pyramid",
+      "Cake",
+      "Ladder"
+    ],
+    "answer": "Cake",
+    "category": "people",
+    "tags": [
+      "nvidia",
+      "jensen-huang",
+      "gtc",
+      "ai-factory"
+    ],
+    "difficulty": 2,
+    "explanation": "Huang called AI a five-layer cake: energy powers the computers inside an AI factory, which run the models, which are then built into every application. He used it at GTC Berlin on October 21, 2026 to argue that Europe should produce AI, not just consume it, because the infrastructure has to exist before the models do.",
+    "source": {
+      "kind": "url",
+      "url": "https://blogs.nvidia.com/blog/gtc-berlin-2026/",
+      "label": "GTC Berlin 2026: Live Updates From NVIDIA CEO Jensen Huang's Keynote (NVIDIA Blog, Oct 2026)"
+    },
+    "answerAliases": [
+      "Cake",
+      "five-layer cake",
+      "layer cake"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ppl-0083",
+    "text": "Anthropic's October 2026 announcement donating the Agent Skills standard named David Soria Parra and which other person as Lead Maintainers?",
+    "options": [
+      "Boris Cherny",
+      "Mahesh Murag",
+      "Justin Spahr-Summers",
+      "Alex Albert"
+    ],
+    "answer": "Mahesh Murag",
+    "category": "people",
+    "tags": [
+      "anthropic",
+      "agent-skills",
+      "maintainers",
+      "mcp"
+    ],
+    "difficulty": 5,
+    "explanation": "The October 2026 announcement says engineers from Anthropic, Google, OpenAI and others will maintain the standard as individuals, with David Soria Parra and Mahesh Murag as Lead Maintainers. Anthropic had earlier donated the Model Context Protocol to the same foundation.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation",
+      "label": "Donating Agent Skills to the Agentic AI Foundation (Anthropic, Oct 2026)"
+    },
+    "answerAliases": [
+      "Mahesh Murag",
+      "Murag"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
   }
 ]
