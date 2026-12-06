@@ -1033,9 +1033,9 @@
     "difficulty": 3,
     "explanation": "RoPE rotates query and key vectors by an angle that depends on position, so attention scores carry relative position information. Compression, alignment and retrieval are separate concerns handled by other techniques.",
     "source": {
-      "kind": "wikipedia",
-      "title": "Transformer (deep learning)",
-      "label": "Transformer (deep learning) on Wikipedia"
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2104.09864",
+      "label": "RoFormer: Enhanced Transformer with Rotary Position Embedding on arXiv"
     },
     "answerAliases": [
       "rotary positional embedding",

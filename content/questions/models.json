@@ -916,7 +916,8 @@
     "answerAliases": [
       "Text, speech, and images",
       "text, speech, and images",
-      "generate text, speech, and images"
+      "generate text, speech, and images",
+      "text, audio, and image"
     ],
     "status": "published",
     "addedAt": "2026-09-29"
