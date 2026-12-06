@@ -9,6 +9,10 @@ import { defineConfig } from "vitest/config";
  * through `npm run test:e2e`, which builds the app and drives a real browser.
  */
 export default defineConfig({
+  // Vite looks up a tsconfig per file, and `apps/mobile/tsconfig.json` extends
+  // `expo/tsconfig.base`, which only exists after `npm ci --prefix apps/mobile`.
+  // Pinning the root one keeps `npm test` independent of the app's install.
+  tsconfig: "tsconfig.json",
   resolve: {
     // Mirrors the `@/*` path in tsconfig.json, so a unit test can import the
     // same way the app does instead of counting directories to reach a sibling.

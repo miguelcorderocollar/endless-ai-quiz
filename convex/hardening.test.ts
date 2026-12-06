@@ -4,11 +4,12 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { Password } from "@convex-dev/auth/providers/Password";
 
 import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { authCallbacks } from "./auth";
 import { OUTBOX_CAP } from "../src/lib/answers/outboxCore";
 import { normalizeDisplayName } from "./users";
-import { resetUserRateLimits } from "./rateLimits";
+import { ANSWER_BUCKET_CAPACITY, rateLimiter, resetUserRateLimits } from "./rateLimits";
 import { STARTING_ELO } from "../src/lib/quiz/elo";
 import { runDrain } from "../src/lib/answers/outboxCore";
 
@@ -31,6 +32,30 @@ async function setup(isAnonymous = false) {
   });
   return { t, userId, user, answer, questionId };
 }
+
+/**
+ * Spend the user's `answer` quota straight from the limiter, leaving `left`
+ * tokens, instead of sending ANSWER_BUCKET_CAPACITY real mutations. The limiter
+ * is the thing under test, and `answers.answer` charges it with this same call
+ * and key (`rateLimiter.limit(ctx, "answer", { key: userId })`).
+ */
+async function spendAnswerQuota(t: ReturnType<typeof convexTest>, userId: Id<"users">, left: number) {
+  const status = await t.run((ctx) => rateLimiter.limit(ctx, "answer", {
+    key: userId, count: ANSWER_BUCKET_CAPACITY - left,
+  }));
+  expect(status.ok).toBe(true);
+}
+
+it("admits a full outbox of answers in one burst, then refuses the next", async () => {
+  // The bucket refills a token a second; a frozen clock keeps the refusal exact.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const { t, userId } = await setup();
+  const limit = (count: number) => t.run((ctx) => rateLimiter.limit(ctx, "answer", { key: userId, count }));
+  // A full outbox replay must fit: a capacity below OUTBOX_CAP fails the next line.
+  expect(ANSWER_BUCKET_CAPACITY).toBeGreaterThanOrEqual(OUTBOX_CAP);
+  expect((await limit(ANSWER_BUCKET_CAPACITY)).ok).toBe(true);
+  expect((await limit(1)).ok).toBe(false);
+});
 
 describe("claimProgress", () => {
   it.each([3000, 1e100, NaN, Infinity, -100])("ignores untrusted rating %s and totals", async (rating) => {
@@ -84,8 +109,9 @@ it("rejects new anonymous sign-ins and writes from legacy anonymous sessions", a
 
 it("limits new answers per user, allows retries at capacity, and refills", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  const { t, user, answer } = await setup();
-  for (let i = 0; i < OUTBOX_CAP; i++) await answer(`answer-${i}`);
+  const { t, userId, user, answer } = await setup();
+  await spendAnswerQuota(t, userId, 3);
+  for (let i = 0; i < 3; i++) await answer(`answer-${i}`);
   expect(await answer("answer-0")).toMatchObject({ deduped: true });
   // Legacy retry also bypasses quota consumption.
   expect(await user.mutation(api.answers.answer, { questionId: "con-test", picked: "yes" })).toMatchObject({ deduped: true });
@@ -97,19 +123,19 @@ it("limits new answers per user, allows retries at capacity, and refills", async
   const blocked = await drain();
   expect(blocked.sent).toBe(0);
   expect(blocked.settledIds.size).toBe(0);
-  expect(await user.query(api.answers.myStats)).toMatchObject({ answered: OUTBOX_CAP, serverAnswered: OUTBOX_CAP });
+  expect(await user.query(api.answers.myStats)).toMatchObject({ answered: 3, serverAnswered: 3 });
   const otherId = await t.run(ctx => ctx.db.insert("users", {}));
   await t.withIdentity({ subject: otherId }).mutation(api.answers.answer, {
     questionId: "con-test", picked: "yes", eventId: "other-user",
   });
   vi.advanceTimersByTime(1002);
   await answer("after-refill");
-  expect(await user.query(api.answers.myStats)).toMatchObject({ answered: OUTBOX_CAP + 1 });
+  expect(await user.query(api.answers.myStats)).toMatchObject({ answered: 4 });
   vi.advanceTimersByTime(2001);
   const retried = await drain();
   expect(retried.sent).toBe(2);
   expect([...retried.settledIds]).toEqual(["queued-1", "queued-2"]);
-}, 30_000); // OUTBOX_CAP sequential mutations; 5 s flakes under load
+});
 
 it("normalizes names, reserves handles, and limits renames without changing the last name", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -235,7 +261,7 @@ it("accepts real names, removes invisible format characters, and keeps complete 
 it("exposes an account-deletion helper that resets only the caller's user quota keys", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   const { t, userId, user, answer } = await setup();
-  for (let i = 0; i < OUTBOX_CAP; i++) await answer(`quota-${i}`);
+  await spendAnswerQuota(t, userId, 0);
   for (let i = 0; i < 5; i++) await user.mutation(api.users.setDisplayName, { displayName: `Name ${i}` });
   await expect(answer("blocked")).rejects.toThrow();
   await expect(user.mutation(api.users.setDisplayName, { displayName: "Blocked" })).rejects.toThrow();

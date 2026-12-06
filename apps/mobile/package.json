@@ -13,7 +13,8 @@
     "build:apk": "cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a",
     "build:apk:debug": "cd android && ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a",
     "install:apk": "adb install -r android/app/build/outputs/apk/release/app-release.apk",
-    "start:dev": "expo start --dev-client"
+    "start:dev": "expo start --dev-client",
+    "lint": "eslint --config eslint.config.mjs --max-warnings 0 src"
   },
   "dependencies": {
     "@convex-dev/auth": "0.0.96",

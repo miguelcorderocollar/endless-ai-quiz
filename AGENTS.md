@@ -13,11 +13,11 @@ Some code still predates that decision; the roadmap issues track the migration.
 - `npm run validate:offline` skips live Wikipedia and URL checks.
 - `npm run typecheck` runs TypeScript.
 - `npm run lint` runs ESLint.
-- `npm run test` runs the unit tests (vitest).
+- `npm run test` runs the unit tests (vitest). It is fast and deterministic on purpose (about 4 s on a 12-core laptop): no test sends hundreds of mutations, boots the Next ESLint preset or needs a per-test timeout above 5 s. Drive a limiter or clock directly instead (see `spendAnswerQuota` in `convex/hardening.test.ts`); the two script spawns in `publishCheck`/`offlineValidation` wait on #181.
 - `npm run test:e2e` runs the browser tests (Playwright). It builds the app and starts it on port 3210, so it needs no dev server running.
 - `npm run test:all` runs both suites.
 - `npm run build` builds the Next.js production app.
-- `npm run verify` runs validate, typecheck, lint, unit tests, build, and the browser suite.
+- `npm run verify` runs validate, typecheck, lint, the app's typecheck and lint (`check:mobile`), unit tests, build, and the browser suite.
 - `npm run rebalance` reports answer-slot balance; add `--write` only after reviewing the diff.
 - `npm run bundle:bank` regenerates `apps/mobile/assets/bank.json`, the bank baked into the APK. Like the web's `public/bank.json` it carries `version` and `generatedAt` and stores an `answerKey` and an encoded explanation instead of the plain answer (#105, `src/lib/questions/bankCodec.ts`). `npm run validate` fails when it drifts from `content/questions`, so a question change that does not reach the phone app fails the gate.
 - `npm run assets:grain` regenerates `apps/mobile/assets/images/grain.png`, the film grain baked into the APK. Rarely needed; it only changes if the noise parameters in `scripts/lib/grain.mts` do. The same script used to emit the blob sprite for the `AmbientBackground` backdrop; that is gone from both apps, see `docs/native-parity.md`.
@@ -31,7 +31,7 @@ Some code still predates that decision; the roadmap issues track the migration.
 - `npx convex dev` syncs the backend to your dev deployment (watch mode); `npm run dev` is the frontend.
 - `npx tsx scripts/publish.mts` syncs the validated bank to dev (`--prod` for prod).
 - `npm start` inside `apps/mobile` runs the Expo app (issue #18). Copy `apps/mobile/.env.example` to `.env` and set `EXPO_PUBLIC_CONVEX_URL` first. It needs no Android SDK: Expo Go runs the JS and EAS Build compiles in the cloud.
-- `npm run typecheck` inside `apps/mobile` checks the native app. The root `typecheck` skips it, and the root `test` picks up only its pure helpers.
+- `npm run check:mobile` runs the native app's `typecheck` and `lint` (`npm --prefix apps/mobile run …`). `verify` and CI run it; the root `typecheck` skips the app, and the root `test` picks up only its pure helpers. The app lint is the react-hooks rules, run by the root's ESLint (`apps/mobile/eslint.config.mjs`), because the app's TypeScript 7 has no JS API for typescript-eslint. Typecheck needs `npm ci --prefix apps/mobile`; `npm test` does not.
 
 ## The native app (apps/mobile)
 
@@ -82,8 +82,8 @@ project. Its reasoning lives in `docs/architecture.md`.
 - **Finishing.** Open a PR that says `Closes #<n>`. Its description has a
   **Validation** section with the evidence for every acceptance criterion, in
   order: command output, test names, screenshots or device notes, exactly as
-  **How to validate** asks. Run `npm run verify` (and
-  `npm --prefix apps/mobile run typecheck` when `apps/mobile` changed). Move the
+  **How to validate** asks. Run `npm run verify`
+  (it includes `npm run check:mobile`). Move the
   issue to `In review`, then to `Done` once merged.
 - **Unblocking.** After closing an issue, check what it blocked. Any issue whose
   blockers are now all closed moves from `Backlog` to `Ready`. When the last
@@ -97,7 +97,7 @@ project. Its reasoning lives in `docs/architecture.md`.
 
 ## Before you commit
 
-`npm run verify` is the gate: validate, typecheck, lint, unit tests, build, then
+`npm run verify` is the gate: validate, typecheck, lint, the app checks, unit tests, build, then
 the browser suite. Run it whole rather than the parts you remember, so nothing
 lands on `main` untested. A push to `main` deploys to production, so this is the
 only check between the two.

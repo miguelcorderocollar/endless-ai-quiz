@@ -33,7 +33,18 @@ const bank: Question[] = MIX.flatMap((count, d) =>
   })),
 );
 
-const PLAYERS = 12;
+/**
+ * Six seeded players per case, 500 answers each. The seeds are fixed, so a run
+ * is deterministic; the count only decides how far the mean can wander if the
+ * draw or the Elo changes. Measured with these seeds against each bound:
+ *   guesser          settles 794, worst player 854   (bound < 900: 46 clear)
+ *   70% accurate     settles 1268, range 1221-1296   (bound 1100-1400: 121+ clear)
+ *   skill 1000/1200/1400 settle 1029/1221/1422        (error <= 29, bound 60)
+ * A player's settled rating has a spread of about 40, so the mean of six has a
+ * standard error near 16: the 60-point bound is ~4 sigma. The previous 12
+ * players (3.6 s) bought no margin the assertions needed.
+ */
+const PLAYERS = 6;
 const ANSWERS = 500;
 const top = TIERS.at(-1)!;
 
