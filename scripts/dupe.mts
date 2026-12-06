@@ -342,7 +342,7 @@ async function main() {
       const got = await adjudicate(fresh, byId);
       runs.push([...got.entries()].map(([k, v]) => ({ k, noul: v })));
     }
-    fresh.forEach((p, i) => {
+    fresh.forEach((p) => {
       const k = pairKey(p, byId);
       const partKey = [p.a, p.b].sort().join("\u0000");
       const vals = runs.map((run) => run.find((x) => x.k === partKey)?.noul ?? []).flat();

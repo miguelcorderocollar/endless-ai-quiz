@@ -38,3 +38,6 @@ data/dupe/pairs.json
 
 # 1000-question drive tracker (coordinator only, never commit)
 progress-1000.md
+
+# local experiment scratch (never committed)
+experiments/
