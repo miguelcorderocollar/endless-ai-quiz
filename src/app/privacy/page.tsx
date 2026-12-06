@@ -21,20 +21,22 @@ export default function PrivacyPage() {
         <li>that you dismissed the install banner;</li>
         <li>if you had an account on the website before sign-in moved to the app, a marker that remembers it so the profile can say so.</li>
       </ul>
-      <p className="mt-3">Tab session storage also keeps a number that sets the order in which the answers to the current question are shown. It goes when the tab closes.</p>
+      <p className="mt-3">Tab session storage also keeps the current question&apos;s id and a number that sets the order of its options. It goes when the tab closes.</p>
       <p className="mt-3">If you install the website or load it offline, its service worker keeps the pages, scripts, images, fonts and the question bank in the browser&apos;s cache so it opens without a connection. It caches nothing about you. Clearing this site&apos;s data in your browser removes all of the above.</p>
       <p className="mt-3">Vercel hosts the website. Each request for a page or the question file reaches Vercel, which may process technical information such as your IP address and browser details in operational logs.</p>
 
       <h2 className="mt-8 font-display text-xl">The mobile app</h2>
-      <p className="mt-3">The Android app is still in testing and is not yet a public release. You can play it without an account, like the website; its progress then stays on your phone. To keep your progress on a server, you create an account with an email address and a password. The sign-in method may change before the public release, and this notice will be updated when it does.</p>
+      <p className="mt-3">The Android app is still in testing and is not yet a public release. You can play it without an account, like the website; your progress is then kept on your phone, not stored on a server. To keep your progress on a server, you create an account with an email address and a password. The sign-in method may change before the public release, and this notice will be updated when it does.</p>
       <p className="mt-3">For an account, the app&apos;s backend, Convex, stores:</p>
       <ul className="mt-3 list-disc space-y-1 pl-5">
         <li>your email address, a hash of your password (never the password itself), a generated account handle and, if you set one, a display name;</li>
         <li>your answers: for each, the question id, its category and difficulty, whether it was right, your rating before and after, and the time;</li>
         <li>your statistics: rating, answers and correct answers counted, streaks, and totals per category;</li>
-        <li>sign-in sessions, and counters that rate-limit answers and name changes.</li>
+        <li>sign-in sessions, and counters that rate-limit answers, name changes and failed sign-in attempts.</li>
       </ul>
-      <p className="mt-3">The first time you sign in on a phone with progress already on it, the app sends your answered and correct totals to the account, and the server starts your rating from the default value. The phone also keeps a local copy of your progress, category filter, question bank, statistics and a queue of answers waiting to be sent. While you are signed out, the app still contacts Convex to read the question list and aggregate statistics, which exposes your IP address to it. Convex also hosts the accounts of people who signed up on the website before that moved to the app.</p>
+      <p className="mt-3">Each time you sign in, the app sends the rating and the answered and correct totals kept on your phone. The server keeps only the totals, capped at 1000, and only for an account that has no history yet; it starts your rating from the default value.</p>
+      <p className="mt-3">To choose the next questions, the app asks Convex for them and sends the ids of questions you have already seen (up to the last 1000), your category filter and your current rating. This happens signed in or out. It is a read request and none of it is stored, but your IP address reaches Convex with it, and the app also reads the question list, category counts and aggregate statistics the same way.</p>
+      <p className="mt-3">The phone keeps in its app storage: your progress, category filter, the question bank, statistics, a queue of answers waiting to be sent, the sign-in tokens, and a cached copy of your profile (handle, display name and role). Convex also hosts the accounts of people who signed up on the website before that moved to the app.</p>
       <p className="mt-3">There is no password reset or email verification yet: a forgotten password means the account cannot be recovered.</p>
 
       <h2 className="mt-8 font-display text-xl">Retention and deletion</h2>

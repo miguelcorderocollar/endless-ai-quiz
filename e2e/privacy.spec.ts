@@ -1,4 +1,4 @@
-import { expect, expectPlaying, seed, test, type SeedQuestion } from "./fixtures";
+import { expect, expectPlaying, offerInstall, seed, test, type SeedQuestion } from "./fixtures";
 
 /**
  * The privacy notice (#118) lists what the web stores. This spec keeps that list
@@ -7,7 +7,7 @@ import { expect, expectPlaying, seed, test, type SeedQuestion } from "./fixtures
  * Adding a storage key to the web means adding it here, and to the notice.
  */
 
-const BANK: SeedQuestion[] = Array.from({ length: 6 }, (_, i) => ({
+const BANK: SeedQuestion[] = Array.from({ length: 12 }, (_, i) => ({
   id: `con-${9200 + i}`,
   text: `Privacy question number ${i + 1}?`,
   options: [`Right ${i}`, `Wrong A${i}`, `Wrong B${i}`, `Wrong C${i}`],
@@ -24,33 +24,52 @@ const LOCAL_KEYS = {
   "endless-ai:install-dismissed:v1": /dismissed the install banner/,
   "endless-ai:legacy-account:v1": /account on the website before/,
 };
-const SESSION_KEYS = { "endless-ai:presented:v1": /Tab session storage/ };
+const SESSION_KEYS = { "endless-ai:presented:v1": /current question.s id and a number that sets the order of its options/ };
 
 test("a session stores only what the privacy notice lists, and sets no cookie", async ({ page, context }) => {
+  // Ten answers (wrong ones, so they stay out of the done list) put the install
+  // banner on offer; a stale auth token makes the web retire a former account, which writes its marker.
   await seed(page, { questions: BANK });
+  await page.addInitScript(() => {
+    if (!window.sessionStorage.getItem("seeded-token")) {
+      window.sessionStorage.setItem("seeded-token", "1");
+      window.localStorage.setItem("__convexAuthJWT_httpsoldconvexcloud", "stale-token");
+    }
+  });
   await page.goto("/");
   await expectPlaying(page);
-  for (let i = 0; i < 3; i++) {
-    await page.locator("main ul li button").filter({ hasText: /Right \d/ }).click();
-    await expect(page.getByText("correct", { exact: true })).toBeVisible();
+  for (let i = 0; i < 10; i++) {
+    await page.locator("main ul li button").filter({ hasText: /Wrong A\d/ }).click();
+    await expect(page.getByText("not quite", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: /^next/ }).click();
   }
+  await offerInstall(page);
+  await page.getByRole("button", { name: "dismiss install prompt" }).click();
+  await page.goto("/categories");
+  await page.getByRole("button", { name: /^Concepts/ }).click();
+  await page.getByRole("button", { name: "play selected" }).click();
+  await expectPlaying(page);
   await page.goto("/profile");
-  await expect(page.getByText(/3 answered/)).toBeVisible();
+  await expect(page.getByText(/10 answered/)).toBeVisible();
 
   const readKeys = () =>
     page.evaluate(() => ({
       local: Object.keys(window.localStorage),
-      session: Object.keys(window.sessionStorage),
+      // `seeded-token` is this spec's own once-only marker, not the app's.
+      session: Object.keys(window.sessionStorage).filter((key) => key !== "seeded-token"),
     }));
   // The profile writes the list copy once the bank has loaded.
   await expect.poll(async () => (await readKeys()).local).toContain("endless-ai:bank-list:v1");
 
   const keys = await readKeys();
-  expect(keys.local).toContain("endless-ai:progress:v1");
+  // Every documented key was really written on this session's paths.
+  expect([...keys.local].sort()).toEqual(Object.keys(LOCAL_KEYS).sort());
+  expect(keys.session).toEqual(Object.keys(SESSION_KEYS));
   for (const key of keys.local) expect(Object.keys(LOCAL_KEYS), `undocumented localStorage key ${key}`).toContain(key);
   for (const key of keys.session) expect(Object.keys(SESSION_KEYS), `undocumented sessionStorage key ${key}`).toContain(key);
   expect(await context.cookies()).toEqual([]);
+  const presented = await page.evaluate(() => JSON.parse(window.sessionStorage.getItem("endless-ai:presented:v1") ?? "{}"));
+  expect(Object.keys(presented).sort()).toEqual(["id", "seed"]);
 
   // Stored progress is the fields the notice names, and nothing else.
   const progress = await page.evaluate(() => JSON.parse(window.localStorage.getItem("endless-ai:progress:v1") ?? "{}"));
