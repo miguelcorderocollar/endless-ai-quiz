@@ -2136,5 +2136,541 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "oss-0080",
+    "text": "Which open-source tool describes itself as 'AI pair programming in your terminal'?",
+    "options": [
+      "Cline",
+      "Zed",
+      "Aider",
+      "Continue"
+    ],
+    "answer": "Aider",
+    "category": "open-source",
+    "tags": [
+      "aider",
+      "terminal",
+      "pair-programming"
+    ],
+    "difficulty": 2,
+    "explanation": "Aider is an Apache-2.0 command-line tool that pairs you with an LLM on your codebase. The tagline is Aider's own.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/Aider-AI/aider",
+      "label": "Aider on GitHub"
+    },
+    "answerAliases": [
+      "aider",
+      "Aider"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0081",
+    "text": "Roo Code's own README says it originated from which other open-source coding agent?",
+    "options": [
+      "OpenHands",
+      "Cline",
+      "Aider",
+      "Continue"
+    ],
+    "answer": "Cline",
+    "category": "open-source",
+    "tags": [
+      "roo-code",
+      "cline",
+      "fork"
+    ],
+    "difficulty": 4,
+    "explanation": "The README points to Cline as the project Roo Code originated from. Aider and Continue are separate projects.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/RooCodeInc/Roo-Code",
+      "label": "Roo Code on GitHub"
+    },
+    "answerAliases": [
+      "Cline"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0082",
+    "text": "OpenHands, the open-source software development agent, was formerly known as what?",
+    "options": [
+      "OpenDevin",
+      "OpenAgents",
+      "AutoDev",
+      "Open Interpreter"
+    ],
+    "answer": "OpenDevin",
+    "category": "open-source",
+    "tags": [
+      "openhands",
+      "opendevin",
+      "rename"
+    ],
+    "difficulty": 3,
+    "explanation": "The project's blog refers to OpenHands as formerly OpenDevin, and the team behind it introduced itself as All Hands AI, building software development agents in the open. Open Interpreter is a separate project.",
+    "source": {
+      "kind": "url",
+      "url": "https://openhands.dev/blog",
+      "label": "OpenHands blog"
+    },
+    "answerAliases": [
+      "OpenDevin"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0083",
+    "text": "SWE-agent's paper argued that language-model agents are a new kind of end user. What did it say they need?",
+    "options": [
+      "A separate fine-tuned model for each programming language",
+      "A human reviewer approving every command they run",
+      "Larger context windows than any chat model offers",
+      "Purpose-built interfaces, called agent-computer interfaces"
+    ],
+    "answer": "Purpose-built interfaces, called agent-computer interfaces",
+    "category": "open-source",
+    "tags": [
+      "swe-agent",
+      "aci",
+      "princeton"
+    ],
+    "difficulty": 4,
+    "explanation": "Researchers at Princeton and Stanford argued that agents, like humans, do better with interfaces designed for them, and its custom agent-computer interface significantly improved the agent's ability to edit code and run tests. The paper was posted in May 2024.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2405.15793",
+      "label": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering"
+    },
+    "answerAliases": [
+      "agent-computer interface",
+      "agent-computer interfaces"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0084",
+    "text": "The AI assistant now called OpenClaw was renamed Moltbot after trademark complaints from which company?",
+    "options": [
+      "Apple",
+      "Mozilla",
+      "Anthropic",
+      "OpenAI"
+    ],
+    "answer": "Anthropic",
+    "category": "open-source",
+    "tags": [
+      "openclaw",
+      "moltbot",
+      "rename"
+    ],
+    "difficulty": 2,
+    "explanation": "The project began as Clawd, a pun on Anthropic's Claude, so Anthropic's lawyers asked for a change. It became Moltbot in January 2026 and OpenClaw three days later.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "OpenClaw",
+      "label": "OpenClaw on Wikipedia"
+    },
+    "answerAliases": [
+      "Anthropic"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0085",
+    "text": "What is OpenClaw's main user interface?",
+    "options": [
+      "A plug-in for web browsers",
+      "Messaging apps such as Signal, Telegram and WhatsApp",
+      "A dedicated VS Code extension",
+      "A full-screen terminal dashboard"
+    ],
+    "answer": "Messaging apps such as Signal, Telegram and WhatsApp",
+    "category": "open-source",
+    "tags": [
+      "openclaw",
+      "agent",
+      "messaging"
+    ],
+    "difficulty": 2,
+    "explanation": "OpenClaw runs locally, calls an external model such as Claude or GPT, and takes your instructions through a chatbot in a messaging service.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "OpenClaw",
+      "label": "OpenClaw on Wikipedia"
+    },
+    "answerAliases": [
+      "messaging platforms",
+      "messaging service",
+      "Signal",
+      "Telegram",
+      "WhatsApp"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0086",
+    "text": "Who created OpenClaw?",
+    "options": [
+      "Peter Steinberger",
+      "Mario Zechner",
+      "Geoffrey Huntley",
+      "Michael Truell"
+    ],
+    "answer": "Peter Steinberger",
+    "category": "open-source",
+    "tags": [
+      "openclaw",
+      "steinberger",
+      "creator"
+    ],
+    "difficulty": 3,
+    "explanation": "Peter Steinberger, an Austrian developer, published it in November 2025 as Warelay. In February 2026 he announced that he was joining OpenAI and that an OpenClaw Foundation would steward the project. Zechner (Pi), Truell (Cursor) and Huntley (the Ralph technique) are other names from the coding-agent world.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "OpenClaw",
+      "label": "OpenClaw on Wikipedia"
+    },
+    "answerAliases": [
+      "Peter Steinberger",
+      "Steinberger"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0087",
+    "text": "Which company created goose, the open-source agent that became a founding project of the Agentic AI Foundation?",
+    "options": [
+      "OpenAI",
+      "Anthropic",
+      "Microsoft",
+      "Block"
+    ],
+    "answer": "Block",
+    "category": "open-source",
+    "tags": [
+      "goose",
+      "block",
+      "agentic-ai-foundation"
+    ],
+    "difficulty": 3,
+    "explanation": "Block built goose. When Anthropic donated MCP to the Linux Foundation's new Agentic AI Foundation, goose by Block and AGENTS.md by OpenAI joined it as founding projects. Anthropic and OpenAI co-founded the foundation but did not build goose.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation",
+      "label": "Donating MCP and establishing the Agentic AI Foundation (Anthropic)"
+    },
+    "answerAliases": [
+      "Block",
+      "goose by Block"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0088",
+    "text": "Qwen Code, an open-source terminal agent, was originally based on which Google project?",
+    "options": [
+      "Jules",
+      "Firebase Studio",
+      "Gemini CLI",
+      "Antigravity"
+    ],
+    "answer": "Gemini CLI",
+    "category": "open-source",
+    "tags": [
+      "qwen-code",
+      "gemini-cli",
+      "fork"
+    ],
+    "difficulty": 4,
+    "explanation": "Qwen Code's README says it was originally based on Google Gemini CLI v0.8.2. From v0.1 it stopped syncing with upstream and developed independently around Qwen models and other protocols.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/QwenLM/qwen-code",
+      "label": "Qwen Code on GitHub"
+    },
+    "answerAliases": [
+      "Gemini CLI",
+      "Google Gemini CLI"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0089",
+    "text": "Gemini CLI, a terminal coding agent launched in June 2025, was open-sourced by which company?",
+    "options": [
+      "Microsoft",
+      "Google",
+      "Amazon",
+      "Meta"
+    ],
+    "answer": "Google",
+    "category": "open-source",
+    "tags": [
+      "gemini-cli",
+      "google",
+      "open-source"
+    ],
+    "difficulty": 1,
+    "explanation": "Google announced Gemini CLI on 25 June 2025 as an open-source AI agent that brings Gemini straight into the terminal. Its code is public so developers can inspect how it works and check its security.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.google/technology/developers/introducing-gemini-cli-open-source-ai-agent/",
+      "label": "Introducing Gemini CLI (Google)"
+    },
+    "answerAliases": [
+      "Google"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0090",
+    "text": "Google's Gemini CLI and OpenAI's Codex CLI share which open-source licence?",
+    "options": [
+      "Apache 2.0",
+      "BSD 3-Clause",
+      "MIT",
+      "GPL-3.0"
+    ],
+    "answer": "Apache 2.0",
+    "category": "open-source",
+    "tags": [
+      "licence",
+      "gemini-cli",
+      "codex-cli"
+    ],
+    "difficulty": 3,
+    "explanation": "Google called Gemini CLI fully open source under Apache 2.0, and OpenAI's Codex CLI repository carries the same licence. MIT and BSD are other common permissive choices, while GPL-3.0 is copyleft.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.google/technology/developers/introducing-gemini-cli-open-source-ai-agent/",
+      "label": "Introducing Gemini CLI (Google)"
+    },
+    "answerAliases": [
+      "Apache 2.0",
+      "Apache-2.0",
+      "Apache License 2.0"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0091",
+    "text": "When Zed went open source in January 2024, which licence covered the editor itself?",
+    "options": [
+      "MIT",
+      "Apache 2.0",
+      "BSD 3-Clause",
+      "GPL, a copyleft licence"
+    ],
+    "answer": "GPL, a copyleft licence",
+    "category": "open-source",
+    "tags": [
+      "zed",
+      "licence",
+      "copyleft"
+    ],
+    "difficulty": 4,
+    "explanation": "Zed's editor is GPL and its server-side components are AGPL, both copyleft so improvements stay open. Only GPUI, the UI framework behind it, is Apache 2.0, so you can build and relicense apps on it.",
+    "source": {
+      "kind": "url",
+      "url": "https://zed.dev/blog/zed-is-now-open-source",
+      "label": "Zed is now open source"
+    },
+    "answerAliases": [
+      "GPL",
+      "copyleft"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0092",
+    "text": "Oh My Pi (omp) is a fork of which minimal coding agent?",
+    "options": [
+      "Goose",
+      "Aider",
+      "Pi",
+      "OpenCode"
+    ],
+    "answer": "Pi",
+    "category": "open-source",
+    "tags": [
+      "oh-my-pi",
+      "pi",
+      "fork"
+    ],
+    "difficulty": 4,
+    "explanation": "The Oh My Pi README says it is a fork of Mario Zechner's Pi, adding things the original leaves out. Pi itself is deliberately minimal.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/can1357/oh-my-pi",
+      "label": "Oh My Pi on GitHub"
+    },
+    "answerAliases": [
+      "Pi",
+      "pi"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0093",
+    "text": "Mario Zechner's minimal coding agent Pi gives the model four tools by default. Which ones?",
+    "options": [
+      "grep, find, ls and read",
+      "read, write, edit and bash",
+      "browse, click, type and screenshot",
+      "todo, plan, task and bash"
+    ],
+    "answer": "read, write, edit and bash",
+    "category": "open-source",
+    "tags": [
+      "pi",
+      "tools",
+      "minimal"
+    ],
+    "difficulty": 4,
+    "explanation": "He argues that these four are all you need, and that Pi's system prompt plus tool definitions come in under 1000 tokens. grep, find and ls exist as optional read-only extras, and Pi has no built-in to-dos or plan mode.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.mariozechner.at/posts/2025-11-30-pi-coding-agent/",
+      "label": "What I learned building an opinionated and minimal coding agent (Mario Zechner)"
+    },
+    "answerAliases": [
+      "read, write, edit, and bash",
+      "read write edit bash"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0094",
+    "text": "Which AI lab builds the open-source Hermes Agent?",
+    "options": [
+      "Nous Research",
+      "Mistral AI",
+      "Allen Institute for AI",
+      "Moonshot AI"
+    ],
+    "answer": "Nous Research",
+    "category": "open-source",
+    "tags": [
+      "hermes",
+      "nous-research",
+      "agent"
+    ],
+    "difficulty": 2,
+    "explanation": "Hermes Agent is built by Nous Research, and describes it as a self-improving agent with a built-in learning loop.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/NousResearch/hermes-agent",
+      "label": "Hermes Agent on GitHub"
+    },
+    "answerAliases": [
+      "Nous Research"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0095",
+    "text": "Which open-source app calls itself 'the best way to control Claude Code, Codex and more from any computer or phone'?",
+    "options": [
+      "Zed",
+      "Aider",
+      "Goose",
+      "T3 Code"
+    ],
+    "answer": "T3 Code",
+    "category": "open-source",
+    "tags": [
+      "t3-code",
+      "orchestrator",
+      "harness"
+    ],
+    "difficulty": 3,
+    "explanation": "T3 Code is an MIT-licensed front end that drives other agents rather than being one. It is the kind of tool that sits above harnesses such as Claude Code and Codex.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/pingdotgg/t3code",
+      "label": "T3 Code on GitHub"
+    },
+    "answerAliases": [
+      "T3 Code"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0096",
+    "text": "BabyAGI's original March 2023 version introduced what idea for autonomous agents?",
+    "options": [
+      "Voting across several models",
+      "Retrieval from live web pages",
+      "Task planning",
+      "Fine-tuning on the agent's own output"
+    ],
+    "answer": "Task planning",
+    "category": "open-source",
+    "tags": [
+      "babyagi",
+      "autonomous-agents",
+      "2023"
+    ],
+    "difficulty": 3,
+    "explanation": "BabyAGI is a framework built by Yohei Nakajima that arrived the same month as AutoGPT. The original project was later archived.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/yoheinakajima/babyagi",
+      "label": "BabyAGI on GitHub"
+    },
+    "answerAliases": [
+      "task planning"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0097",
+    "text": "Zed, the open-source editor built for speed, is written in which programming language?",
+    "options": [
+      "Python",
+      "Rust",
+      "C++",
+      "Go"
+    ],
+    "answer": "Rust",
+    "category": "open-source",
+    "tags": [
+      "zed",
+      "rust",
+      "editor"
+    ],
+    "difficulty": 2,
+    "explanation": "Zed is a high-performance, multiplayer code editor written in Rust. Its UI framework, GPUI, is a separate Apache 2.0 project that other desktop apps can build on.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Zed (text editor)",
+      "label": "Zed (text editor) on Wikipedia"
+    },
+    "answerAliases": [
+      "Rust"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
   }
 ]
