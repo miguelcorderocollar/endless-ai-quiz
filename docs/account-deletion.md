@@ -24,12 +24,10 @@ Scheduled function metadata can temporarily contain the opaque user ID. Backups
 and platform logs are outside this cascade; the notice does not promise their
 immediate removal.
 
-The web profile has a separate deletion confirmation next to reset. After the
-request succeeds, it signs out, calls `clearLocalAccountState({ reason: "deletion",
-account: null })` from `src/lib/accountState.ts` (drops every queued answer,
-cached questions and profile, progress, the guest snapshot), and performs a full
-navigation to discard memory and pending query state. Other tabs/devices can retain local copies, as the notice
-explains. Native screens are not changed in this web issue.
+**Superseded by #116.** The web profile used to carry this confirmation
+(`DeleteAccount`, `src/lib/accountState.ts`). The web is guest-only now and both
+are gone; deletion is a request to the owner, who runs `users:deleteAccount`
+by hand until the app offers it (#90, #118). Native screens are not changed here.
 
 ## Recovery and verification decision
 
