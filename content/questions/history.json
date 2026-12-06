@@ -2048,7 +2048,7 @@
     "id": "hst-0087",
     "text": "In 1989 Yann LeCun's group at Bell Labs applied a backprop-trained convolutional network to reading what?",
     "options": [
-      "Handwritten amounts printed on bank cheques",
+      "Handwritten amounts on bank cheques",
       "Licence plates on cars passing a toll booth",
       "Handwritten digits on scanned census forms",
       "Handwritten ZIP codes from the US Postal Service"
@@ -2145,7 +2145,7 @@
       "backgammon"
     ],
     "difficulty": 4,
-    "explanation": "TD-Gammon, built at IBM in the 1990s, trained a neural net with TD-Lambda from self-play, starting close to knowledge-free. His earlier Neurogammon learned from expert-supplied evaluations, and the contrast is the point: self-play with a reward signal got further.",
+    "explanation": "TD-Gammon, built at IBM in the 1990s, trained a neural net with TD-Lambda from self-play, starting close to knowledge-free. Tesauro's earlier Neurogammon learned from expert-supplied evaluations, and the contrast is the point: self-play with a reward signal got further.",
     "source": {
       "kind": "wikipedia",
       "title": "TD-Gammon",
