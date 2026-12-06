@@ -7,7 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import { api } from "../../convex/_generated/api";
 import type { Question } from "@/lib/questions/schema";
-import { loadFallbackBank } from "@/lib/questions/fallback";
+import { loadBank, loadedBank, loadFallbackBank } from "@/lib/questions/fallback";
+import type { LoadedBank } from "@/lib/questions/fallback";
+import { isGradable } from "@/lib/questions/gradePick";
 import { filterBank, firstQuestion } from "@/lib/quiz/core";
 import { readDrawCache, writeDrawCache } from "@/lib/quiz/bankCache";
 import { readFilter } from "@/lib/quiz/filter";
@@ -36,6 +38,9 @@ async function drawPage(client: ConvexReactClient, args: DrawArgs) {
   return await client.query(api.questions.drawForPlay, args);
 }
 
+/** Extra pages to pull when a whole page is ahead of the local bank. */
+const MAX_UNGRADABLE_PAGES = 3;
+
 type DrawRow = {
   questionId: string;
   text: string;
@@ -62,6 +67,34 @@ function toQuestion(q: DrawRow): Question {
     status: "published" as const,
     addedAt: q.addedAt,
   };
+}
+
+/**
+ * A page of drawn questions this device can grade. Rows the local bank has no
+ * identical copy of (a question added or reworded since this bank was fetched)
+ * are dropped and remembered, and when that empties a page the next one is
+ * drawn, a few times over. An empty result then means the draw is spent, or
+ * that everything left is ahead of this bank; either way nothing the player
+ * cannot answer is ever shown.
+ */
+async function drawGradable(
+  client: ConvexReactClient,
+  args: DrawArgs,
+  bank: LoadedBank | null,
+  dropped: Set<string>,
+): Promise<Question[]> {
+  const { excludeIds } = args;
+  for (let page = 0; page < MAX_UNGRADABLE_PAGES; page++) {
+    const rows = await drawPage(client, {
+      ...args,
+      excludeIds: [...new Set([...excludeIds, ...dropped])],
+    });
+    const questions = rows.map(toQuestion);
+    const gradable = questions.filter((q) => isGradable(q, bank));
+    for (const q of questions) if (!isGradable(q, bank)) dropped.add(q.id);
+    if (gradable.length > 0 || rows.length === 0) return gradable;
+  }
+  return [];
 }
 
 /**
@@ -100,21 +133,43 @@ export function QuizFromConvex() {
   const [bank, setBank] = useState<Question[] | null>(null);
   const [initial, setInitial] = useState<Question | null>(null);
   const hadCache = useRef(false);
+  // The versioned bank (#105) is what grades a pick on the device (#91), and it
+  // is published separately from the draw: a returning player's copy can lag a
+  // content update. `undefined` while it loads, `null` when unreachable. Drawn
+  // questions it cannot grade are dropped before display, never shown and then
+  // failed.
+  const [localBank, setLocalBank] = useState<LoadedBank | null | undefined>(
+    () => loadedBank() ?? undefined,
+  );
+  // Drawn ids this device cannot grade; excluded from every later draw.
+  const ungradable = useRef(new Set<string>());
+  useEffect(() => {
+    if (localBank !== undefined) return;
+    let cancelled = false;
+    void loadBank().then((loaded) => {
+      if (!cancelled) setLocalBank(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [localBank]);
   const categories = useMemo(
     () => new Set(filter as Question["category"][]),
     [filter],
   );
 
   useIsomorphicLayoutEffect(() => {
-    const cached = readDrawCache(filter);
+    if (localBank === undefined) return;
+    const cached = readDrawCache(filter)?.filter((q) => isGradable(q, localBank));
     if (cached && cached.length > 0) {
       hadCache.current = true;
       setBank(cached);
       setInitial(firstQuestion(cached, Math.random));
     }
-  }, [filter]);
+  }, [filter, localBank]);
 
   useEffect(() => {
+    if (localBank === undefined) return;
     if (isAuthenticated && serverCompleted === undefined) return;
     let cancelled = false;
     // A disconnected Convex client does not reject a query, it parks it and
@@ -126,18 +181,17 @@ export function QuizFromConvex() {
     // response on a merely bad connection.)
     const draw = offline
       ? Promise.reject(new Error("offline"))
-      : drawPage(client, {
+      : drawGradable(client, {
           excludeIds: [
             ...new Set([...readProgress().completed, ...(serverCompleted ?? [])]),
           ],
           count: PAGE,
           categories: filter,
           ratingHint: readProgress().rating,
-        });
+        }, localBank, ungradable.current);
     void draw
-      .then((rows) => {
+      .then((questions) => {
         if (cancelled) return;
-        const questions = rows.map(toQuestion);
         if (questions.length === 0) {
           // Empty draw with a painted cache means the player is mid-game on
           // stale questions (done list grew since the snapshot): keep playing
@@ -189,7 +243,7 @@ export function QuizFromConvex() {
     return () => {
       cancelled = true;
     };
-  }, [client, isAuthenticated, serverCompleted, filter, offline]);
+  }, [client, isAuthenticated, serverCompleted, filter, offline, localBank]);
 
   const topUp = useCallback(
     async (seen: Set<string>): Promise<Question[]> => {
@@ -202,13 +256,12 @@ export function QuizFromConvex() {
       const excludeIds = [
         ...new Set([...(serverCompleted ?? []), ...seen]),
       ].slice(-1000);
-      const rows = await drawPage(client, {
+      const fresh = await drawGradable(client, {
         excludeIds,
         count: PAGE,
         categories: filter,
         ratingHint: readProgress().rating,
-      });
-      const fresh = rows.map(toQuestion);
+      }, localBank ?? null, ungradable.current);
       setBank((prev) => {
         const next = !prev
           ? fresh
@@ -218,7 +271,7 @@ export function QuizFromConvex() {
       });
       return fresh;
     },
-    [client, serverCompleted, filter, offline],
+    [client, serverCompleted, filter, offline, localBank],
   );
 
   // The filter is fixed per mount: picking categories navigates client-side

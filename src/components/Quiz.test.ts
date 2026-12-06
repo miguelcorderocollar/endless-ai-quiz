@@ -152,6 +152,9 @@ describe("online web draw, graded on the device (#91)", () => {
     await click("Wrong option");
     expect(host.querySelector('[role="status"]')).toBeNull();
     expect(host.textContent).not.toContain("not quite");
+    // The held option is marked, and the rest are inert while it waits.
+    expect(button("Wrong option").getAttribute("aria-busy")).toBe("true");
+    expect(button("Right option").disabled).toBe(true);
     await click("Right option"); // a second tap while the first is held is ignored
     await act(async () => { finish(bank); });
     expect(host.textContent).toContain("not quite");
@@ -159,11 +162,43 @@ describe("online web draw, graded on the device (#91)", () => {
     expect(row.questionId).toMatch(/^con-/);
   });
 
+  it("ends a held pick in the skip path when the bank never arrives", async () => {
+    const row = await draw();
+    // `loadBank` is bounded (BANK_TIMEOUT_MS) and reports a timeout as null.
+    mocks.loadedBank.mockReturnValue(null);
+    mocks.loadBank.mockResolvedValue(null);
+    await click("Wrong option");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Try again or skip");
+    expect(button("Wrong option").getAttribute("aria-busy")).toBeNull();
+    expect(button("Wrong option").disabled).toBe(false);
+    expect(readProgress().answered).toBe(0);
+    expect(row.questionId).toMatch(/^con-/);
+  });
+
+  it("drops a held pick whose screen is gone before the bank arrives", async () => {
+    let finish!: (bank: LoadedBank) => void;
+    await draw();
+    const bank = mocks.loadedBank();
+    mocks.loadedBank.mockReturnValue(null);
+    mocks.loadBank.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    await click("Wrong option");
+    await act(async () => { root.unmount(); });
+    root = createRoot(host);
+    await act(async () => { finish(bank); });
+    expect(readProgress().answered).toBe(0);
+    expect(window.localStorage.getItem("endless-ai:answer-outbox:v1")).toBeNull();
+  });
+
   it("allows skipping a question the bank has no row for", async () => {
     const row = await draw();
     const next = { ...row, questionId: `con-${++sequence}`, text: "Next online question?" };
     mocks.query.mockResolvedValueOnce([next]);
-    mocks.loadedBank.mockReturnValue({ ...mocks.loadedBank(), rows: [], questions: [] });
+    // The next question is in the bank the draw filtered against; by click time
+    // the pick's own lookup finds nothing (the last-resort path).
+    const held = mocks.loadedBank();
+    const extra = bankWith(next);
+    held.rows.push(...extra.rows); held.questions.push(...extra.questions);
+    mocks.loadedBank.mockReturnValue({ ...held, rows: [], questions: [] });
     await click("Wrong option");
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("Try again or skip");
     expect(host.querySelector('[role="status"]')).toBeNull();
@@ -194,6 +229,65 @@ describe("online web draw, graded on the device (#91)", () => {
     expect(host.querySelector("h1")?.textContent).toBe(next.text);
     expect(readProgress().answered).toBe(0);
     expect(mocks.reveal).not.toHaveBeenCalled();
+  });
+});
+
+describe("a bank older than the draw (#91)", () => {
+  const rowFor = (n: number) => ({
+    questionId: `con-${n}`, text: `Online question ${n}?`,
+    options: ["Wrong option", "Right option", "Third option", "Fourth option"],
+    category: "concepts", difficulty: 2, tags: [], addedAt: "2026-01-01",
+  });
+
+  it("never shows a drawn question the local bank cannot grade, and keeps playing", async () => {
+    const known = rowFor(++sequence);
+    const ahead = rowFor(++sequence); // published after this device's bank
+    const reworded = { ...rowFor(++sequence), text: "Reworded since?" };
+    const longer = { ...rowFor(++sequence), options: ["Wrong option", "Right option", "Third option", "Fourth option", "Fifth"] };
+    const bank = bankWith(known);
+    const withRows = (...rows: ReturnType<typeof rowFor>[]) => {
+      for (const r of rows) {
+        const base = bankWith(r);
+        bank.rows.push(...base.rows); bank.questions.push(...base.questions);
+      }
+    };
+    // The bank holds the old wording of `reworded` and the 4-option `longer`.
+    withRows({ ...reworded, text: "Original wording?" }, { ...longer, options: longer.options.slice(0, 4) });
+    mocks.loadedBank.mockReturnValue(bank);
+    mocks.query.mockResolvedValueOnce([ahead, reworded, longer, known]);
+    await act(async () => { root.render(createElement(QuizFromConvex)); });
+    expect(host.querySelector("h1")?.textContent).toBe(known.text);
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    await click("Right option");
+    expect(host.textContent).toContain("correct");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    // The cached draw holds only what can be played.
+    const cached = JSON.parse(window.localStorage.getItem("endless-ai:draw-cache:v1:all")!);
+    expect(cached.questions.map((q: { id: string }) => q.id)).toEqual([known.questionId]);
+    expect(mocks.reveal).not.toHaveBeenCalled();
+  });
+
+  it("draws another page when a whole page is ahead of the bank, and excludes what it dropped", async () => {
+    const ahead = rowFor(++sequence);
+    const known = rowFor(++sequence);
+    bankWith(known);
+    mocks.query.mockResolvedValueOnce([ahead]).mockResolvedValueOnce([known]);
+    await act(async () => { root.render(createElement(QuizFromConvex)); });
+    expect(mocks.query).toHaveBeenCalledTimes(2);
+    expect(mocks.query.mock.calls[1]![1].excludeIds).toContain(ahead.questionId);
+    expect(host.querySelector("h1")?.textContent).toBe(known.text);
+  });
+
+  it("filters top-ups too, and ends the run when only questions ahead of the bank remain", async () => {
+    const first = rowFor(++sequence);
+    const ahead = rowFor(++sequence);
+    bankWith(first);
+    mocks.query.mockResolvedValueOnce([first]).mockResolvedValue([ahead]);
+    await act(async () => { root.render(createElement(QuizFromConvex)); });
+    await click("Right option");
+    await click("next");
+    expect(host.textContent).toContain("Every question, answered right");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
   });
 });
 

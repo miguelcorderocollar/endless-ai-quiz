@@ -9,6 +9,34 @@ export type PickResult = {
 };
 
 /**
+ * The bank row a drawn question reads the same as: same id, text and options
+ * (count and order), or null. The bank is published separately from the draw
+ * and a returning player's copy can lag it, so a match is what makes a question
+ * gradable here.
+ */
+function matchingRow(question: Question, bank: LoadedBank | null) {
+  const row = bank?.rows.find((r) => r.id === question.id);
+  if (
+    !row ||
+    row.text !== question.text ||
+    row.options.length !== question.options.length ||
+    row.options.some((option, i) => option !== question.options[i])
+  ) {
+    return null;
+  }
+  return row;
+}
+
+/**
+ * Whether this device can grade the question: it carries its answer, or the
+ * bank holds an identical row. Drawn questions that fail this are dropped
+ * before display, so a player is never shown one they cannot answer (#91).
+ */
+export function isGradable(question: Question, bank: LoadedBank | null): boolean {
+  return Boolean(question.answer) || matchingRow(question, bank) !== null;
+}
+
+/**
  * Grades a pick on the device, synchronously (#91, architecture invariant 5).
  *
  * A question that already carries its answer (a cached full question, or one
@@ -19,9 +47,9 @@ export type PickResult = {
  * Nothing here awaits or touches the network, so the verdict can render in the
  * same tick as the click.
  *
- * Throws when the pick is not an option, or when the bank has no row for the
- * question or its row reads differently (a question corrected after this client
- * drew it). The caller offers a skip; the server's verdict still wins on submit.
+ * Throws when the pick is not an option, or when the bank has no identical row.
+ * Questions are filtered with `isGradable` before display, so this is the last
+ * resort; the server still re-grades on submit.
  */
 export function gradePick(
   question: Question,
@@ -31,12 +59,8 @@ export function gradePick(
   if (!question.options.includes(picked)) throw new Error("Invalid option");
   if (question.answer) return { question, correct: grade(question, picked).correct };
 
-  const row = bank?.rows.find((r) => r.id === question.id);
+  const row = matchingRow(question, bank);
   const local = bank?.questions.find((q) => q.id === question.id);
-  // Text and options must match: the bank may be older than the draw.
-  if (!row || !local || row.text !== question.text ||
-      row.options.some((option, i) => option !== question.options[i])) {
-    throw new Error("Question unavailable");
-  }
+  if (!row || !local) throw new Error("Question unavailable");
   return { question: local, correct: grade(row, picked).correct };
 }

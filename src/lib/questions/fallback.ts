@@ -38,6 +38,9 @@ export type LoadedBank = {
   rows: BankRow[];
 };
 
+/** How long a bank fetch (headers and body) may take before it counts as unreachable. */
+export const BANK_TIMEOUT_MS = 5_000;
+
 let cached: LoadedBank | null = null;
 
 /**
@@ -60,7 +63,12 @@ export function loadedBank(): LoadedBank | null {
 export async function loadBank(): Promise<LoadedBank | null> {
   if (cached) return cached;
   try {
-    const response = await fetch(BANK_JSON_URL, { cache: "no-cache" });
+    // Bounded: a half-dead connection must end in "no bank" (a skip, a named
+    // frame), not in a pick or a first paint that waits for minutes (#91).
+    const response = await fetch(BANK_JSON_URL, {
+      cache: "no-cache",
+      signal: AbortSignal.timeout(BANK_TIMEOUT_MS),
+    });
     if (!response.ok) return null;
     const file: unknown = await response.json();
     const meta = bankMeta(file);

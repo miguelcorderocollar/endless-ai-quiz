@@ -115,18 +115,32 @@ export function Quiz({
   );
   const [exhausted, setExhausted] = useState(() => restoredSession?.exhausted ?? false);
   const { isAuthenticated } = useConvexAuth();
-  // Only guards the rare pick that lands before the bank has loaded. Grading
-  // itself is synchronous, so there is no pending state to show.
+  // Only for the rare pick that lands before the bank has loaded (a bounded
+  // wait, see `loadBank`). Grading itself is synchronous. `holding` is the held
+  // option, so it can be marked; `pending` makes a second tap a no-op even
+  // before React has re-rendered.
   const pending = useRef(false);
+  const [holding, setHolding] = useState<string | null>(null);
+  // What a held pick checks on resume: still mounted, same question on screen.
+  const mounted = useRef(false);
+  const liveId = useRef<string | null>(null);
   const [answerError, setAnswerError] = useState<string | null>(null);
   const recordAnswer = useMutation(api.answers.answer);
   const nextRef = useRef<HTMLButtonElement | null>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
+    liveId.current = current?.id ?? null;
+  }, [current]);
+
+  useEffect(() => {
+    mounted.current = true;
     hydrateProgress();
     // Warm the bank so the first pick grades without waiting for it (#91).
     void loadBank();
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
   // The order the options are shown in (#54). Seeded per presentation and kept
@@ -259,8 +273,14 @@ export function Quiz({
         return;
       }
       pending.current = true;
+      setHolding(option);
       void loadBank().then((loaded) => {
         pending.current = false;
+        if (!mounted.current) return;
+        setHolding(null);
+        // The question changed or the screen was rebuilt while waiting: this
+        // pick no longer belongs to what is shown, so it is dropped unrecorded.
+        if (liveId.current !== current.id) return;
         settle(loaded);
       });
     },
@@ -384,6 +404,8 @@ export function Quiz({
                   if (revealed && isAnswer) tone = "border-signal bg-signal text-ink";
                   else if (revealed && isPicked) tone = "border-fail bg-fail text-ink";
                   else if (revealed) tone = "border-ink-line text-muted";
+                  else if (holding === option) tone = "border-paper/50 bg-paper/[0.08] text-paper animate-pulse";
+                  else if (holding !== null) tone = "border-ink-line text-muted";
 
                   return (
                     <li key={option}>
@@ -392,7 +414,8 @@ export function Quiz({
                           optionRefs.current[index] = el;
                         }}
                         type="button"
-                        disabled={revealed}
+                        disabled={revealed || holding !== null}
+                        aria-busy={holding === option || undefined}
                         onClick={() => answer(option)}
                         aria-keyshortcuts={`${letter.toLowerCase()} ${index + 1}`}
                         className={`group flex w-full items-start gap-4 border px-4 py-3.5 text-left transition-colors duration-150 ${tone} ${
@@ -501,7 +524,7 @@ function Reveal({
 
   return (
     <div className="rise mt-7 border-t border-ink-line pt-5">
-      <p className="label text-signal">{correct ? "correct" : "not quite"}</p>
+      <p data-testid="verdict" className="label text-signal">{correct ? "correct" : "not quite"}</p>
       <p className="mt-3 text-[0.95rem] leading-relaxed text-paper/85">{question.explanation}</p>
 
       <div className="mt-5 flex flex-wrap items-center gap-5">
