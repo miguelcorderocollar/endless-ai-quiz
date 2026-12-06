@@ -155,7 +155,7 @@ export const answer = mutation({
         correct: lastSame.correct,
         ratingBefore: lastSame.ratingBefore,
         ratingAfter: lastSame.ratingAfter,
-        delta: lastSame.ratingAfter - lastSame.ratingBefore,
+        delta: Math.round((lastSame.ratingAfter - lastSame.ratingBefore) * 10) / 10,
         deduped: true,
       };
     }
