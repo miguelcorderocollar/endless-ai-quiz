@@ -19,7 +19,8 @@ assigning implementation or review work.
 5. **UI and design PRs are not merged by the coordinator.** They go to the
    owner: the PR body carries the Vercel preview link and screenshots at 360px
    and 1280px (no video needed), and the coordinator opens the PR in the
-   owner's browser. Logic, Convex, tests, tooling and docs are merged after
+   owner's browser. UI branches are named `ui/<issue>-<slug>`: only those get a
+   Vercel preview (`docs/deployment.md` → Previews only for UI work). Logic, Convex, tests, tooling and docs are merged after
    review.
 
 **Web first.** The web is the public surface, so the play loop and the design
