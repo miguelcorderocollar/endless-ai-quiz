@@ -15,7 +15,7 @@
  * takes and returns plain values. ESLint also bans the browser globals here.
  */
 import { type Keyed, revealAnswer } from "../questions/bankCodec";
-import { type Question } from "../questions/schema";
+import type { Question } from "../questions/schema";
 import { scoreAnswer } from "./elo";
 import { RECENT_CAP, type SavedProgress } from "./progress";
 import { matchWeight, weightedSample } from "./weighting";

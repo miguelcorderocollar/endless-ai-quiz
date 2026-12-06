@@ -19,7 +19,7 @@ import {
   writeCountsCache,
 } from "@/lib/profileCache";
 import { accuracyByCategory } from "@shared/lib/quiz/categoryAccuracy";
-import { CATEGORIES, type CategoryKey } from "@shared/lib/questions/schema";
+import { CATEGORIES, type CategoryKey } from "@shared/lib/questions/categories";
 import { SyncStatus } from "@/components/SyncStatus";
 import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
 

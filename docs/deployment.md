@@ -232,6 +232,38 @@ vercel env ls    # confirm which environment each key is scoped to
 ```
 
 
+## Security headers (#71)
+
+Every response, public files and `public/sw.js` included, carries a CSP,
+`X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` and
+`frame-ancestors 'none'` (with `X-Frame-Options: DENY` for old browsers).
+
+- **Where.** The policy is `src/lib/deploy/securityHeaders.ts`; `headers()` in
+  `next.config.ts` applies it to `/:path*`. It is a pure module with unit tests
+  (`securityHeaders.test.ts`), and `e2e/security-headers.spec.ts` checks the
+  headers on the built app and that a full session raises no CSP violation.
+- **What it allows.** Only the page's own origin. The web is guest-only and
+  self-contained: the bank is its own `/bank.json`, `next/font` self-hosts the
+  fonts, and no Convex origin is named (`e2e/guest-only.spec.ts` also treats a
+  blocked Convex call as a failure). `script-src` keeps `'unsafe-inline'` for
+  Next's inline bootstrap scripts on the prerendered pages; `'unsafe-eval'` is
+  never in a production policy.
+- **Adding an origin** (analytics, an image host, a font service): add it to the
+  one directive that needs it in `contentSecurityPolicy`, extend
+  `securityHeaders.test.ts` (the test that says "names no other origin" must
+  change on purpose), run `npm run test:e2e`, and say why in the PR. Do not widen
+  `default-src`.
+- **Previews.** On a Vercel preview (`VERCEL_ENV=preview`) the policy also
+  allows the Vercel toolbar and comments, from the origins Vercel documents
+  (`https://vercel.live`, `wss://ws-us3.pusher.com`, `https://vercel.com`,
+  `https://assets.vercel.com`, per directive; see
+  [Managing the visibility of the Vercel Toolbar](https://vercel.com/docs/vercel-toolbar/managing-toolbar)),
+  so the owner can review UI work there. Production and every local build keep
+  the strict policy. `next dev` additionally gets script eval and a websocket
+  for hot reload.
+- **Checking.** Locally, `npm run build && npx next start -p 3000`, then
+  `curl -I http://127.0.0.1:3000/`. After a deploy, `curl -I` the production URL.
+
 ## Useful commands
 
 ```bash

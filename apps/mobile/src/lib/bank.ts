@@ -1,8 +1,5 @@
-import {
-  type CategoryKey,
-  type Question,
-  questionSchema,
-} from "@shared/lib/questions/schema";
+import type { CategoryKey } from "@shared/lib/questions/categories";
+import { type Question, questionSchema } from "@shared/lib/questions/schema";
 
 /**
  * A row as Convex returns it: the published question plus the document

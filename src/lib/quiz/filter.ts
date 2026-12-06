@@ -1,4 +1,4 @@
-import { CATEGORY_KEYS } from "../questions/schema";
+import { CATEGORY_KEYS } from "../questions/categories";
 
 const KNOWN = new Set<string>(CATEGORY_KEYS);
 

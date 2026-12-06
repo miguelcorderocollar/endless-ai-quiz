@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { CategoryKey, Question } from "../questions/schema";
+import type { CategoryKey } from "../questions/categories";
+import type { Question } from "../questions/schema";
 import { applyAnswer, nextQuestion, presentationSeed, seededRandom } from "./core";
 import { EMPTY_PROGRESS } from "./progress";
 import {

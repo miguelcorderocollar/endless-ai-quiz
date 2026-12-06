@@ -54,12 +54,9 @@ import {
   presentationSeed,
 } from "@shared/lib/quiz/core";
 import { filterKey as filterKeyOf, type Phase } from "@shared/lib/quiz/session";
-import {
-  type CategoryKey,
-  type Question,
-  sourceHref,
-  sourceLabel,
-} from "@shared/lib/questions/schema";
+import type { CategoryKey } from "@shared/lib/questions/categories";
+import type { Question } from "@shared/lib/questions/schema";
+import { sourceHref, sourceLabel } from "@shared/lib/questions/source";
 import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
 
 /** Questions per server draw (#25). Matches the web's page size. */

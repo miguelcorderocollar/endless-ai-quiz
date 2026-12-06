@@ -1,7 +1,6 @@
-import { z } from "zod";
-
 import { type BankRow, decodeRow, lazyQuestion, revealAnswer } from "./bankCodec";
-import { questionSchema, type Question } from "./schema";
+import { parseBankRow, parseQuestion } from "./rowCheck";
+import type { Question } from "./schema";
 
 /**
  * The one reader for a bundled bank file, shared by the web app's
@@ -10,7 +9,8 @@ import { questionSchema, type Question } from "./schema";
  * `assets/bank.json`).
  *
  * Both sides therefore agree on what a bundle is and, more importantly, on how
- * a row is judged: a full `questionSchema` parse, not a shape check. A corrupt
+ * a row is judged: a full parse against the question schema (`rowCheck.ts`, the
+ * zod-free twin of `questionSchema`, #71), not a shape check. A corrupt
  * row (wrong option count, answer outside the options, non-numeric difficulty)
  * would crash a question screen or poison the Elo math downstream, so it is
  * dropped here, once, rather than in each app. The bank is hundreds of
@@ -92,10 +92,10 @@ export function parseBankFile(file: unknown): Question[] {
 export function readBankFile(file: unknown): BankReport {
   const rows = (file as BankFile | null)?.questions;
   if (!Array.isArray(rows)) return { questions: [], sampled: 0, failed: 0, rejected: false };
-  const kept: BankRowParsed[] = [];
+  const kept: BankRow[] = [];
   for (const row of rows) {
-    const parsed = bankRowSchema.safeParse(row);
-    if (parsed.success && parsed.data.status === "published") kept.push(parsed.data);
+    const parsed = parseBankRow(row);
+    if (parsed !== null && parsed.status === "published") kept.push(parsed);
   }
   // Evenly spread whatever the size: row i of the sample is at i * n / 32, so the
   // tail of the bank is covered as well as the head. A bank of 32 or fewer is
@@ -110,21 +110,6 @@ export function readBankFile(file: unknown): BankReport {
   }
   return { questions: kept.map(lazyQuestion), sampled, failed, rejected: false };
 }
-
-/**
- * A stored row's shape, checked without decoding it: the load path's check.
- * The answer and explanation are resolved lazily (`lazyQuestion`), so loading
- * the bank costs a schema pass and the key sample (`KEY_SAMPLE_SIZE` rows), not
- * a hash for every row.
- */
-const bankRowSchema = questionSchema
-  .omit({ answer: true, explanation: true, answerAliases: true })
-  .extend({
-    answerKey: z.string().regex(/^[0-9a-f]{64}$/),
-    explanationEnc: z.string().min(1),
-  });
-
-type BankRowParsed = z.infer<typeof bankRowSchema>;
 
 /**
  * Every row decoded and checked in full, answer and explanation included: the
@@ -146,10 +131,8 @@ export function parseBankFileStrict(file: unknown): Question[] {
 export function parsePublishedRows(rows: readonly unknown[]): Question[] {
   const out: Question[] = [];
   for (const row of rows) {
-    const parsed = questionSchema.safeParse(row);
-    if (parsed.success && parsed.data.status === "published") {
-      out.push(parsed.data);
-    }
+    const parsed = parseQuestion(row);
+    if (parsed !== null && parsed.status === "published") out.push(parsed);
   }
   return out;
 }

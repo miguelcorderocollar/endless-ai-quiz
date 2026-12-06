@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { CATEGORY_KEYS, type Question } from "../questions/schema";
+import { CATEGORY_KEYS } from "../questions/categories";
+import type { Question } from "../questions/schema";
 import { seededRandom } from "./core";
 import { TIERS, tierFor } from "./elo";
 import {
