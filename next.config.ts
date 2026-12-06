@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 import { writeBankBundle } from "./src/lib/content/bankBundle";
+import { securityHeaders } from "./src/lib/deploy/securityHeaders";
 
 // The web's bank (#17, #67): a stable-URL snapshot of the validated
 // content, regenerated on every build and dev boot so the service worker can
@@ -21,6 +22,12 @@ try {
 const nextConfig: NextConfig = {
   experimental: {
     typedRoutes: true,
+  },
+  // Security headers on every response, public files and the service worker
+  // included (#71). The policy and why it looks the way it does are in
+  // `src/lib/deploy/securityHeaders.ts`.
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV === "development") }];
   },
 };
 

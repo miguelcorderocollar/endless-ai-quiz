@@ -1,4 +1,5 @@
-import { PREFIX_BY_KEY, type Question, lengthViolations } from "../../questions/schema";
+import { PREFIX_BY_KEY } from "../../questions/categories";
+import { type Question, lengthViolations } from "../../questions/schema";
 import { type Finding, error } from "../finding";
 import { normalize } from "../text";
 

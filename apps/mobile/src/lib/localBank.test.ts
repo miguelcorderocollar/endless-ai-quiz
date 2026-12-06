@@ -17,7 +17,7 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
 
 import bundled from "../../assets/bank.json";
 import { bankVersion, hydrateBank, localBank, localBankSize, refreshRemoteBank } from "./localBank";
-import { CATEGORY_KEYS } from "@shared/lib/questions/schema";
+import { CATEGORY_KEYS } from "@shared/lib/questions/categories";
 
 /**
  * The bank that ships inside the APK.

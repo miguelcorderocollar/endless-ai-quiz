@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 
-import { sourceHref, sourceLabel } from "@/lib/questions/schema";
+import { sourceHref, sourceLabel } from "@/lib/questions/source";
 import type { Question } from "@/lib/questions/schema";
 import { Button } from "./Button";
 

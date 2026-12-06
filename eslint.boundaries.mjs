@@ -18,6 +18,58 @@ const noConvexClient = {
   message: "The web is guest-only and makes no Convex call (#116). The app owns the Convex client.",
 };
 
+/**
+ * The browser bundle carries no zod (#71): the zod 4 runtime was most of the
+ * first-load chunk. `questions/schema.ts` is the zod schema, for Node and
+ * Convex; the browser, the shared quiz core and the app read the question rows
+ * through `questions/rowCheck.ts`, the categories from `questions/categories.ts`
+ * and the source links from `questions/source.ts`. Importing the *types* of
+ * `schema.ts` is free (they are erased), so only a value import is refused.
+ * Tests and `schema.ts` itself may use zod.
+ */
+const noZod = [
+  {
+    group: ["zod", "zod/*"],
+    message: "zod stays out of the browser bundle (#71). Use questions/rowCheck.ts to check a row.",
+  },
+  {
+    group: ["**/questions/schema", "./schema"],
+    allowTypeImports: true,
+    message:
+      "questions/schema.ts pulls zod into the bundle (#71). Take CATEGORIES from questions/categories, sourceHref from questions/source, a row check from questions/rowCheck; types are fine.",
+  },
+];
+
+/** `no-restricted-imports` patterns for the Node-only boundary (see `nodeOnlyBoundaryConfig`). */
+const nodeOnlyPatterns = [
+  {
+    group: ["fs", "fs/*", "path", "path/*", "child_process", "node:*"],
+    message: "Node built-ins do not exist in the browser or on a phone. Read files in src/lib/content/ (scripts only).",
+  },
+  {
+    group: ["**/lib/content", "**/lib/content/*", "../content", "../content/*"],
+    message: "src/lib/content is Node-only (fs, child_process). The browser reads the bank through src/lib/questions/bankClient.",
+  },
+  noConvexClient,
+];
+
+/** `no-restricted-imports` patterns for the shared quiz core (see `quizBoundaryConfig`). */
+const quizPatterns = [
+  {
+    group: ["react", "react/*", "react-dom", "react-dom/*"],
+    message: "src/lib/quiz is shared with React Native and Convex: no React.",
+  },
+  {
+    group: ["react-native", "react-native/*", "@react-native*", "@react-native-async-storage/*", "expo", "expo-*", "expo/*"],
+    message: "src/lib/quiz is shared with the web and Convex: no React Native or Expo.",
+  },
+  {
+    group: ["next", "next/*"],
+    message: "src/lib/quiz is shared with React Native and Convex: no Next.",
+  },
+  noConvexClient,
+];
+
 /** @type {import("eslint").Linter.Config} */
 export const nodeOnlyBoundaryConfig = {
   // Node-only code stays apart from the code a browser or a phone bundles
@@ -36,22 +88,7 @@ export const nodeOnlyBoundaryConfig = {
     "src/lib/web/**/*.{ts,tsx}",
   ],
   rules: {
-    "no-restricted-imports": [
-      "error",
-      {
-        patterns: [
-          {
-            group: ["fs", "fs/*", "path", "path/*", "child_process", "node:*"],
-            message: "Node built-ins do not exist in the browser or on a phone. Read files in src/lib/content/ (scripts only).",
-          },
-          {
-            group: ["**/lib/content", "**/lib/content/*", "../content", "../content/*"],
-            message: "src/lib/content is Node-only (fs, child_process). The browser reads the bank through src/lib/questions/bankClient.",
-          },
-          noConvexClient,
-        ],
-      },
-    ],
+    "no-restricted-imports": ["error", { patterns: nodeOnlyPatterns }],
   },
 };
 
@@ -75,26 +112,7 @@ export const quizBoundaryConfig = {
         message: "src/lib/quiz is shared with React Native and Convex: no browser globals. Storage belongs in src/lib/web.",
       })),
     ],
-    "no-restricted-imports": [
-      "error",
-      {
-        patterns: [
-          {
-            group: ["react", "react/*", "react-dom", "react-dom/*"],
-            message: "src/lib/quiz is shared with React Native and Convex: no React.",
-          },
-          {
-            group: ["react-native", "react-native/*", "@react-native*", "@react-native-async-storage/*", "expo", "expo-*", "expo/*"],
-            message: "src/lib/quiz is shared with the web and Convex: no React Native or Expo.",
-          },
-          {
-            group: ["next", "next/*"],
-            message: "src/lib/quiz is shared with React Native and Convex: no Next.",
-          },
-          noConvexClient,
-        ],
-      },
-    ],
+    "no-restricted-imports": ["error", { patterns: quizPatterns }],
   },
 };
 
@@ -109,5 +127,29 @@ export const convexBoundaryConfig = {
   },
 };
 
-/** In the order `eslint.config.mjs` applies them. The blocks cover disjoint files. */
-export const boundaryConfig = [nodeOnlyBoundaryConfig, quizBoundaryConfig, convexBoundaryConfig];
+/**
+ * The zod rule (#71), laid over the two blocks above for their non-test files.
+ * It repeats their patterns because `no-restricted-imports` replaces, never
+ * merges; the tests and `schema.ts` keep the blocks above and may use zod.
+ * @type {import("eslint").Linter.Config[]}
+ */
+export const noZodBoundaryConfig = [
+  {
+    files: [
+      "src/components/**/*.{ts,tsx}",
+      "src/app/**/*.{ts,tsx}",
+      "src/lib/questions/**/*.{ts,tsx}",
+      "src/lib/web/**/*.{ts,tsx}",
+    ],
+    ignores: ["**/*.test.{ts,tsx}", "src/lib/questions/schema.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [...nodeOnlyPatterns, ...noZod] }] },
+  },
+  {
+    files: ["src/lib/quiz/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-imports": ["error", { patterns: [...quizPatterns, ...noZod] }] },
+  },
+];
+
+/** In the order `eslint.config.mjs` applies them. The first three cover disjoint files; the zod rule overrides them. */
+export const boundaryConfig = [nodeOnlyBoundaryConfig, quizBoundaryConfig, convexBoundaryConfig, ...noZodBoundaryConfig];

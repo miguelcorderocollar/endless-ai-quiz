@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { CategoryKey, Question } from "../questions/schema";
+import type { CategoryKey } from "../questions/categories";
+import type { Question } from "../questions/schema";
 import { nextQuestion, seededRandom } from "./core";
 import { matchWeight, weightedSample } from "./weighting";
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { sourceHref } from "@/lib/questions/schema";
+import { sourceHref } from "@/lib/questions/source";
 import type { Question } from "@/lib/questions/schema";
 import { usePlaySession } from "@/lib/web/usePlaySession";
 import { ButtonLink } from "./Button";

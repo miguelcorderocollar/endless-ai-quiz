@@ -1,35 +1,6 @@
 import { z } from "zod";
 
-export const CATEGORIES = [
-  { prefix: "hst", key: "history", label: "History" },
-  { prefix: "ppl", key: "people", label: "People" },
-  { prefix: "lab", key: "labs", label: "Labs" },
-  { prefix: "mod", key: "models", label: "Models" },
-  { prefix: "tec", key: "technology", label: "Technology" },
-  { prefix: "hwr", key: "hardware", label: "Hardware" },
-  { prefix: "pap", key: "papers", label: "Papers" },
-  { prefix: "ben", key: "benchmarks", label: "Benchmarks" },
-  { prefix: "mem", key: "memes", label: "Memes" },
-  { prefix: "eth", key: "ethics", label: "Ethics" },
-  { prefix: "bus", key: "business", label: "Business" },
-  { prefix: "pro", key: "products", label: "Products" },
-  { prefix: "oss", key: "open-source", label: "Open source" },
-  { prefix: "con", key: "concepts", label: "Concepts" },
-] as const;
-
-export type CategoryKey = (typeof CATEGORIES)[number]["key"];
-
-export const CATEGORY_KEYS = CATEGORIES.map((c) => c.key) as [CategoryKey, ...CategoryKey[]];
-
-export const CATEGORY_PREFIXES = CATEGORIES.map((c) => c.prefix);
-
-export function categoryLabel(key: CategoryKey): string {
-  return CATEGORIES.find((c) => c.key === key)?.label ?? key;
-}
-
-export const PREFIX_BY_KEY = Object.fromEntries(
-  CATEGORIES.map((c) => [c.key, c.prefix]),
-) as Record<CategoryKey, string>;
+import { CATEGORY_KEYS } from "./categories";
 
 export const wikipediaSourceSchema = z.object({
   kind: z.literal("wikipedia"),
@@ -77,28 +48,4 @@ export const questionSchema = z.object({
 export type Question = z.infer<typeof questionSchema>;
 
 export { LENGTH_CAPS, lengthViolations } from "./limits";
-
-/** The Learn button target, or null when the question has no verifiable source. */
-export function sourceHref(source: QuestionSource): string | null {
-  switch (source.kind) {
-    case "wikipedia":
-      return `https://en.wikipedia.org/wiki/${encodeURIComponent(
-        source.title.replace(/ /g, "_"),
-      )}`;
-    case "url":
-      return source.url;
-    case "none":
-      return null;
-  }
-}
-
-export function sourceLabel(source: QuestionSource): string | null {
-  switch (source.kind) {
-    case "wikipedia":
-      return source.label;
-    case "url":
-      return source.label;
-    case "none":
-      return null;
-  }
 }

@@ -1,4 +1,5 @@
-import { CATEGORIES, type Question } from "../questions/schema";
+import { CATEGORIES } from "../questions/categories";
+import type { Question } from "../questions/schema";
 
 /** The coverage table and bank-health summary `validate` prints after its findings. */
 export function coverageReport(questions: Question[]): string[] {

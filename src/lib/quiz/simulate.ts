@@ -9,7 +9,7 @@
  * it under the same purity rule, so a simulation cannot quietly depend on a
  * browser or a framework that the real draw does not have. No app imports it.
  */
-import { type Question } from "../questions/schema";
+import type { Question } from "../questions/schema";
 import { EMPTY_PROGRESS, type SavedProgress } from "./progress";
 import { applyAnswer, nextQuestion } from "./core";
 import { difficultyRating, displayRating, tierFor } from "./elo";

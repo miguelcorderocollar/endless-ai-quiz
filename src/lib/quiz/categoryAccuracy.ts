@@ -1,4 +1,4 @@
-import { type CategoryKey } from "../questions/schema";
+import type { CategoryKey } from "../questions/categories";
 
 /**
  * Per-category accuracy, the shared arithmetic behind the bars on the

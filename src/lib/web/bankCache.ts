@@ -1,4 +1,4 @@
-import { questionSchema } from "../questions/schema";
+import { parseQuestion } from "../questions/rowCheck";
 import type { Question } from "../questions/schema";
 import { readJson, removeKeys, writeJson } from "./storage";
 
@@ -37,7 +37,7 @@ export function purgeLegacyDrawCaches(): void {
  */
 export function validQuestions(value: unknown): Question[] | null {
   if (!Array.isArray(value)) return null;
-  const rows = value.filter((row) => questionSchema.safeParse(row).success) as Question[];
+  const rows = value.filter((row) => parseQuestion(row) !== null) as Question[];
   return rows.length > 0 ? rows : null;
 }
 

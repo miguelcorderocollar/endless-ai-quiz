@@ -3,11 +3,8 @@ import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { buildDoneList, resolveDoneList } from "@shared/lib/answers/doneList";
-import {
-  sourceHref,
-  sourceLabel,
-  type Question,
-} from "@shared/lib/questions/schema";
+import { sourceHref, sourceLabel } from "@shared/lib/questions/source";
+import type { Question } from "@shared/lib/questions/schema";
 import { colors, fonts, label } from "@/theme";
 
 /**

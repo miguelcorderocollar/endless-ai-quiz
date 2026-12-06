@@ -225,6 +225,20 @@ four reworded, so check both options before removing an id.
   `path`, `child_process` or `node:*` (ESLint, plus a scan of `apps/mobile/src`
   in `src/lib/quiz/lintBoundary.test.ts`). Every question the web plays carries
   its answer, so a pick is graded with `grade(question, picked)` and never waits.
+- **No zod in the browser bundle (#71).** `src/lib/questions/schema.ts` (zod) is for
+  Node, Convex and tests. Anything the web, `src/lib/quiz` or the app bundles takes
+  `CATEGORIES` from `questions/categories.ts`, `sourceHref` / `sourceLabel` from
+  `questions/source.ts`, and checks a question row with `questions/rowCheck.ts`, a
+  hand-written twin of `questionSchema`. `src/lib/content/rowCheckParity.test.ts`
+  runs both over the whole bank and every field pushed past each bound, so a rule
+  changed in only one of them fails. ESLint refuses a value import of `schema` or
+  `zod` there (types are fine). Change a rule in `schema.ts` and in `rowCheck.ts` together.
+- **Security headers (#71).** `next.config.ts` sends the policy in
+  `src/lib/deploy/securityHeaders.ts`: a CSP that names no origin (the web is
+  guest-only and self-contained), no `unsafe-eval` in production, `frame-ancestors 'none'`,
+  `nosniff`, `Referrer-Policy`, `Permissions-Policy`. `e2e/security-headers.spec.ts`
+  checks the headers and that a full session raises no CSP violation. A new
+  third-party origin (analytics, an image host) must be added there on purpose.
 - Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
 - `src/lib/quiz` is the pure shared core: no framework import and no browser
   global (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`),

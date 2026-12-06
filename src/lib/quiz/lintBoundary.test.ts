@@ -99,6 +99,53 @@ describe("the web makes no Convex call (#116)", () => {
 });
 
 /**
+ * The browser bundle carries no zod (#71). `questions/schema.ts` is the zod
+ * schema; a value import of it, or of `zod`, from anything the browser, the
+ * quiz core or the app bundles puts the whole runtime back in the first-load
+ * chunk. Types are free: they are erased.
+ */
+describe("zod stays out of the browser bundle (#71)", () => {
+  it.each([
+    ["src/components/Quiz.tsx", 'import { sourceHref } from "@/lib/questions/schema";'],
+    ["src/app/categories/page.tsx", 'import { CATEGORIES } from "../../lib/questions/schema";'],
+    ["src/lib/quiz/filter.ts", 'import { CATEGORY_KEYS } from "../questions/schema";'],
+    ["src/lib/web/bankCache.ts", 'import { questionSchema } from "../questions/schema";'],
+    ["src/lib/questions/bankFile.ts", 'import { questionSchema } from "./schema";'],
+    ["src/lib/questions/bankFile.ts", 'import { z } from "zod";'],
+    ["src/lib/quiz/core.ts", 'import { z } from "zod/mini";'],
+  ])("fails a value import in %s", (file, line) => {
+    const found = messages(`${line}\nexport const x = 1;\n`, file);
+    expect(found.length).toBeGreaterThanOrEqual(1);
+    expect(found.every((m) => m.severity === 2)).toBe(true);
+  });
+
+  it.each([
+    ["src/components/Quiz.tsx", 'import type { Question } from "@/lib/questions/schema";\nexport type Q = Question;\n'],
+    ["src/lib/quiz/core.ts", 'import type { Question } from "../questions/schema";\nexport type Q = Question;\n'],
+    ["src/lib/questions/rowCheck.ts", 'import type { Question } from "./schema";\nexport type Q = Question;\n'],
+    ["src/components/Quiz.tsx", 'import { CATEGORIES } from "@/lib/questions/categories";\nexport const x = CATEGORIES;\n'],
+  ])("allows %s", (file, code) => {
+    expect(messages(code, file)).toEqual([]);
+  });
+
+  it.each([
+    ["src/lib/questions/schema.ts", 'import { z } from "zod";'],
+    ["src/lib/questions/rowCheck.test.ts", 'import { questionSchema } from "./schema";'],
+    ["src/lib/quiz/core.test.ts", 'import { questionSchema } from "../questions/schema";'],
+    ["src/lib/content/read.ts", 'import { questionSchema } from "../questions/schema";'],
+    ["scripts/example.mts", 'import { questionSchema } from "../src/lib/questions/schema";'],
+  ])("leaves %s free to use zod", (file, line) => {
+    expect(messages(`${line}\nexport const x = 1;\n`, file)).toEqual([]);
+  });
+
+  it("keeps the other boundaries on the same files", () => {
+    // The zod block repeats the patterns it overrides; losing one would be silent.
+    expect(messages('import { join } from "path";\nexport const x = join;\n', "src/lib/questions/bankFile.ts").length).toBeGreaterThanOrEqual(1);
+    expect(messages('import { useState } from "react";\nexport const x = useState;\n', "src/lib/quiz/core.ts").length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+/**
  * Nor a browser global (#175): storage lives in the web adapters
  * (`src/lib/web/`), and a phone or a Convex function has no `window`.
  */

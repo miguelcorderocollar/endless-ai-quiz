@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import { CATEGORIES } from "@/lib/questions/schema";
+import { CATEGORIES } from "@/lib/questions/categories";
 import { accuracyByCategory, localCategoryRows } from "@/lib/quiz/categoryAccuracy";
 import { loadBank, loadedBank, type LoadedBank } from "@/lib/questions/bankClient";
 import {
