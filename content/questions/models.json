@@ -3003,7 +3003,7 @@
   },
   {
     "id": "mod-0100",
-    "text": "Hugging Face's December 2026 launch post says Qwen4-35B-A3B brought Qwen's next-generation hybrid design into production, following an architectural preview in which model?",
+    "text": "Hugging Face's December 2026 launch post says Qwen4-35B-A3B brought a new hybrid design into production after an architectural preview in which earlier model?",
     "options": [
       "Qwen3.8-Flash-Next",
       "Qwen3.8-27B",
