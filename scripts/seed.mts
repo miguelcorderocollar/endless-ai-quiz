@@ -1,6 +1,6 @@
 import { ConvexHttpClient } from "convex/browser";
 
-import { loadBank, publishedOnly } from "../src/lib/questions/load.js";
+import { readContentBank, publishedOnly } from "../src/lib/content/read.js";
 import { api } from "../convex/_generated/api.js";
 
 /**
@@ -29,7 +29,7 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
 
 // Seeding is local tooling; the full-bank endpoint is now admin-only.
-const bank = publishedOnly(loadBank().questions).map((q) => ({ ...q, questionId: q.id }));
+const bank = publishedOnly(readContentBank().questions).map((q) => ({ ...q, questionId: q.id }));
 if (bank.length === 0) throw new Error("Bank is empty, publish first.");
 const categories = [...new Set(bank.map((q) => q.category))];
 console.log(`bank: ${bank.length} questions, ${categories.length} categories`);

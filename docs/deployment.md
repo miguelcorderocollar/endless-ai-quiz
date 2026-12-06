@@ -164,9 +164,9 @@ Two things to know:
 - **`content/` is deliberately not excluded.** Nothing in the build reads it on
   `main` today — the bank reaches Convex through `scripts/publish.mts`, not
   Vercel — but the offline bank bundle on the `pwa-offline-outbox` branch
-  (`src/lib/questions/bankBundle.ts`, generated from `content/` inside
+  (`src/lib/content/bankBundle.ts`, generated from `content/` inside
   `next.config.ts`) makes `content/` a build input: skipping a content-only
-  push there would ship a stale offline fallback. If that stops being true,
+  push there would ship a stale offline bank. If that stops being true,
   change the pathspec in `vercel.json`, not the dashboard — the file is the
   reviewed source of truth for this command.
 

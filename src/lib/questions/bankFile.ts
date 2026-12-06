@@ -4,8 +4,8 @@ import { type BankRow, decodeRow, lazyQuestion } from "./bankCodec";
 import { questionSchema, type Question } from "./schema";
 
 /**
- * The one reader for a bundled bank file, shared by the web app's offline
- * fallback (`fallback.ts`, which fetches `public/bank.json`) and the native
+ * The one reader for a bundled bank file, shared by the web app's
+ * bank client (`bankClient.ts`, which fetches `public/bank.json`) and the native
  * app's baked-in bank (`apps/mobile/src/lib/localBank.ts`, which imports
  * `assets/bank.json`).
  *

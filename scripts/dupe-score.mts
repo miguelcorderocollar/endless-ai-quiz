@@ -12,7 +12,7 @@
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 
-import { loadBank } from "../src/lib/questions/load";
+import { readContentBank } from "../src/lib/content/read";
 
 const LABELLED = join(process.cwd(), "data", "dupe", "labelled.json");
 const VERDICTS = join(process.cwd(), "data", "dupe", "verdicts.json");
@@ -27,7 +27,7 @@ type Label = {
   resolution?: string;
 };
 
-const { questions } = loadBank();
+const { questions } = readContentBank();
 const byId = new Map(questions.map((q) => [q.id, q]));
 if (!existsSync(LABELLED) || !existsSync(VERDICTS)) {
   console.log("run `npm run dupe` first, and keep data/dupe/labelled.json in the repo");

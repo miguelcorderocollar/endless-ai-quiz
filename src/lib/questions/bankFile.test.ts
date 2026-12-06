@@ -5,7 +5,7 @@ import { adoptableBank, parseBankFile, parseBankFileStrict } from "@/lib/questio
 import { type Question, questionSchema } from "@/lib/questions/schema";
 
 /**
- * The one reader for a bundled bank, shared by the web's offline fallback and
+ * The one reader for a bundled bank, shared by the web's bank client and
  * the native app's baked-in asset.
  *
  * The test that matters here is the last one. Both bundles are generated, so a

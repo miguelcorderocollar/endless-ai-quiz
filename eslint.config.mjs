@@ -12,6 +12,40 @@ const eslintConfig = [
     ignores: [".next/**", "node_modules/**", "scripts/.cache/**", "apps/**", "convex/_generated/**", "review/**", "playwright-report/**", "test-results/**"],
   },
   {
+    // Node-only code stays apart from the code a browser or a phone bundles
+    // (#177). `src/lib/content/` reads `content/questions` with `fs` and
+    // `child_process` and writes `public/bank.json`; it is for `scripts/*`,
+    // `next.config.ts` and tests. The pages, the components and the shared
+    // libraries the Expo app reaches through `@shared/*` may not import it, nor
+    // `fs`, `path`, `child_process` or any `node:*` module. `apps/mobile` is not
+    // linted by this config (see `ignores`), so
+    // `src/lib/questions/nodeBoundary.test.ts` enforces the same rule there.
+    // `src/lib/questions/bankClient.ts` is the browser's bank; it is allowed.
+    files: [
+      "src/components/**/*.{ts,tsx}",
+      "src/app/**/*.{ts,tsx}",
+      "src/lib/questions/**/*.{ts,tsx}",
+      "src/lib/web/**/*.{ts,tsx}",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["fs", "fs/*", "path", "path/*", "child_process", "node:*"],
+              message: "Node built-ins do not exist in the browser or on a phone. Read files in src/lib/content/ (scripts only).",
+            },
+            {
+              group: ["**/lib/content", "**/lib/content/*", "../content", "../content/*"],
+              message: "src/lib/content is Node-only (fs, child_process). The browser reads the bank through src/lib/questions/bankClient.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // The shared game core (#104, architecture invariant 6). `src/lib/quiz/**`
     // is imported by the web app, the Expo app and Convex, so it may depend on
     // none of their frameworks. A React or `convex/_generated` import here would

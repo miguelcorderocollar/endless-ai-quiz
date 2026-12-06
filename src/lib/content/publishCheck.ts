@@ -1,5 +1,5 @@
-import { questionDigest } from "./digest";
-import type { Question } from "./schema";
+import { questionDigest } from "../questions/digest";
+import type { Question } from "../questions/schema";
 
 /**
  * Compares git against answer-free remote digests. Answer changes are not
