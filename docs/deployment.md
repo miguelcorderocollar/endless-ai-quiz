@@ -134,6 +134,15 @@ unaffected. UI and design PRs (the ones the owner reviews on a preview) use a
 `ui/<issue>-<slug>` branch; any other PR can ask for one preview by pushing a
 commit whose message contains `[preview]`.
 
+That was not enough: a build the ignore step skips still counts as a
+deployment, and a night of parallel agents used the quota up again, so
+`vercel.json` also sets `git.deploymentEnabled` to `false` for the branch
+prefixes agents and bots push to (`wp*/**`, `content/**`, `t3/**`, `fix/**`,
+`docs/**`, `dependabot/**`, `codex/**`, `claude/**`). Pushes to those
+branches create no deployment at all, so `[preview]` only works on a branch
+outside them. No pattern may match `main` or `ui/**`: production and UI
+previews must keep deploying (`src/lib/deploy/vercelConfig.test.ts` checks it).
+
 ## Skipping builds for non-app pushes (`ignoreCommand`)
 
 `vercel.json` sets `ignoreCommand` to `bash scripts/vercel-ignore.sh`, so a
