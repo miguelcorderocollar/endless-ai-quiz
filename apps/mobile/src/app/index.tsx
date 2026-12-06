@@ -337,7 +337,7 @@ export default function QuizScreen() {
     } finally {
       setLoading(false);
     }
-  }, [categories, drawPage, filter, phase, progress.rating, show]);
+  }, [categories, drawPage, filter, phase, progress.rating, setQueue, show]);
 
   const shownOptions = useMemo(
     () => (current ? presentOptions(current, optionSeed).options : []),
