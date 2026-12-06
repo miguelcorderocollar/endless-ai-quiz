@@ -13,7 +13,7 @@ try {
   console.log(`Bundled ${count} questions into public/bank.json (the web's bank).`);
 } catch (error) {
   console.warn(
-    "Skipping the offline fallback bank: " +
+    "Skipping the web's bank (public/bank.json): " +
       (error instanceof Error ? error.message : String(error)),
   );
 }

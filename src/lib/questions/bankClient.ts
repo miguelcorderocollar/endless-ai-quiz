@@ -46,8 +46,8 @@ let cached: LoadedBank | null = null;
 let inflight: Promise<LoadedBank | null> | null = null;
 
 /**
- * The bank if it has already loaded this page load, else null. Synchronous, so
- * grading a pick never waits on a fetch (#91); `loadBank()` warms it.
+ * The bank if it has already loaded this page load, else null. Synchronous;
+ * `loadBank()` fills it.
  */
 export function loadedBank(): LoadedBank | null {
   return cached;
@@ -64,8 +64,7 @@ export function loadedBank(): LoadedBank | null {
  */
 export function loadBank(): Promise<LoadedBank | null> {
   if (cached) return Promise.resolve(cached);
-  // One fetch at a time: the draw and the bank load start together (#91) and
-  // both ask for it.
+  // One fetch at a time, however many callers ask before it resolves.
   inflight ??= fetchBank().finally(() => { inflight = null; });
   return inflight;
 }

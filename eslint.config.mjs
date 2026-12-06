@@ -19,7 +19,7 @@ const eslintConfig = [
     // libraries the Expo app reaches through `@shared/*` may not import it, nor
     // `fs`, `path`, `child_process` or any `node:*` module. `apps/mobile` is not
     // linted by this config (see `ignores`), so
-    // `src/lib/questions/nodeBoundary.test.ts` enforces the same rule there.
+    // `src/lib/quiz/lintBoundary.test.ts` enforces the same rule there.
     // `src/lib/questions/bankClient.ts` is the browser's bank; it is allowed.
     files: [
       "src/components/**/*.{ts,tsx}",
