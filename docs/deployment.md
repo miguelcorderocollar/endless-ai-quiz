@@ -136,8 +136,12 @@ commit whose message contains `[preview]`.
 
 ## Skipping builds for non-app pushes (`ignoreCommand`)
 
-`vercel.json` sets an `ignoreCommand`, so a push that only touches `docs/`,
-`data/`, or any `*.md` cancels instead of building:
+`vercel.json` sets `ignoreCommand` to `bash scripts/vercel-ignore.sh`, so a
+push that only touches `docs/`, `data/`, or any `*.md` cancels instead of
+building. The logic lives in the script because Vercel's schema caps
+`ignoreCommand` (and `buildCommand`) at 256 characters; an inline command over
+the cap failed every deployment, production included, until it was moved
+(`src/lib/deploy/vercelConfig.test.ts` now checks the lengths). The core of it:
 
 ```
 git diff --quiet "${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}" HEAD -- . \
