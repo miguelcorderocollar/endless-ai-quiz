@@ -44,8 +44,10 @@ test("a full guest session makes no request or socket to Convex", async ({ page,
     socket.close();
   });
 
-  // The recorder itself works: a deliberate Convex call is caught.
-  await page.goto("/privacy");
+  // The recorder itself works: a deliberate Convex call is caught. From a blank
+  // page, because the app's own CSP (#71, `connect-src 'self'`) would refuse the
+  // call before it became a request, which is the same guarantee one layer up.
+  await page.goto("about:blank");
   await page.evaluate(() => {
     void fetch("https://probe.convex.cloud/api/query").catch(() => null);
     new WebSocket("wss://probe.convex.cloud/api/sync");
