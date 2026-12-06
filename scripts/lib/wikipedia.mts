@@ -58,6 +58,21 @@ type WikiApiResponse = {
   };
 } | null;
 
+/**
+ * Follows the API's `normalized` and `redirects` maps to the final title. They
+ * chain: "vLLM" is first normalized to "VLLM", which then redirects to the real
+ * page, so a single lookup lands on a title that is not in the result.
+ */
+export function finalTitle(canonical: Map<string, string>, title: string): string {
+  let current = title;
+  for (let hops = 0; hops < 5; hops++) {
+    const next = canonical.get(current);
+    if (next === undefined || next === current) break;
+    current = next;
+  }
+  return current;
+}
+
 /** API-level errors that mean "later" even though the HTTP status was 200. */
 const BUSY_CODES = new Set(["ratelimited", "maxlag", "readonly"]);
 
@@ -191,15 +206,15 @@ export async function resolveIntros(
     }
 
     for (const original of batch) {
-      const finalTitle = canonical.get(original) ?? original;
-      const extract = byTitle.get(finalTitle);
+      const resolved = finalTitle(canonical, original);
+      const extract = byTitle.get(resolved);
 
       if (extract === undefined) {
         out.set(original, { ok: false, reason: "wikipedia api returned no entry" });
         continue;
       }
 
-      const problem = classify(finalTitle, extract);
+      const problem = classify(resolved, extract);
       if (problem) {
         out.set(original, { ok: false, reason: problem.reason });
         continue;
@@ -208,11 +223,11 @@ export async function resolveIntros(
       const existing = readCache(original);
       writeCache(original, {
         fetchedAt: new Date().toISOString(),
-        title: finalTitle,
+        title: resolved,
         intro: extract!,
         ...(existing?.text ? { text: existing.text, textFetchedAt: existing.textFetchedAt } : {}),
       });
-      out.set(original, { ok: true, title: finalTitle, intro: extract! });
+      out.set(original, { ok: true, title: resolved, intro: extract! });
     }
   }
 

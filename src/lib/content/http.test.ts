@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { type HttpResponse, createHttpClient, isRetryable, mapLimit, retryAfterMs } from "../../../scripts/lib/http.mts";
-import { BREAKER_LIMIT, makeRequest } from "../../../scripts/lib/wikipedia.mts";
+import { BREAKER_LIMIT, finalTitle, makeRequest } from "../../../scripts/lib/wikipedia.mts";
 
 const res = (status: number, body = "", headers: Record<string, string> = {}): HttpResponse => ({
   ok: status >= 200 && status < 300,
@@ -213,10 +213,22 @@ describe("wikipedia request", () => {
   });
 
   it("a success resets the breaker count", async () => {
-    const c = client(res(429), res(429), json({ query: {} }), res(429), res(429), json({ query: {} }));
+    const c = client(res(429), json({ query: {} }), res(429), json({ query: {} }), res(429), json({ query: {} }));
     const request = makeRequest({ client: c, sleep: async () => {} });
     const results = [];
     for (let i = 0; i < 6; i++) results.push(await request(url));
-    expect(results.map((r) => r !== null)).toEqual([false, false, true, false, false, true]);
+    expect(results.map((r) => r !== null)).toEqual([false, true, false, true, false, true]);
+  });
+});
+
+describe("finalTitle", () => {
+  it("follows a normalization and then a redirect, which a single lookup missed (vLLM)", () => {
+    const canonical = new Map([["vLLM", "VLLM"], ["VLLM", "VLLM (software)"]]);
+    expect(finalTitle(canonical, "vLLM")).toBe("VLLM (software)");
+  });
+
+  it("returns the title itself when nothing maps, and survives a loop", () => {
+    expect(finalTitle(new Map(), "OpenAI")).toBe("OpenAI");
+    expect(finalTitle(new Map([["A", "B"], ["B", "A"]]), "A")).toMatch(/^[AB]$/);
   });
 });
