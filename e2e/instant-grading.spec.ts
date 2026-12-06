@@ -1,46 +1,17 @@
-import { encodeQuestion } from "../src/lib/questions/bankCodec";
 import { QUESTION, expect, expectPlaying, seed, test } from "./fixtures";
 
 /**
  * #91: the verdict is graded on the device and shown at once.
  *
- * The draw cache here holds an answer-free row, which is what the Convex draw
- * delivers (`answer: ""`). The only place its answer lives is the keyed
- * `bank.json` row, so a verdict can only appear if the page graded locally from
- * it. The bank is served from a route so the spec does not depend on
- * `content/questions`, and every other request is recorded.
+ * The question comes from the keyed `bank.json` row (#105, #67), so a verdict
+ * can only appear if the page graded locally from it. The bank is served from a
+ * seed so the spec does not depend on `content/questions`, and every other
+ * request is recorded.
  */
-const FULL = {
-  ...QUESTION,
-  category: "concepts" as const,
-  tags: [],
-  difficulty: 3,
-  answerAliases: [],
-  status: "published" as const,
-  addedAt: "2026-01-01",
-  source: { kind: "none" as const },
-};
-const BANK = {
-  version: "e2e",
-  generatedAt: "2026-01-01T00:00:00.000Z",
-  count: 1,
-  questions: [encodeQuestion({ ...FULL, source: { kind: "none" } })],
-};
-// What the Convex draw delivers: no answer, no explanation.
-const ANSWER_FREE = { ...FULL, answer: "", explanation: "" };
-
 test.describe("instant grading (#91)", () => {
   test.beforeEach(async ({ page }) => {
-    await seed(page, { questions: null });
-    await page.addInitScript((row) => {
-      window.localStorage.setItem(
-        "endless-ai:draw-cache:v1:all",
-        JSON.stringify({ questions: [row], at: Date.now() }),
-      );
-    }, ANSWER_FREE);
-    await page.route("**/bank.json", (route) =>
-      route.fulfill({ json: BANK, headers: { "cache-control": "no-store" } }),
-    );
+    // Serves the keyed bank row for QUESTION as `/bank.json`.
+    await seed(page);
   });
 
   test("click to verdict makes no network request and shows no checking state", async ({ page }) => {
@@ -66,7 +37,7 @@ test.describe("instant grading (#91)", () => {
     // Let the page's own start-up traffic (route prefetches, chunk loads) finish,
     // so what is recorded below was caused by the click and nothing else.
     await page.waitForLoadState("networkidle");
-    // The verdict must not need the answer in the draw.
+    // No verdict before a pick.
     await expect(page.getByTestId("verdict")).toHaveCount(0);
 
     // Record timing and any "Checking answer" text inside the page, so the

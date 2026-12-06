@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import { SignInForm } from "@/components/Account";
-import { Shell } from "@/components/QuizFromConvex";
+import { Shell } from "@/components/Skeletons";
 import { useLocalSignOut } from "@/lib/useLocalSignOut";
 
 export default function SignInPage() {

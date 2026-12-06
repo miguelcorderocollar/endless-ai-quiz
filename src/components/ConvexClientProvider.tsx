@@ -5,7 +5,7 @@ import { ConvexReactClient } from "convex/react";
 import { useMemo } from "react";
 
 import { AccountLifecycle } from "./AccountLifecycle";
-import { Shell } from "./QuizFromConvex";
+import { Shell } from "./Skeletons";
 
 // Module-level singleton (#31): one client across client-side navigations so
 // the Convex query cache survives quiz <-> profile <-> categories moves.

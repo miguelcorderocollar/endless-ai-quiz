@@ -113,10 +113,13 @@ Keep the browser suite worth running:
 - Specs assert the shipped UI, so a change to markup is a change to the spec.
   The suite builds a production app itself and needs no dev server.
 - Specs must never depend on dev or prod Convex, or on `content/questions`.
-  They seed a local draw cache and cut the network on purpose, so the degraded
-  path is what runs on every pass. If a spec starts passing for the wrong
-  reason — for instance the real deployment answers a query — fix the fixture,
-  not the assertion.
+  They serve a seeded `/bank.json` (`seed()` in `e2e/fixtures.ts`, `DEFAULT_BANK`
+  unless a spec passes its own) and cut Convex off on purpose, so the guest path
+  with no backend is what runs on every pass. The one exception is the offline
+  spec that pins the build's own `/bank.json` (`questions: null`); nothing else
+  may play the real bank.
+  If a spec starts passing for the wrong reason — for instance the real
+  deployment answers a query — fix the fixture, not the assertion.
 - `manifest.shortcuts` and the worker's `ROUTES` must agree; the PWA spec fails
   if they drift, because a shortcut to an un-cached route 404s offline.
 - Bump `VERSION` in `public/sw.js` when the shell changes shape.
@@ -186,6 +189,11 @@ four reworded, so check both options before removing an id.
 
 - Keep the quiz loop simple: no timer, immediate feedback, Learn when a source exists.
 - Elo updates belong in shared quiz code so the UI and backend can reuse them.
+- The web plays from the local bank (`PlayQuiz.tsx`): `playableBank` in
+  `src/lib/quiz/localDraw.ts` is the one place that removes the done list and
+  applies the filter. Everything read from `localStorage` (progress, filter,
+  list and count caches) is validated on read and resets to a safe value; do not
+  add a raw `JSON.parse(...) as T` read.
 - Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
 - Follow the invariants in `docs/architecture.md`: guests make zero Convex calls, the web never writes ranked state, nothing scans answer history during play, the server re-grades every pick, and feedback is local and instant.
 
@@ -209,9 +217,8 @@ no native wrapper and no app-store build. Two rules keep it honest:
 The install banner waits for ten answered questions and remembers a refusal.
 The profile always keeps a way in. `src/lib/pwa/install.ts` holds the platform
 branches and is unit-tested; `e2e/pwa.spec.ts` covers the wiring. Both e2e and
-the offline quiz run against a seeded local draw cache with Convex cut off, so
-they exercise the degraded path on every run instead of only when the network
-happens to be gone.
+the offline quiz run against a seeded bank with Convex cut off, so they exercise
+the guest path on every run instead of only when the network happens to be gone.
 
 <!-- convex-ai-start -->
 

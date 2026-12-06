@@ -108,7 +108,7 @@ test.describe("pwa", () => {
     await page.goto("/");
 
     // Not the skeleton, not the empty-bank frame: the seeded question, drawn
-    // from the local snapshot because the draw cannot reach Convex.
+    // from the bank the worker cached.
     await expectPlaying(page);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     // Answering still works with no network at all.

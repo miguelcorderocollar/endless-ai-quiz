@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { encodeQuestion, lazyQuestion } from "./bankCodec";
 import type { LoadedBank } from "./fallback";
-import { gradePick, isGradable } from "./gradePick";
+import { gradePick } from "./gradePick";
 import type { Question } from "./schema";
 
 const full: Question = {
@@ -50,19 +50,5 @@ describe("gradePick", () => {
     const shorter = { ...redacted, options: ["a", "b", "c"] } as unknown as Question;
     expect(() => gradePick(longer, "c", bank)).toThrow("unavailable");
     expect(() => gradePick(shorter, "c", bank)).toThrow("unavailable");
-  });
-});
-
-describe("isGradable", () => {
-  it("accepts a question with its answer, or one the bank holds identically", () => {
-    expect(isGradable(full, null)).toBe(true);
-    expect(isGradable(redacted, bank)).toBe(true);
-  });
-
-  it("rejects an answer-free question the bank lacks, or reads differently", () => {
-    expect(isGradable(redacted, null)).toBe(false);
-    expect(isGradable({ ...redacted, id: "con-9999" }, bank)).toBe(false);
-    expect(isGradable({ ...redacted, text: "Edited?" }, bank)).toBe(false);
-    expect(isGradable({ ...redacted, options: ["a", "b", "c", "x"] }, bank)).toBe(false);
   });
 });

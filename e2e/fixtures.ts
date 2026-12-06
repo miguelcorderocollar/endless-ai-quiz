@@ -1,6 +1,9 @@
 import { expect, test as base } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { encodeQuestion } from "../src/lib/questions/bankCodec";
+import type { Question } from "../src/lib/questions/schema";
+
 declare global {
   interface Window {
     /** Set by the fake `beforeinstallprompt` below. */
@@ -9,22 +12,21 @@ declare global {
 }
 
 /**
- * Every spec here runs against a seeded local bank, with Convex cut off.
+ * Every spec here runs against a seeded bank, with Convex cut off.
  *
- * Two reasons, and the second is the important one. A live deployment would
- * make every assertion a race against a query that might return a different
- * question than the one the spec asked for. More to the point, the seeded
- * draw cache plus a failing backend is the *offline* code path: the path a
- * player on a plane is on, and the one the service worker exists to serve.
- * Exercising it everywhere means the happy path and the degraded path cannot
- * drift apart without a spec noticing.
+ * The web plays from the versioned local bank and nothing else (#67), so
+ * "seeded" means `/bank.json` is served from a route instead of the one the
+ * build generated. Two reasons, and the second is the important one. A bank
+ * that follows `content/questions/*.json` would break assertions for reasons
+ * that have nothing to do with the app. More to the point, Convex is cut off, so
+ * the guest path runs exactly as a player on a plane has it, and a stray Convex
+ * call from the quiz would fail the spec instead of quietly succeeding.
  *
  * `questions` must satisfy `questionSchema`. They are shaped by hand so the
- * suite has no dependency on `content/questions/*.json`, which changes often
- * and would break assertions for reasons that have nothing to do with the app.
+ * suite has no dependency on the real content.
  *
- * One question per bank by default. `QuizFromConvex` picks the opening question
- * at random from the cached draw, so a two-question bank makes half the specs
+ * One question per bank by default. `PlayQuiz` picks the opening question at
+ * random from the playable bank, so a two-question bank makes half the specs
  * flip between them run to run.
  */
 
@@ -74,14 +76,14 @@ export const DEFAULT_BANK: SeedQuestion[] = [QUESTION];
 
 export const CONVEX_URL_GLOB = "**/*";
 
-function question(row: SeedQuestion) {
+function question(row: SeedQuestion): Question {
   return {
     ...row,
     category: "concepts",
     tags: [],
-    difficulty: 1200,
+    difficulty: 3,
     answerAliases: [],
-    status: "published",
+    status: "published" as const,
     addedAt: "2026-01-01",
     source: row.source ?? {
       kind: "wikipedia",
@@ -93,13 +95,17 @@ function question(row: SeedQuestion) {
 
 type Options = {
   /**
-   * The draw cache to seed. `null` writes nothing, which is how the
-   * first-run-offline specs get an empty device. Defaults to one question so
-   * specs are deterministic — `QuizFromConvex` opens on a random cached
-   * question, and two seeded questions make half the runs flip.
+   * The bank to serve as `/bank.json`. `null` serves nothing of its own, so the
+   * page gets the bank the build generated; only the spec that pins that file
+   * (`offline.spec.ts`, "the worker precaches the bundled bank") may use it.
+   * Defaults to one question so specs are deterministic —
+   * `PlayQuiz` opens on a random playable question, and two seeded questions
+   * make half the runs flip.
    */
   questions?: SeedQuestion[] | null;
   answered?: number;
+  /** Ids already answered right, as the local progress holds them. */
+  done?: string[];
   /** Raw outbox rows, for the sync chip and drain specs. */
   outbox?: {
     questionId: string;
@@ -110,17 +116,17 @@ type Options = {
 };
 
 /**
- * Seeds localStorage before any page script runs, and cuts Convex off so every
- * query fails.
+ * Seeds the bank and localStorage before any page script runs, and cuts Convex
+ * off so every query fails.
  *
  * Cutting it off takes two calls, because Convex talks over a WebSocket:
  * `page.route` never sees the sync connection, so an HTTP-only block lets the
- * real deployment answer the draw and quietly replaces the seeded bank with
- * whatever questions are published that minute. The specs would still pass,
+ * real deployment answer and quietly replaces the seeded questions with
+ * whatever is published that minute. The specs would still pass,
  * just about the wrong questions.
  */
 export async function seed(page: Page, options: Options = {}): Promise<void> {
-  const { questions = DEFAULT_BANK, answered = 0, outbox = [] } = options;
+  const { questions = DEFAULT_BANK, answered = 0, done = [], outbox = [] } = options;
 
   await page.route(CONVEX_URL_GLOB, async (route) => {
     if (route.request().url().includes("convex")) return route.abort("failed");
@@ -128,15 +134,24 @@ export async function seed(page: Page, options: Options = {}): Promise<void> {
   });
   await page.routeWebSocket(/convex/, (socket) => socket.close());
 
+  if (questions !== null) {
+    const bank = {
+      version: "e2e0000000a1",
+      generatedAt: "2026-01-01T00:00:00.000Z",
+      count: questions.length,
+      questions: questions.map((row) => encodeQuestion(question(row))),
+    };
+    // On the context, not the page: the service worker precaches and refreshes
+    // `/bank.json` itself, and only context routes see its requests. A page
+    // route would let the worker cache the build's real bank over this one.
+    await page.context().route("**/bank.json", (route) =>
+      route.fulfill({ json: bank, headers: { "cache-control": "no-store" } }),
+    );
+  }
+
   await page.addInitScript(
-    ({ bank, answeredCount, outboxRows }) => {
-      if (bank !== null) {
-        window.localStorage.setItem(
-          "endless-ai:draw-cache:v1:all",
-          JSON.stringify({ questions: bank, at: Date.now() }),
-        );
-      }
-      if (answeredCount > 0) {
+    ({ answeredCount, doneIds, outboxRows }) => {
+      if (answeredCount > 0 || doneIds.length > 0) {
         window.localStorage.setItem(
           "endless-ai:progress:v1",
           JSON.stringify({
@@ -145,7 +160,7 @@ export async function seed(page: Page, options: Options = {}): Promise<void> {
             correct: Math.floor(answeredCount / 2),
             streak: 3,
             lastPlayed: new Date().toISOString(),
-            completed: (bank ?? []).map((q) => q.id),
+            completed: doneIds,
             recent: [],
           }),
         );
@@ -160,8 +175,8 @@ export async function seed(page: Page, options: Options = {}): Promise<void> {
       }
     },
     {
-      bank: questions === null ? null : questions.map(question),
       answeredCount: answered,
+      doneIds: done,
       outboxRows: outbox,
     },
   );
