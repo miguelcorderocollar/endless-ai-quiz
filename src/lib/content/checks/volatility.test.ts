@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { question } from "./fixtures";
-import { checkVolatility } from "./volatility";
+import { checkVolatility, recentYears } from "./volatility";
 
 describe("checkVolatility", () => {
   it("warns on time-sensitive wording", () => {
@@ -17,6 +17,16 @@ describe("checkVolatility", () => {
     expect(checkVolatility(bare).map((f) => f.rule)).toEqual(["recency"]);
     const dated = question({ text: "Which lab shipped a model in 2025?", explanation: "It shipped on 3 March 2025." });
     expect(checkVolatility(dated)).toEqual([]);
+  });
+
+  it("derives the recent years from the current one, so 2027 is caught once it is 2027", () => {
+    expect(recentYears(new Date("2026-12-06"))).toEqual([2024, 2025, 2026]);
+    expect(recentYears(new Date("2027-01-02"))).toEqual([2025, 2026, 2027]);
+    const q = question({ text: "Which lab shipped a model in 2027?", explanation: "It shipped near the end of the year." });
+    expect(checkVolatility(q, new Date("2026-12-06"))).toEqual([]);
+    expect(checkVolatility(q, new Date("2027-03-01")).map((f) => f.rule)).toEqual(["recency"]);
+    const old = question({ text: "Which lab shipped a model in 2024?", explanation: "It shipped near the end of the year." });
+    expect(checkVolatility(old, new Date("2027-03-01"))).toEqual([]);
   });
 
   it("is quiet for a timeless question", () => {

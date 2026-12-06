@@ -1,10 +1,11 @@
 import { type Finding, error } from "../../src/lib/content/finding";
 import { staticFindings } from "../../src/lib/content/checks";
 import { type Page, checkBody, checkLead, checkNoSource, offlineMiss } from "../../src/lib/content/checks/grounding";
-import { checkUrlSource } from "../../src/lib/content/checks/sources";
+import { type UrlProbe, checkUrlSource } from "../../src/lib/content/checks/sources";
 import type { Question } from "../../src/lib/questions/schema";
 import { type ContentBank, readContentBank } from "../../src/lib/content/read";
 import { checkNativeBank } from "./nativeBank.mts";
+import { createHttpClient, mapLimit } from "./http.mts";
 import { fetchFullText, resolveIntros } from "./wikipedia.mts";
 
 const projectRoot = new URL("../..", import.meta.url).pathname;
@@ -13,19 +14,30 @@ const projectRoot = new URL("../..", import.meta.url).pathname;
 export type Deps = {
   resolveIntros: (titles: string[], offline: boolean) => Promise<Map<string, Page | undefined>>;
   fetchFullText: (title: string) => Promise<string | null | undefined>;
-  head: (url: string) => Promise<{ ok: boolean; status: number }>;
+  probe: UrlProbe;
   nativeBankStale: () => string | null;
 };
+
+/** How many source URLs are checked at once. Each host still gets one request at a time, spaced out (`createHttpClient`). */
+export const URL_CONCURRENCY = 8;
+
+const sourceClient = createHttpClient({ minIntervalMs: 500, timeoutMs: 15_000 });
+
+/** HEAD, or a one-byte ranged GET for the sites that refuse HEAD. A 206 is `ok`. */
+export const realProbe: UrlProbe = (url, method) =>
+  sourceClient.request(url, {
+    method,
+    redirect: "follow",
+    headers: {
+      "User-Agent": "EndlessAI-QuestionValidator/0.1 (content QA)",
+      ...(method === "GET" ? { Range: "bytes=0-0" } : {}),
+    },
+  });
 
 export const realDeps: Deps = {
   resolveIntros,
   fetchFullText,
-  head: (url) =>
-    fetch(url, {
-      method: "HEAD",
-      redirect: "follow",
-      headers: { "User-Agent": "EndlessAI-QuestionValidator/0.1 (content QA)" },
-    }),
+  probe: realProbe,
   nativeBankStale: () => checkNativeBank(projectRoot),
 };
 
@@ -61,7 +73,14 @@ export async function groundingFindings(
     findings.push(...misses.map(offlineMiss));
   } else {
     for (const q of misses) findings.push(await checkBody(q, deps.fetchFullText));
-    for (const q of questions) findings.push(...(await checkUrlSource(q, deps.head)));
+    const urlQuestions = questions.filter((q) => q.source.kind === "url");
+    if (urlQuestions.length) log(`Checking ${urlQuestions.length} source URLs, ${URL_CONCURRENCY} at a time\n`);
+    const urlFindings = await mapLimit(urlQuestions, URL_CONCURRENCY, async (q) => {
+      log(".");
+      return checkUrlSource(q, deps.probe);
+    });
+    findings.push(...urlFindings.flat());
+    if (urlQuestions.length) log("\n");
   }
   return findings;
 }

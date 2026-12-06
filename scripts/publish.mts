@@ -1,34 +1,65 @@
-import { createHash } from "crypto";
-import { execFileSync, execSync } from "child_process";
+import { execFileSync } from "child_process";
+import { createInterface } from "readline/promises";
 
 import { checkPublishedBank } from "../src/lib/content/publishCheck";
+import {
+  type PublishRow,
+  commitLabel,
+  describeDiff,
+  diffRows,
+  isEmptyDiff,
+  packBatches,
+  toRow,
+} from "../src/lib/content/publishPlan";
 import { publishedOnly } from "../src/lib/content/read";
-import { parseCli, runMain, Fail } from "./lib/cli.mts";
+import { Fail, parseCli, runMain } from "./lib/cli.mts";
 import { loadBankStrict } from "./lib/content.mts";
+import { PROD_DEPLOYMENT, PROD_URL } from "./lib/deployments.mts";
 
 /**
- * Syncs the validated bank to a Convex deployment (issue #27).
+ * Syncs the validated bank to a Convex deployment (issue #27, #72).
  *
  * Usage:
- *   `npx tsx scripts/publish.mts`          # dev deployment (from `.env.local`)
- *   `npx tsx scripts/publish.mts --prod`   # production deployment
- *   `npx tsx scripts/publish.mts --check --prod` # read-only drift warning
+ *   `npx tsx scripts/publish.mts`                 # dev deployment (from `.env.local`)
+ *   `npx tsx scripts/publish.mts --prod`          # production, after a typed confirmation
+ *   `npx tsx scripts/publish.mts --prod --yes`    # production, no prompt (non-interactive)
+ *   `npx tsx scripts/publish.mts --check --prod`  # read-only drift report, no credentials
+ *   `npx tsx scripts/publish.mts --force`         # publish from a dirty tree, recorded as `<sha>-dirty`
  *
  * 1. Loads `content/questions/*.json`, fails on any file error.
- * 2. Fast-path: compares the full-content fingerprint against the target's
- *    published list. Identical content is a no-op (no CLI write at all).
- * 3. Otherwise runs the internal `questions:sync` mutation, which upserts per
- *    stable questionId (insert new, patch changed, archive removed) and is
- *    itself a no-op on an empty diff.
+ * 2. Reads the target's published list and works out the diff. An empty diff is
+ *    a no-op: nothing is written and nothing is confirmed.
+ * 3. Refuses a dirty tree (uncommitted changes to tracked files, or new files
+ *    under `content/` or `convex/`) unless `--force`, so the commit recorded on
+ *    each row is the one that was published.
+ * 4. Runs the internal `questions:sync` mutation in size-packed batches. Sync
+ *    inserts new rows and patches changed ones; it never archives.
+ * 5. Runs `questions:prune`, which archives published rows whose id is no
+ *    longer in the bank.
+ *
+ * Not atomic: batches are separate calls, so a failure part-way leaves the
+ * target partly synced. Sync is idempotent, so the fix is to re-run the same
+ * command; the failure message says how far it got and that prune has not run.
  *
  * Writes go through `npx convex run`, so publishing needs an authenticated
- * CLI (login / deploy key), not just the deployment URL. The mutation is
+ * CLI (login / deploy key), not just the deployment URL. The mutations are
  * internal and unreachable from the shipped client.
  *
- * Run `npm run validate` first. Publish only from a clean tree.
+ * Run `npm run validate` first.
  */
+
 /** Runs one `npx convex run`. Injected so tests never reach for the Convex CLI. */
 export type ConvexRun = (fn: string, payload: unknown, target: string[]) => string;
+
+export type GitState = { sha: string; dirty: string[] } | null;
+
+export type PublishDeps = {
+  convexRun: ConvexRun;
+  git: () => GitState;
+  /** Resolves true to go ahead with a production write. */
+  confirm: (summary: string) => Promise<boolean>;
+  log: (line: string) => void;
+};
 
 const realConvexRun: ConvexRun = (fn, payload, target) =>
   execFileSync("npx", ["convex", "run", fn, JSON.stringify(payload), ...target], {
@@ -36,40 +67,45 @@ const realConvexRun: ConvexRun = (fn, payload, target) =>
     maxBuffer: 16 * 1024 * 1024,
   });
 
-/** Canonical form: full content, sorted, source keys normalized. */
-function normSource(s: unknown): unknown {
-  if (typeof s !== "object" || s === null) return s;
-  const o = s as Record<string, unknown>;
-  return { kind: o.kind, title: o.title, url: o.url, label: o.label };
-}
+const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
-function fingerprint(
-  rows: { questionId: string; text: string; rest: { source: unknown } & Record<string, unknown> }[],
-): string {
-  const sorted = [...rows]
-    .map((r) => ({ ...r, rest: { ...r.rest, source: normSource(r.rest.source) } }))
-    .sort((a, b) => (a.questionId < b.questionId ? -1 : 1));
-  return createHash("sha1").update(JSON.stringify(sorted)).digest("hex");
-}
+/** The short sha and every uncommitted change that could make it a lie. `null` outside a git checkout. */
+const realGit = (): GitState => {
+  try {
+    const tracked = git("status", "--porcelain", "--untracked-files=no").split("\n").filter(Boolean);
+    const untracked = git("ls-files", "--others", "--exclude-standard", "--", "content", "convex")
+      .split("\n")
+      .filter(Boolean)
+      .map((f) => `?? ${f}`);
+    return { sha: git("rev-parse", "--short", "HEAD"), dirty: [...tracked, ...untracked] };
+  } catch {
+    return null; // git metadata is a nicety, not a requirement
+  }
+};
 
-export async function main(argv: string[], convexRunImpl: ConvexRun = realConvexRun): Promise<number> {
-  const { values } = parseCli(
-    "publish",
-    { prod: { type: "boolean" }, check: { type: "boolean" } },
-    argv,
-  );
-  const toProd = values.prod ?? false;
-  const runTarget = toProd ? ["--prod"] : [];
-  const convexRun = (fn: string, payload: unknown) => convexRunImpl(fn, payload, runTarget);
+/** Typed, not y/N: a stray Enter must not write to production. */
+const realConfirm = async (summary: string): Promise<boolean> => {
+  if (!process.stdin.isTTY) {
+    throw new Fail("publishing to production needs a terminal to confirm. Pass --yes to publish non-interactively.");
+  }
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = await rl.question(`${summary}\nType "prod" to continue: `);
+    return answer.trim() === "prod";
+  } finally {
+    rl.close();
+  }
+};
 
-  const { questions } = loadBankStrict("run `npm run validate`.");
-  const published = publishedOnly(questions);
-  if (published.length === 0) throw new Fail("publish aborted: no published questions in the bank.");
+const realDeps: PublishDeps = { convexRun: realConvexRun, git: realGit, confirm: realConfirm, log: (line) => console.log(line) };
 
-  const rows = published.map((q) => ({
-    questionId: q.id,
-    text: q.text,
-    rest: {
+/** The target's published rows, or `null` when the list cannot be read (the sync's own diff is then the guard). */
+function readRemote(convexRun: (fn: string, payload: unknown) => string): PublishRow[] | null {
+  try {
+    const remote = JSON.parse(convexRun("questions:publishedList", {})) as PublishRow[];
+    return remote.map((q) => ({
+      questionId: q.questionId,
+      text: q.text,
       options: q.options,
       answer: q.answer,
       category: q.category,
@@ -78,119 +114,124 @@ export async function main(argv: string[], convexRunImpl: ConvexRun = realConvex
       source: q.source,
       tags: q.tags,
       addedAt: q.addedAt,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+const firstLine = (e: unknown) => (e instanceof Error ? e.message : String(e)).split("\n").find((l) => l.trim()) ?? "unknown error";
+
+export async function main(argv: string[], overrides: Partial<PublishDeps> = {}): Promise<number> {
+  const deps = { ...realDeps, ...overrides };
+  const { values } = parseCli(
+    "publish",
+    {
+      prod: { type: "boolean" },
+      check: { type: "boolean" },
+      yes: { type: "boolean" },
+      force: { type: "boolean" },
     },
-  }));
+    argv,
+  );
+  const toProd = values.prod ?? false;
+  const target = toProd ? "prod" : "dev";
+  const convexRun = (fn: string, payload: unknown) => deps.convexRun(fn, payload, toProd ? ["--prod"] : []);
+
+  const { questions } = loadBankStrict("run `npm run validate`.");
+  const published = publishedOnly(questions);
+  if (published.length === 0) throw new Fail("publish aborted: no published questions in the bank.");
+  const rows = published.map(toRow);
 
   // Check mode exits before any CLI invocation or mutation, including on errors.
   if (values.check) {
-    const url = toProd
-      ? "https://moonlit-blackbird-812.convex.cloud"
-      : process.env.CONVEX_CHECK_URL;
+    const url = toProd ? PROD_URL : process.env.CONVEX_CHECK_URL;
     if (!url) throw new Error("--check needs --prod or CONVEX_CHECK_URL (explicit read target).");
-    console.log(`Checking published bank at ${url}`);
+    deps.log(`Checking published bank at ${url}`);
     const diff = await checkPublishedBank(published, url);
     if (diff.missing.length || diff.extra.length || diff.changed.length) {
       console.warn(`${process.env.GITHUB_ACTIONS ? "::warning::" : "warning: "}Published bank drift: ${JSON.stringify(diff)}`);
     } else {
-      console.log(`Published bank matches git (${published.length} questions).`);
+      deps.log(`Published bank matches git (${published.length} questions).`);
     }
     return 0;
   }
 
-  // Fast-path: skip the write when the target already matches.
-  try {
-    const raw = convexRun("questions:publishedList", {});
-    const remote = JSON.parse(raw) as {
-      questionId: string;
-      text: string;
-      options: string[];
-      answer: string;
-      category: string;
-      difficulty: number;
-      explanation: string;
-      source: unknown;
-      tags: string[];
-      addedAt: string;
-    }[];
-    const remoteRows = remote.map((q) => ({
-      questionId: q.questionId,
-      text: q.text,
-      rest: {
-        options: q.options,
-        answer: q.answer,
-        category: q.category,
-        difficulty: q.difficulty,
-        explanation: q.explanation,
-        source: q.source,
-        tags: q.tags,
-        addedAt: q.addedAt,
-      },
-    }));
-    if (fingerprint(remoteRows) === fingerprint(rows)) {
-      console.log(
-        `bank already current on ${toProd ? "prod" : "dev"} (${remote.length} questions), nothing to do.`,
-      );
-      return 0;
-    }
-  } catch {
-    // Unparseable list output: fall through to sync, whose empty diff is a
-    // no-op anyway. Keeps the fast-path from ever blocking a publish.
+  // Fast path: nothing differs, so nothing is confirmed, checked or written.
+  const remote = readRemote(convexRun);
+  const diff = remote ? diffRows(rows, remote) : null;
+  if (diff && isEmptyDiff(diff)) {
+    deps.log(`bank already current on ${target} (${remote!.length} questions), nothing to do.`);
+    return 0;
   }
 
-  let commit: string | undefined;
-  try {
-    const status = execSync("git status --porcelain --untracked-files=no", { encoding: "utf8" }).trim();
-    if (status) console.warn("warning: publishing from a dirty tree.");
-    commit = execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim();
-  } catch {
-    /* git metadata is a nicety, not a requirement */
+  const state = deps.git();
+  if (state && state.dirty.length > 0 && !values.force) {
+    throw new Fail(
+      [
+        "refusing to publish from a dirty tree, so the recorded commit would not match what ships:",
+        ...state.dirty.slice(0, 10).map((l) => `  ${l}`),
+        ...(state.dirty.length > 10 ? [`  ...and ${state.dirty.length - 10} more`] : []),
+        `Commit first, or pass --force to publish anyway (recorded as ${state.sha}-dirty).`,
+      ].join("\n"),
+    );
   }
+  const commit = state ? commitLabel(state.sha, state.dirty.length > 0) : undefined;
 
-  const payload = published.map((q) => ({
-    questionId: q.id,
-    text: q.text,
-    options: [...q.options],
-    answer: q.answer,
-    category: q.category,
-    difficulty: q.difficulty,
-    explanation: q.explanation,
-    source: q.source,
-    tags: [...q.tags],
-    addedAt: q.addedAt,
-  }));
+  const plan = diff ? describeDiff(diff) : "diff unknown (could not read the target's list)";
+  const summary = `About to write ${rows.length} published questions to ${toProd ? `PRODUCTION (${PROD_DEPLOYMENT})` : "dev"}: ${plan}${commit ? `, commit ${commit}` : ""}.`;
+  if (toProd && !values.yes && !(await deps.confirm(summary))) {
+    throw new Fail("publish cancelled, nothing written.");
+  }
+  deps.log(summary);
 
-  // Small batches: `convex run` takes args as one argv string and drops large
-  // payloads silently, so the whole bank never goes in a single call.
-  const BATCH = 25;
+  const batches = packBatches(rows);
   let inserted = 0;
   let updated = 0;
   let unchanged = 0;
-  for (let i = 0; i < payload.length; i += BATCH) {
-    const raw = convexRun(
-      "questions:sync",
-      { commit, questions: payload.slice(i, i + BATCH) },
-    );
-    const r = JSON.parse(raw) as {
-      inserted: number;
-      updated: number;
-      unchanged: number;
-    };
-    inserted += r.inserted;
-    updated += r.updated;
-    unchanged += r.unchanged;
+  let written = 0;
+  for (const [i, batch] of batches.entries()) {
+    try {
+      const r = JSON.parse(convexRun("questions:sync", { commit, questions: batch })) as {
+        inserted: number;
+        updated: number;
+        unchanged: number;
+      };
+      inserted += r.inserted;
+      updated += r.updated;
+      unchanged += r.unchanged;
+      written += batch.length;
+    } catch (e) {
+      throw new Fail(
+        [
+          `publish FAILED on ${target} at batch ${i + 1} of ${batches.length} (rows ${written + 1}-${written + batch.length} of ${rows.length}): ${firstLine(e)}`,
+          `Done before it: ${written} rows (+${inserted} ~${updated} =${unchanged}). The target is partly synced, and prune has not run, so nothing was archived.`,
+          "Sync is idempotent: fix the cause and re-run the same command. Rows already written are left alone.",
+        ].join("\n"),
+      );
+    }
   }
 
-  const pruned = JSON.parse(
-    convexRun("questions:prune", { keepIds: payload.map((q) => q.questionId) }),
-  ) as { archived: number };
+  let archived: number;
+  try {
+    archived = (JSON.parse(convexRun("questions:prune", { keepIds: rows.map((r) => r.questionId) })) as { archived: number }).archived;
+  } catch (e) {
+    throw new Fail(
+      [
+        `publish FAILED on ${target} in prune: ${firstLine(e)}`,
+        `All ${rows.length} rows were synced (+${inserted} ~${updated} =${unchanged}); only the archiving of removed questions is missing.`,
+        "Re-run the same command to finish.",
+      ].join("\n"),
+    );
+  }
 
-  const changed = inserted + updated + pruned.archived > 0;
-  console.log(
+  const changed = inserted + updated + archived > 0;
+  deps.log(
     changed
-      ? `synced ${toProd ? "prod" : "dev"}: +${inserted} ~${updated} -${pruned.archived} =${unchanged} (${payload.length} published)${commit ? ` at ${commit}` : ""}.`
-      : `bank already current on ${toProd ? "prod" : "dev"} (${payload.length} questions), nothing written.`,
+      ? `synced ${target}: +${inserted} ~${updated} -${archived} =${unchanged} (${rows.length} published) in ${batches.length} call(s)${commit ? ` at ${commit}` : ""}.`
+      : `bank already current on ${target} (${rows.length} questions), nothing written.`,
   );
   return 0;
 }
 
-await runMain(import.meta, main);
+await runMain(import.meta, (argv) => main(argv));

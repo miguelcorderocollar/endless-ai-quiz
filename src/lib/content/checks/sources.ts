@@ -1,17 +1,42 @@
 import type { Question } from "../../questions/schema";
 import { type Finding, error } from "../finding";
+import { unchecked } from "./grounding";
 
-/** The one thing the check needs from a HEAD request. Injected so tests need no network. */
-export type Head = (url: string) => Promise<{ ok: boolean; status: number }>;
+/**
+ * The one thing the check needs from the network: the status of a request.
+ * Injected so tests need no network. The real one (`scripts/lib/runChecks.mts`)
+ * owns the timeout, the retries and the `Range` header on a `GET`.
+ */
+export type UrlProbe = (url: string, method: "HEAD" | "GET") => Promise<{ ok: boolean; status: number }>;
 
-/** Rule 5: a URL source has to answer. One retry on a network error only; an HTTP status is final. */
-export async function checkUrlSource(q: Question, head: Head): Promise<Finding[]> {
+/** Many sites refuse a bare HEAD, so these two are retried as a ranged GET. */
+const HEAD_REFUSED = new Set([403, 405]);
+
+/** Sites that turn automated clients away. The page may be fine, so a person has to look. */
+const BOT_WALL = new Set([401, 403]);
+
+/** A DNS answer of "no such host" is a dead source, not a blip. */
+const noSuchHost = (e: unknown) => (e as { cause?: { code?: string } })?.cause?.code === "ENOTFOUND";
+
+/**
+ * Rule 5: a URL source has to answer. HEAD first, then a ranged GET when the
+ * site refuses HEAD (403/405). A 4xx the site means is an error; a rate limit,
+ * a 5xx, a timeout or a bot wall is a warning ("could not check"), because
+ * those say nothing about the page.
+ */
+export async function checkUrlSource(q: Question, probe: UrlProbe): Promise<Finding[]> {
   if (q.source.kind !== "url") return [];
   const { url } = q.source;
   try {
-    const res = await head(url).catch(() => head(url));
-    return res.ok ? [] : [error(q.id, "dead-source", `${url} returned ${res.status}`)];
-  } catch (fetchErr) {
-    return [error(q.id, "dead-source", `${url} is unreachable: ${(fetchErr as Error).message}`)];
+    let res = await probe(url, "HEAD");
+    if (!res.ok && HEAD_REFUSED.has(res.status)) res = await probe(url, "GET");
+    if (res.ok) return [];
+    if (res.status === 429 || res.status >= 500 || BOT_WALL.has(res.status)) {
+      return [unchecked(q, `${url} (HTTP ${res.status}${BOT_WALL.has(res.status) ? ", it refuses automated requests; open it in a browser" : ""})`)];
+    }
+    return [error(q.id, "dead-source", `${url} returned ${res.status}`)];
+  } catch (e) {
+    if (noSuchHost(e)) return [error(q.id, "dead-source", `${url} is unreachable: no such host`)];
+    return [unchecked(q, `${url} (${(e as Error).message})`)];
   }
 }

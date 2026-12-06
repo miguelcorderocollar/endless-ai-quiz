@@ -14,7 +14,7 @@ const pages = (map: Record<string, string>): Deps["resolveIntros"] => async (tit
 const deps = (over: Partial<Deps> = {}): Deps => ({
   resolveIntros: pages({ "GPT-4": "GPT-4 is a model made by OpenAI." }),
   fetchFullText: async () => null,
-  head: async () => ({ ok: true, status: 200 }),
+  probe: async () => ({ ok: true, status: 200 }),
   nativeBankStale: () => null,
   ...over,
 });
@@ -61,10 +61,10 @@ describe("validateBank", () => {
     });
 
     it("never checks URL sources", async () => {
-      const head = vi.fn();
+      const probe = vi.fn();
       const q = question({ source: { kind: "url", url: "https://example.test", label: "x" } });
-      await run([q], { offline: true, deps: deps({ head }) });
-      expect(head).not.toHaveBeenCalled();
+      await run([q], { offline: true, deps: deps({ probe }) });
+      expect(probe).not.toHaveBeenCalled();
     });
   });
 
@@ -87,8 +87,37 @@ describe("validateBank", () => {
     it("checks URL sources and unsourced explanations", async () => {
       const url = question({ id: "lab-0002", text: "Which URL question is this one?", source: { kind: "url", url: "https://example.test", label: "x" } });
       const none = question({ id: "lab-0003", text: "Which unsourced question is this?", source: { kind: "none" }, explanation: "too short to carry it alone" });
-      const { findings } = await run([url, none], { deps: deps({ head: async () => ({ ok: false, status: 500 }) }) });
+      const { findings } = await run([url, none], { deps: deps({ probe: async () => ({ ok: false, status: 404 }) }) });
       expect(findings.map((f) => `${f.id} ${f.rule}`)).toEqual(["lab-0003 ungrounded", "lab-0002 dead-source"]);
+    });
+
+    it("reports a lookup that could not run as a warning, apart from ungrounded content", async () => {
+      const flaky = deps({
+        resolveIntros: async () => new Map([["GPT-4", { ok: false as const, reason: "wikipedia api unreachable", transient: true }]]),
+      });
+      expect((await run([question()], { deps: flaky })).findings).toMatchObject([{ level: "warn", rule: "unchecked" }]);
+      const noBody = deps({ resolveIntros: pages({ "GPT-4": "x" }), fetchFullText: async () => undefined });
+      expect((await run([question()], { deps: noBody })).findings).toMatchObject([{ level: "warn", rule: "unchecked" }]);
+      const blip = question({ id: "lab-0002", text: "Which URL question is this one?", source: { kind: "url", url: "https://example.test", label: "x" } });
+      const { findings } = await run([blip], { deps: deps({ probe: async () => ({ ok: false, status: 503 }) }) });
+      expect(findings).toMatchObject([{ id: "lab-0002", level: "warn", rule: "unchecked" }]);
+    });
+
+    it("checks source URLs eight at a time and keeps the findings in question order", async () => {
+      const urls = Array.from({ length: 20 }, (_, i) =>
+        question({ id: `lab-${String(i).padStart(4, "0")}`, text: `Which URL question number ${i} is this?`, source: { kind: "url", url: `https://example.test/${i}`, label: "x" } }),
+      );
+      let inFlight = 0;
+      let peak = 0;
+      const probe: Deps["probe"] = async (url) => {
+        peak = Math.max(peak, ++inFlight);
+        await new Promise((r) => setTimeout(r, Number(url.split("/").pop()) % 3));
+        inFlight--;
+        return { ok: false, status: 404 };
+      };
+      const { findings } = await run(urls, { deps: deps({ probe }) });
+      expect(peak).toBe(8);
+      expect(findings.map((f) => f.id)).toEqual(urls.map((q) => q.id));
     });
   });
 

@@ -73,13 +73,13 @@ it("--check warns on drift and fails on a query error without invoking the Conve
   vi.stubEnv("CONVEX_CHECK_URL", `http://127.0.0.1:${port}`);
   try {
     vi.stubEnv("GITHUB_ACTIONS", "");
-    expect(await main(["--check"], convexRun)).toBe(0);
+    expect(await main(["--check"], { convexRun })).toBe(0);
     expect(warn).toHaveBeenLastCalledWith(expect.stringContaining("warning: Published bank drift"));
     vi.stubEnv("GITHUB_ACTIONS", "true");
-    expect(await main(["--check"], convexRun)).toBe(0);
+    expect(await main(["--check"], { convexRun })).toBe(0);
     expect(warn).toHaveBeenLastCalledWith(expect.stringContaining("::warning::Published bank drift:"));
     failure = true;
-    await expect(main(["--check"], convexRun)).rejects.toThrow("query failed");
+    await expect(main(["--check"], { convexRun })).rejects.toThrow("query failed");
     expect(requests).toEqual(["/api/query", "/api/query", "/api/query"]);
     expect(convexRun).not.toHaveBeenCalled();
   } finally {
@@ -90,6 +90,6 @@ it("--check warns on drift and fails on a query error without invoking the Conve
 
 it("publish rejects an unknown flag before touching Convex", async () => {
   const convexRun = vi.fn();
-  await expect(main(["--prdo"], convexRun)).rejects.toThrow("Unknown option '--prdo'");
+  await expect(main(["--prdo"], { convexRun })).rejects.toThrow("Unknown option '--prdo'");
   expect(convexRun).not.toHaveBeenCalled();
 });

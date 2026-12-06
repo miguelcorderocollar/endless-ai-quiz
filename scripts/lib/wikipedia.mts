@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 import { createHash } from "crypto";
 
+import { type HttpClient, createHttpClient } from "./http.mts";
+
 const CACHE_DIR = join(process.cwd(), "scripts", ".cache", "wikipedia");
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const API = "https://en.wikipedia.org/w/api.php";
@@ -36,10 +38,17 @@ function writeCache(title: string, entry: CacheEntry) {
   writeFileSync(cachePath(title), JSON.stringify(entry));
 }
 
-/** One lead-section lookup: the resolved title and text, or why there is none. */
+/**
+ * One lead-section lookup: the resolved title and text, or why there is none.
+ * `transient` means the lookup itself failed (Wikipedia was busy or down), so
+ * nothing is known about the article.
+ */
 export type WikiIntroResult =
   | { ok: true; title: string; intro: string }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; transient?: boolean };
+
+/** The default client: Wikipedia asks for serial use, so a little more than one request a second would be rude. */
+const wikiClient = createHttpClient({ minIntervalMs: 300, retries: 4, baseDelayMs: 1500 });
 
 type WikiApiResponse = {
   query?: {
@@ -49,16 +58,33 @@ type WikiApiResponse = {
   };
 } | null;
 
-async function request(url: string): Promise<WikiApiResponse> {
-  for (let attempt = 0; attempt < 5; attempt++) {
+/** API-level errors that mean "later" even though the HTTP status was 200. */
+const BUSY_CODES = new Set(["ratelimited", "maxlag", "readonly"]);
+
+/**
+ * One API call. `null` means every try failed (network, 429, 5xx, or an API
+ * "busy" error), which callers report as transient, never as a missing article.
+ */
+export async function request(
+  url: string,
+  { client = wikiClient, tries = 3, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) }: {
+    client?: HttpClient;
+    tries?: number;
+    sleep?: (ms: number) => Promise<void>;
+  } = {},
+): Promise<WikiApiResponse> {
+  for (let attempt = 0; attempt < tries; attempt++) {
     try {
-      const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+      const res = await client.request(url, { headers: { "User-Agent": USER_AGENT } });
       const body = await res.text();
-      if (body.trimStart().startsWith("{")) return JSON.parse(body) as WikiApiResponse;
+      if (res.ok && body.trimStart().startsWith("{")) {
+        const data = JSON.parse(body) as NonNullable<WikiApiResponse> & { error?: { code?: string } };
+        if (!BUSY_CODES.has(data.error?.code ?? "")) return data;
+      }
     } catch {
-      /* fall through to backoff */
+      /* the client already retried the network; try the whole call again */
     }
-    await new Promise((r) => setTimeout(r, 800 * 2 ** attempt));
+    if (attempt < tries - 1) await sleep(1000 * 2 ** attempt * (0.5 + Math.random() / 2));
   }
   return null;
 }
@@ -122,7 +148,7 @@ export async function resolveIntros(
 
     if (!data) {
       for (const title of batch) {
-        out.set(title, { ok: false, reason: "wikipedia api unreachable" });
+        out.set(title, { ok: false, reason: "wikipedia api unreachable", transient: true });
       }
       continue;
     }
@@ -165,10 +191,14 @@ export async function resolveIntros(
   return out;
 }
 
-/** Fetches the whole article for one title. Only used to soften an intro miss into a warning. */
+/**
+ * Fetches the whole article for one title. Only used to soften an intro miss
+ * into a warning. `null` means the article has no text; `undefined` means the
+ * fetch failed and nothing is known.
+ */
 export async function fetchFullText(
   title: string,
-): Promise<string | null> {
+): Promise<string | null | undefined> {
   const cached = readCache(title);
   if (cached?.text && Date.now() - Date.parse(cached.textFetchedAt ?? cached.fetchedAt) < CACHE_TTL_MS) {
     return cached.text;
@@ -176,7 +206,7 @@ export async function fetchFullText(
 
   const url = `${API}?action=query&format=json&formatversion=2&redirects=1&prop=extracts&explaintext=1&titles=${encodeURIComponent(title)}`;
   const data = await request(url);
-  if (!data) return null;
+  if (!data) return undefined;
 
   const page = (data.query?.pages ?? [])[0];
   const extract = page?.missing !== undefined ? null : (page?.extract ?? null);

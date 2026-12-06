@@ -2,12 +2,18 @@ import { ConvexHttpClient } from "convex/browser";
 
 import { publishedOnly } from "../src/lib/content/read.js";
 import { api } from "../convex/_generated/api.js";
-import { intFlag, parseCli, runMain } from "./lib/cli.mts";
+import { Fail, intFlag, parseCli, runMain } from "./lib/cli.mts";
 import { loadBankStrict } from "./lib/content.mts";
+import { DEV_URL, PROD_DEPLOYMENT, isProdUrl } from "./lib/deployments.mts";
 
 /**
  * Seeds dummy players for stats development (#11).
- * Usage: npx tsx scripts/seed.mts [--url <convex-url>] [--users N] [--answers K]
+ * Usage: npx tsx scripts/seed.mts [--url <convex-url>] [--users N] [--answers K] [--allow-prod]
+ *
+ * Seeds the dev deployment by default. It refuses the production deployment
+ * (`--url`, or `CONVEX_URL` in the environment) unless `--allow-prod` is given:
+ * the seed accounts use a password committed in this file, and fake players in
+ * production would skew its population stats.
  *
  * Each seed signs up as seed{n}@seed.endless-ai.test, gets a spread of skill
  * (45–85% base accuracy) with per-category strengths/weaknesses so Elo,
@@ -17,15 +23,20 @@ import { loadBankStrict } from "./lib/content.mts";
 const PASSWORD = "Seedtest123!";
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
-const pick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
+const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
 
 export async function main(argv: string[]): Promise<void> {
   const { values } = parseCli(
     "seed",
-    { url: { type: "string" }, users: { type: "string" }, answers: { type: "string" } },
+    { url: { type: "string" }, users: { type: "string" }, answers: { type: "string" }, "allow-prod": { type: "boolean" } },
     argv,
   );
-  const url = values.url || process.env.CONVEX_URL || "https://careful-salmon-552.convex.cloud";
+  const url = values.url || process.env.CONVEX_URL || DEV_URL;
+  if (isProdUrl(url) && !values["allow-prod"]) {
+    throw new Fail(
+      `refusing to seed ${url}: that is the production deployment (${PROD_DEPLOYMENT}), and seed players would land in its real population stats.\nPass --allow-prod if you really mean it.`,
+    );
+  }
   const USER_COUNT = intFlag("users", values.users, 12);
   const ANSWERS_EACH = intFlag("answers", values.answers, 80);
 
