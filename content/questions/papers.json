@@ -2127,7 +2127,7 @@
       "lstm"
     ],
     "difficulty": 4,
-    "explanation": "Sutskever, Vinyals and Le found that reversing only the source sentences made many source words sit close to their translations, creating short-term dependencies that made optimization easier. Bidirectional encoders and attention came later and solved the same long-distance problem more generally.",
+    "explanation": "Sutskever, Vinyals and Le found that reversing only the source sentences made many source words sit close to their translations, creating short-term dependencies that made optimization easier. Attention over a bidirectional encoder, from Bahdanau et al. nine days earlier, solved the same long-distance problem more generally.",
     "source": {
       "kind": "url",
       "url": "https://arxiv.org/abs/1409.3215",
