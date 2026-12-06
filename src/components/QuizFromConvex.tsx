@@ -70,31 +70,42 @@ function toQuestion(q: DrawRow): Question {
 }
 
 /**
- * A page of drawn questions this device can grade. Rows the local bank has no
- * identical copy of (a question added or reworded since this bank was fetched)
- * are dropped and remembered, and when that empties a page the next one is
- * drawn, a few times over. An empty result then means the draw is spent, or
- * that everything left is ahead of this bank; either way nothing the player
- * cannot answer is ever shown.
+ * A page of drawn questions this device can grade, or null when the bank is
+ * unavailable (nothing answer-free can be graded then, so nothing is shown).
+ *
+ * The first page and the bank load run in parallel (#91): the first paint waits
+ * for the slower of the two, not their sum. Rows the bank has no identical copy
+ * of (a question added or reworded since this bank was fetched) are dropped and
+ * remembered, and when that empties a page the next one is drawn, a few times
+ * over. An empty result therefore means the draw is spent, or that everything
+ * left is ahead of this device's bank. The second case is "bank behind", not
+ * "bank complete": the player is not done, their bank is stale, and the next
+ * launch (the service worker refreshes `bank.json` in the background) picks the
+ * new questions up. The run still ends with the "complete" frame for now, the
+ * same as a spent draw; telling the two apart needs a UI decision (#37/#116).
  */
 async function drawGradable(
   client: ConvexReactClient,
   args: DrawArgs,
-  bank: LoadedBank | null,
+  bankLoad: Promise<LoadedBank | null>,
   dropped: Set<string>,
-): Promise<Question[]> {
+): Promise<Question[] | null> {
   const { excludeIds } = args;
-  for (let page = 0; page < MAX_UNGRADABLE_PAGES; page++) {
-    const rows = await drawPage(client, {
-      ...args,
-      excludeIds: [...new Set([...excludeIds, ...dropped])],
-    });
+  const request = (): Promise<DrawRow[]> =>
+    drawPage(client, { ...args, excludeIds: [...new Set([...excludeIds, ...dropped])] });
+  // Both in flight before either is awaited.
+  const [firstRows, bank] = await Promise.all([request(), bankLoad]);
+  if (bank === null) return null;
+  let rows = firstRows;
+  for (let page = 0; ; page++) {
     const questions = rows.map(toQuestion);
     const gradable = questions.filter((q) => isGradable(q, bank));
     for (const q of questions) if (!isGradable(q, bank)) dropped.add(q.id);
-    if (gradable.length > 0 || rows.length === 0) return gradable;
+    if (gradable.length > 0 || rows.length === 0 || page + 1 >= MAX_UNGRADABLE_PAGES) {
+      return gradable;
+    }
+    rows = await request();
   }
-  return [];
 }
 
 /**
@@ -143,6 +154,11 @@ export function QuizFromConvex() {
   );
   // Drawn ids this device cannot grade; excluded from every later draw.
   const ungradable = useRef(new Set<string>());
+  // Bumped by Retry: reloads the bank and re-runs the draw.
+  const [attempt, setAttempt] = useState(0);
+  // Set once a draw has put questions on screen, so a late cache paint (the
+  // bank and the draw resolve together) never replaces fresher questions.
+  const drew = useRef(false);
   useEffect(() => {
     if (localBank !== undefined) return;
     let cancelled = false;
@@ -159,7 +175,7 @@ export function QuizFromConvex() {
   );
 
   useIsomorphicLayoutEffect(() => {
-    if (localBank === undefined) return;
+    if (localBank === undefined || drew.current) return;
     const cached = readDrawCache(filter)?.filter((q) => isGradable(q, localBank));
     if (cached && cached.length > 0) {
       hadCache.current = true;
@@ -169,7 +185,6 @@ export function QuizFromConvex() {
   }, [filter, localBank]);
 
   useEffect(() => {
-    if (localBank === undefined) return;
     if (isAuthenticated && serverCompleted === undefined) return;
     let cancelled = false;
     // A disconnected Convex client does not reject a query, it parks it and
@@ -188,10 +203,12 @@ export function QuizFromConvex() {
           count: PAGE,
           categories: filter,
           ratingHint: readProgress().rating,
-        }, localBank, ungradable.current);
+        }, loadBank(), ungradable.current);
     void draw
       .then((questions) => {
-        if (cancelled) return;
+        // Null: the bank did not load. Nothing drawn can be graded, so show
+        // nothing; the "couldn't load" frame below takes over, with Retry.
+        if (cancelled || questions === null) return;
         if (questions.length === 0) {
           // Empty draw with a painted cache means the player is mid-game on
           // stale questions (done list grew since the snapshot): keep playing
@@ -213,13 +230,20 @@ export function QuizFromConvex() {
             return fresh.length > 0 ? [...prev, ...fresh] : prev;
           });
         } else {
+          drew.current = true;
           setBank(questions);
           setInitial(firstQuestion(questions, Math.random));
         }
       })
-      .catch(() => {
+      .catch(async () => {
         // Offline with cache: keep playing stale, the error is invisible.
         if (cancelled || hadCache.current) return;
+        // The draw no longer waits for the bank, so it can fail before the
+        // cache paint (which does) has happened. Wait for the bank, and if the
+        // cache holds anything it can grade, leave it to that paint.
+        const loaded = await loadBank();
+        if (cancelled) return;
+        if (readDrawCache(filter)?.some((q) => isGradable(q, loaded))) return;
         // Offline with no cache: the bundled content bank (#17) is the last
         // resort before the empty-bank frame. It answers from the same content
         // the server publishes from, filtered to the player's categories, and
@@ -243,7 +267,7 @@ export function QuizFromConvex() {
     return () => {
       cancelled = true;
     };
-  }, [client, isAuthenticated, serverCompleted, filter, offline, localBank]);
+  }, [client, isAuthenticated, serverCompleted, filter, offline, attempt]);
 
   const topUp = useCallback(
     async (seen: Set<string>): Promise<Question[]> => {
@@ -252,6 +276,8 @@ export function QuizFromConvex() {
       // waiting on it means the player sits on "next" indefinitely. Report an
       // empty page instead and let the quiz end the run.
       if (offline) return [];
+      // No bank, nothing drawable can be graded: do not spend a draw on it.
+      if (!localBank) return [];
 
       const excludeIds = [
         ...new Set([...(serverCompleted ?? []), ...seen]),
@@ -261,7 +287,8 @@ export function QuizFromConvex() {
         count: PAGE,
         categories: filter,
         ratingHint: readProgress().rating,
-      }, localBank ?? null, ungradable.current);
+      }, Promise.resolve(localBank), ungradable.current);
+      if (fresh === null) return [];
       setBank((prev) => {
         const next = !prev
           ? fresh
@@ -274,8 +301,40 @@ export function QuizFromConvex() {
     [client, serverCompleted, filter, offline, localBank],
   );
 
+  const retry = useCallback(() => {
+    drew.current = false;
+    setLocalBank(undefined);
+    setAttempt((n) => n + 1);
+  }, []);
+
   // The filter is fixed per mount: picking categories navigates client-side
   // back to `/`, which remounts with the fresh filter (no full reload).
+
+  // Online, nothing on screen and the bank would not load (first visit with no
+  // cache, a dead connection, the load timing out): every drawn question would
+  // fail to grade, so say so instead of showing an empty-bank frame with
+  // developer instructions. Offline keeps its own frame below.
+  if (bank === null && localBank === null && !offline) {
+    return (
+      <Shell>
+        <main className="flex flex-1 flex-col pt-14">
+          <p className="label text-muted">couldn&rsquo;t load</p>
+          <h1 className="mt-3 font-display text-3xl">Couldn&rsquo;t load the questions</h1>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+            The question bank did not come through. Check your connection and try
+            again.
+          </p>
+          <button
+            type="button"
+            onClick={retry}
+            className="label mt-8 w-fit cursor-pointer border border-signal bg-signal px-6 py-3 text-ink transition-colors hover:bg-paper hover:border-paper"
+          >
+            retry
+          </button>
+        </main>
+      </Shell>
+    );
+  }
 
   if (bank === null || (initial === null && bank.length > 0)) return <QuizSkeleton />;
 

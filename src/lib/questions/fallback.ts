@@ -42,6 +42,7 @@ export type LoadedBank = {
 export const BANK_TIMEOUT_MS = 5_000;
 
 let cached: LoadedBank | null = null;
+let inflight: Promise<LoadedBank | null> | null = null;
 
 /**
  * The bank if it has already loaded this page load, else null. Synchronous, so
@@ -60,8 +61,15 @@ export function loadedBank(): LoadedBank | null {
  * first and refreshes that copy in the background, so a newer version is what
  * the next launch sees, and with the network cut a reload still plays.
  */
-export async function loadBank(): Promise<LoadedBank | null> {
-  if (cached) return cached;
+export function loadBank(): Promise<LoadedBank | null> {
+  if (cached) return Promise.resolve(cached);
+  // One fetch at a time: the draw and the bank load start together (#91) and
+  // both ask for it.
+  inflight ??= fetchBank().finally(() => { inflight = null; });
+  return inflight;
+}
+
+async function fetchBank(): Promise<LoadedBank | null> {
   try {
     // Bounded: a half-dead connection must end in "no bank" (a skip, a named
     // frame), not in a pick or a first paint that waits for minutes (#91).

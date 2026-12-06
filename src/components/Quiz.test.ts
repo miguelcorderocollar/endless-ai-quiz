@@ -254,6 +254,7 @@ describe("a bank older than the draw (#91)", () => {
     // The bank holds the old wording of `reworded` and the 4-option `longer`.
     withRows({ ...reworded, text: "Original wording?" }, { ...longer, options: longer.options.slice(0, 4) });
     mocks.loadedBank.mockReturnValue(bank);
+    mocks.loadBank.mockResolvedValue(bank);
     mocks.query.mockResolvedValueOnce([ahead, reworded, longer, known]);
     await act(async () => { root.render(createElement(QuizFromConvex)); });
     expect(host.querySelector("h1")?.textContent).toBe(known.text);
@@ -288,6 +289,71 @@ describe("a bank older than the draw (#91)", () => {
     await click("next");
     expect(host.textContent).toContain("Every question, answered right");
     expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+});
+
+describe("the bank will not load (#91)", () => {
+  const rowFor = (n: number) => ({
+    questionId: `con-${n}`, text: `Online question ${n}?`,
+    options: ["Wrong option", "Right option", "Third option", "Fourth option"],
+    category: "concepts", difficulty: 2, tags: [], addedAt: "2026-01-01",
+  });
+
+  it("says the questions could not load, offers Retry, and does not page the draw for nothing", async () => {
+    const row = rowFor(++sequence);
+    mocks.query.mockResolvedValue([row]);
+    mocks.loadBank.mockResolvedValue(null);
+    await act(async () => { root.render(createElement(QuizFromConvex)); });
+    expect(host.textContent).toContain("Couldn’t load the questions");
+    expect(host.textContent).not.toContain("Nothing published yet");
+    expect(host.textContent).not.toContain("npx convex dev");
+    expect(host.querySelector("h1")?.textContent).not.toBe(row.text);
+    // One page in flight beside the bank load, thrown away; never a 3-page loop.
+    expect(mocks.query.mock.calls.length).toBeLessThanOrEqual(1);
+
+    // Retry reloads the bank and plays.
+    bankWith(row);
+    mocks.loadedBank.mockReturnValue(null);
+    await click("retry");
+    expect(host.querySelector("h1")?.textContent).toBe(row.text);
+    await click("Right option");
+    expect(host.textContent).toContain("correct");
+  });
+
+  it("does not draw a top-up without a bank", async () => {
+    const row = rowFor(++sequence);
+    bankWith(row);
+    mocks.query.mockResolvedValueOnce([row]);
+    await act(async () => { root.render(createElement(QuizFromConvex)); });
+    expect(mocks.query).toHaveBeenCalledTimes(1);
+    expect(host.querySelector("h1")?.textContent).toBe(row.text);
+  });
+});
+
+describe("first paint waits for the slower of draw and bank, not both (#91)", () => {
+  it("shows the first question when the slower one lands", async () => {
+    vi.useFakeTimers();
+    const row = {
+      questionId: `con-${++sequence}`, text: `Online question ${sequence}?`,
+      options: ["Wrong option", "Right option", "Third option", "Fourth option"],
+      category: "concepts", difficulty: 2, tags: [], addedAt: "2026-01-01",
+    };
+    const bank = bankWith(row);
+    mocks.loadedBank.mockReturnValue(null);
+    const after = (ms: number, value: unknown) =>
+      new Promise((resolve) => { setTimeout(() => resolve(value), ms); });
+    mocks.loadBank.mockImplementation(() => after(300, bank));
+    mocks.query.mockImplementation(() => after(300, [row]));
+    await act(async () => { root.render(createElement(QuizFromConvex)); });
+    let shownAt = -1;
+    for (let t = 0; t <= 900 && shownAt < 0; t += 50) {
+      if (host.querySelector("h1")?.textContent === row.text) shownAt = t;
+      else await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    }
+    console.log(`first question after ${shownAt} ms (draw 300 ms, bank 300 ms)`);
+    expect(shownAt).toBeGreaterThan(0);
+    // Sequential would be 600 ms.
+    expect(shownAt).toBeLessThanOrEqual(350);
   });
 });
 
