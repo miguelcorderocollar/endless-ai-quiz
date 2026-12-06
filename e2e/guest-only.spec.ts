@@ -36,26 +36,65 @@ test("a full guest session makes no request or socket to Convex", async ({ page,
 
   const requests: string[] = [];
   const sockets: string[] = [];
+  // What the app's own CSP (#71, `connect-src 'self'`) refused. Under that policy
+  // the browser blocks a Convex call before it becomes a request or a socket, so
+  // the two lists above can no longer see one: a blocked call is a violation.
+  const blocked: string[] = [];
+  const consoleCsp: string[] = [];
   context.on("request", (request) => requests.push(request.url()));
   page.on("websocket", (socket) => sockets.push(socket.url()));
+  page.on("console", (message) => {
+    if (/content security policy/i.test(message.text())) consoleCsp.push(message.text());
+  });
+  await page.exposeFunction("recordViolation", (directive: string, blockedUri: string) =>
+    blocked.push(`${directive} ${blockedUri}`),
+  );
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      void (window as unknown as { recordViolation: (d: string, u: string) => void }).recordViolation(
+        event.violatedDirective,
+        event.blockedURI,
+      );
+    });
+  });
   // Registered after the fixture's, so it runs first and records before closing.
   await page.routeWebSocket(/.*/, (socket) => {
     sockets.push(socket.url());
     socket.close();
   });
+  const convexAttempts = () => [
+    ...requests.filter(isConvex),
+    ...sockets.filter(isConvex),
+    ...blocked.filter((entry) => /convex/i.test(entry)),
+    ...consoleCsp.filter((entry) => /convex/i.test(entry)),
+  ];
 
-  // The recorder itself works: a deliberate Convex call is caught. From a blank
-  // page, because the app's own CSP (#71, `connect-src 'self'`) would refuse the
-  // call before it became a request, which is the same guarantee one layer up.
-  await page.goto("about:blank");
+  // The recorder itself works, on an app page and under the app's own policy: a
+  // deliberate fetch and a deliberate socket to a Convex host are both caught.
+  await page.goto("/privacy");
   await page.evaluate(() => {
-    void fetch("https://probe.convex.cloud/api/query").catch(() => null);
-    new WebSocket("wss://probe.convex.cloud/api/sync");
+    // From a timer: code that Playwright evaluates is exempt from the policy.
+    setTimeout(() => {
+      void fetch("https://probe.convex.cloud/api/query").catch(() => null);
+      try {
+        new WebSocket("wss://probe.convex.cloud/api/sync");
+      } catch {
+        // A socket the policy refuses may throw; the violation is what counts.
+      }
+    }, 0);
   });
-  await expect.poll(() => requests.filter(isConvex).length).toBe(1);
-  await expect.poll(() => sockets.filter(isConvex).length).toBeGreaterThan(0);
+  await expect.poll(() => convexAttempts().length).toBeGreaterThanOrEqual(2);
+  // The fetch is refused by `connect-src`: a violation naming the Convex host.
+  expect(blocked).toContainEqual(expect.stringMatching(/^connect-src https:\/\/probe\.convex\.cloud/));
+  // The socket is caught either way: Playwright's socket route reports it, or
+  // the policy refuses it and reports a violation. Both count as a caught call.
+  expect(
+    sockets.some(isConvex) || blocked.some((entry) => /wss:\/\/probe\.convex\.cloud/.test(entry)),
+  ).toBe(true);
   requests.length = 0;
   sockets.length = 0;
+  blocked.length = 0;
+  consoleCsp.length = 0;
 
   await page.goto("/");
   await expectPlaying(page);
@@ -77,6 +116,9 @@ test("a full guest session makes no request or socket to Convex", async ({ page,
   expect(requests.length).toBeGreaterThan(0);
   expect(requests.filter(isConvex)).toEqual([]);
   expect(sockets.filter(isConvex)).toEqual([]);
+  expect(blocked.filter((entry) => /convex/i.test(entry))).toEqual([]);
+  expect(consoleCsp.filter((entry) => /convex/i.test(entry))).toEqual([]);
+  expect(convexAttempts()).toEqual([]);
   // Nothing on the page offers to sign in any more.
   await page.goto("/profile");
   await expect(page.getByRole("button", { name: /sign in/i })).toHaveCount(0);

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { encodeQuestion } from "@/lib/questions/bankCodec";
 import { parseBankRow, parseQuestion } from "@/lib/questions/rowCheck";
-import { questionSchema } from "@/lib/questions/schema";
+import { questionSchema, sourceSchema } from "@/lib/questions/schema";
 import { readContentBank } from "./read";
 
 /**
@@ -103,7 +103,55 @@ function variants(row: Record<string, unknown>): Record<string, unknown>[] {
   return out;
 }
 
+/** Every key of a zod object schema, sorted. */
+const keysOf = (schema: { shape: Record<string, unknown> }) => Object.keys(schema.shape).sort();
+
 const NOT_OBJECTS = [null, undefined, 0, "", "x", [], [base], true, () => 1];
+
+/**
+ * The value comparisons below only exercise the fields they know about. These
+ * pin the schema's structure, so a field added to, removed from or renamed in
+ * zod fails here until `rowCheck.ts` and the candidates follow.
+ */
+describe("rowCheck covers every field of the schema", () => {
+  it("has a candidate list for exactly the keys of questionSchema", () => {
+    expect(FIELDS.slice().sort()).toEqual(keysOf(questionSchema));
+  });
+
+  it("covers exactly the keys of each source kind", () => {
+    const kinds = Object.fromEntries(
+      sourceSchema.options.map((option) => [(option.shape.kind as { value: string }).value, keysOf(option)]),
+    );
+    expect(kinds).toEqual({
+      wikipedia: ["kind", "label", "title"],
+      url: ["kind", "label", "url"],
+      none: ["kind"],
+    });
+    // Each kind is in the candidates, so the value checks reach it.
+    const exercised = new Set((CANDIDATES.source as { kind?: unknown }[]).map((s) => s.kind));
+    for (const kind of Object.keys(kinds)) expect(exercised.has(kind)).toBe(true);
+  });
+
+  it("returns exactly the keys of questionSchema, and of the bank row schema", () => {
+    expect(Object.keys(parseQuestion(base)!).sort()).toEqual(keysOf(questionSchema));
+    expect(Object.keys(parseBankRow(encodeQuestion(base))!).sort()).toEqual(keysOf(bankRowSchema));
+    // The bank row schema is the question's keys minus the plain answer fields plus the two encoded ones.
+    expect(keysOf(bankRowSchema)).toEqual(
+      [...keysOf(questionSchema).filter((k) => !["answer", "explanation", "answerAliases"].includes(k)), "answerKey", "explanationEnc"].sort(),
+    );
+  });
+
+  it("returns arrays of its own, not the caller's", () => {
+    const raw = JSON.parse(JSON.stringify(base)) as typeof base;
+    const parsed = parseQuestion(raw)!;
+    expect(parsed.options).toEqual(raw.options);
+    expect(parsed.options).not.toBe(raw.options);
+    expect(parsed.tags).not.toBe(raw.tags);
+    expect(parsed.answerAliases).not.toBe(raw.answerAliases);
+    const row = encodeQuestion(base);
+    expect(parseBankRow(row)!.options).not.toBe(row.options);
+  });
+});
 
 describe("rowCheck matches questionSchema", () => {
   it("returns the same question for every row of the content bank", () => {

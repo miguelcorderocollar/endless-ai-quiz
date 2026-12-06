@@ -238,7 +238,8 @@ four reworded, so check both options before removing an id.
   guest-only and self-contained), no `unsafe-eval` in production, `frame-ancestors 'none'`,
   `nosniff`, `Referrer-Policy`, `Permissions-Policy`. `e2e/security-headers.spec.ts`
   checks the headers and that a full session raises no CSP violation. A new
-  third-party origin (analytics, an image host) must be added there on purpose.
+  third-party origin (analytics, an image host) must be added there on purpose;
+  a Vercel preview also allows the toolbar. See `docs/deployment.md`.
 - Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
 - `src/lib/quiz` is the pure shared core: no framework import and no browser
   global (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`),

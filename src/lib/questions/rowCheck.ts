@@ -64,7 +64,8 @@ function strings(value: unknown, max: number, each = 1, eachMax = Infinity): str
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > max) return null;
   for (const item of value) if (text(item, each, eachMax) === null) return null;
-  return value as string[];
+  // A copy, as zod returns: the parsed row must not alias the file it came from.
+  return (value as string[]).slice();
 }
 
 /** `z.url()`: whatever the platform's URL parser takes, minus the whitespace it ignores. */
