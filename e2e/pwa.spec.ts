@@ -112,7 +112,7 @@ test.describe("pwa", () => {
     await expectPlaying(page);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     // Answering still works with no network at all.
-    await page.locator("main ul li button").nth(0).click();
+    await page.locator("main ul li button").filter({ hasText: "Robotics" }).click();
     await expect(page.getByText("not quite", { exact: true })).toBeVisible();
 
     await context.setOffline(false);

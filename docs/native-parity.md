@@ -19,7 +19,7 @@ Convex import it (architecture invariant 6):
 | Which question next (no repeats, category filter, Elo-matched) | `nextQuestion`, `firstQuestion` | web `Quiz.tsx` / `QuizFromConvex.tsx`, native `index.tsx` |
 | A page of questions | `drawPage`, `drawPageOf` | native offline draw, Convex `questions:draw` |
 | Is the pick right | `grade` | both screens, Convex `answers:reveal` and `answers:answer` |
-| Option order per presentation (#54) | `presentOptions(question, seed)` | not wired to a screen yet, so what a player sees is unchanged |
+| Option order per presentation (#54) | `presentOptions(question, seed)`, `presentationSeed` | both screens. Web keeps the seed per session (`seedFor`, sessionStorage) so a reload keeps the order and keys 1-4/A-D follow it; native draws a seed each time a question is shown and keeps none, so a cold restart mid-question shows a new order (intended, not a parity gap) |
 | The progress update after an answer (Elo, counters, done list, recent) | `applyAnswer` | both screens |
 
 The core is pure: no React, React Native, Next or `convex/_generated` (an ESLint

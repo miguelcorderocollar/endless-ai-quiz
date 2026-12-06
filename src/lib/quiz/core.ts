@@ -175,6 +175,16 @@ export function seededRandom(seed: number): () => number {
 }
 
 /**
+ * A fresh seed for one presentation of a question: a 32-bit integer from the
+ * injected `random`, which is `Math.random` in the apps and a seeded generator
+ * in tests. Store it with the current question so a re-render, a resume or a
+ * reload shows the same order; draw a new one when the question is shown again.
+ */
+export function presentationSeed(random: () => number): number {
+  return Math.floor(random() * 0x100000000);
+}
+
+/**
  * The option order for one presentation of a question (#54). The same
  * `(question, seed)` always gives the same order, so a re-render, a resumed
  * session and a test all agree; a new presentation passes a new seed. Does not

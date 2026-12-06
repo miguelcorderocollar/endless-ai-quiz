@@ -44,7 +44,15 @@ import {
   subscribeProgress,
   updateProgress,
 } from "@/lib/progress";
-import { applyAnswer, drawPage as drawFromBank, filterBank, grade, nextQuestion } from "@shared/lib/quiz/core";
+import {
+  applyAnswer,
+  drawPage as drawFromBank,
+  filterBank,
+  grade,
+  nextQuestion,
+  presentOptions,
+  presentationSeed,
+} from "@shared/lib/quiz/core";
 import {
   type CategoryKey,
   type Question,
@@ -80,6 +88,9 @@ export default function QuizScreen() {
   const [queueLen, setQueueLen] = useState(0);
 
   const [current, setCurrent] = useState<Question | null>(null);
+  // Seed for the option order of `current` (#54), drawn each time a question is
+  // shown, so a re-render and the reveal keep the order and a replay does not.
+  const [optionSeed, setOptionSeed] = useState(0);
   const [phase, setPhase] = useState<Phase>("question");
   const [picked, setPicked] = useState<string | null>(null);
   const [exhausted, setExhausted] = useState(false);
@@ -150,6 +161,7 @@ export default function QuizScreen() {
     (question: Question) => {
       seenRef.current.add(question.id);
       setCurrent(question);
+      setOptionSeed(presentationSeed(Math.random));
       setPicked(null);
       setPhase("question");
       setQueue(queueRef.current.filter((q) => q.id !== question.id));
@@ -327,6 +339,10 @@ export default function QuizScreen() {
     }
   }, [categories, drawPage, filter, phase, progress.rating, show]);
 
+  const shownOptions = useMemo(
+    () => (current ? presentOptions(current, optionSeed).options : []),
+    [current, optionSeed],
+  );
   const href = current ? sourceHref(current.source) : null;
   const sourceText = current ? sourceLabel(current.source) : null;
   const motion = !reduceMotion;
@@ -353,7 +369,7 @@ export default function QuizScreen() {
             </Rise>
 
             <View style={styles.options}>
-              {current.options.map((option, index) => (
+              {shownOptions.map((option, index) => (
                 <Rise key={option} delay={staggerDelay(index)} enabled={motion}>
                   <Option
                     letter={LETTERS[index]!}
