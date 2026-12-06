@@ -157,7 +157,7 @@ export function EloChart({
             fontSize={LABEL_SIZE}
             fontFamily={fonts.mono}
           >
-            {`median ${median}`}
+            {`median ${displayRating(median)}`}
           </SvgText>
         </G>
       ) : null}
@@ -239,7 +239,7 @@ export function Distribution({
         ) : (
           <>
             Rating distribution of {count} players
-            {median !== null ? `, median ${median}` : ""}. Sign in to see where
+            {median !== null ? `, median ${displayRating(median)}` : ""}. Sign in to see where
             you land on it.
           </>
         )}

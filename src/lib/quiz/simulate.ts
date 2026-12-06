@@ -7,9 +7,9 @@
 import { type Question } from "../questions/schema";
 import { EMPTY_PROGRESS, type SavedProgress } from "../progress";
 import { applyAnswer, nextQuestion } from "./core";
-import { difficultyRating, tierFor } from "./elo";
+import { difficultyRating, displayRating, tierFor } from "./elo";
 
-/** Chance of answering a given question right. */
+/** Chance of answering a given question right. `random` is unused by today's players; it is there for stochastic ones. */
 export type Player = (question: Pick<Question, "difficulty">, random: () => number) => number;
 
 /** Always right. */
@@ -83,7 +83,7 @@ export function summarize(
     tiers[name] = (tiers[name] ?? 0) + 1 / runs.length;
   }
   const hits = runs
-    .map((r) => r.ratings.findIndex((x) => x >= reachTarget))
+    .map((r) => r.ratings.findIndex((x) => displayRating(x) >= reachTarget))
     .filter((i) => i >= 0)
     .map((i) => i + 1);
   return {

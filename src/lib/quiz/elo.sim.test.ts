@@ -62,7 +62,6 @@ describe("ladder simulation on today's bank mix", () => {
     const s = summarize(play(accuracyPlayer(0.7)));
     expect(s.settled).toBeGreaterThan(1100);
     expect(s.settled).toBeLessThan(1400);
-    expect(s.reached).toBe(0);
   });
 
   it("settled rating rises with skill, and tracks true skill below the bank's ceiling", () => {

@@ -73,7 +73,7 @@ export function EloChart({
               strokeWidth="2"
             />
             <text x={PAD_X + 2} y={y(median) - 6} fill="#d6ff3f" fontSize="11" fontFamily="monospace">
-              median {median}
+              median {displayRating(median)}
             </text>
           </g>
         ) : null}
@@ -132,7 +132,7 @@ export function Distribution({
         ) : (
           <>
             Rating distribution of {count} players
-            {median !== null ? `, median ${median}` : ""}. Sign in to see where
+            {median !== null ? `, median ${displayRating(median)}` : ""}. Sign in to see where
             you land on it.
           </>
         )}
