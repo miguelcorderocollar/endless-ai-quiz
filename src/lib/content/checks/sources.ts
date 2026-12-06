@@ -1,5 +1,5 @@
 import type { Question } from "../../questions/schema";
-import { type Finding, error } from "../finding";
+import { type Finding, error, warn } from "../finding";
 import { unchecked } from "./grounding";
 
 /**
@@ -21,8 +21,8 @@ const noSuchHost = (e: unknown) => (e as { cause?: { code?: string } })?.cause?.
 /**
  * Rule 5: a URL source has to answer. HEAD first, then a ranged GET when the
  * site refuses HEAD (403/405). A 4xx the site means is an error; a rate limit,
- * a 5xx, a timeout or a bot wall is a warning ("could not check"), because
- * those say nothing about the page.
+ * a 5xx or a timeout is the warning `unchecked` ("could not check"), and a bot
+ * wall (401/403) is the warning `bot-wall`; neither says anything about the page.
  */
 export async function checkUrlSource(q: Question, probe: UrlProbe): Promise<Finding[]> {
   if (q.source.kind !== "url") return [];
@@ -31,9 +31,11 @@ export async function checkUrlSource(q: Question, probe: UrlProbe): Promise<Find
     let res = await probe(url, "HEAD");
     if (!res.ok && HEAD_REFUSED.has(res.status)) res = await probe(url, "GET");
     if (res.ok) return [];
-    if (res.status === 429 || res.status >= 500 || BOT_WALL.has(res.status)) {
-      return [unchecked(q, `${url} (HTTP ${res.status}${BOT_WALL.has(res.status) ? ", it refuses automated requests; open it in a browser" : ""})`)];
+    if (BOT_WALL.has(res.status)) {
+      // Permanent for that site, so it must not make every live run fail as "incomplete".
+      return [warn(q.id, "bot-wall", `${url} answers HTTP ${res.status} to automated requests; open it in a browser to confirm it is live`)];
     }
+    if (res.status === 429 || res.status >= 500) return [unchecked(q, `${url} (HTTP ${res.status})`)];
     return [error(q.id, "dead-source", `${url} returned ${res.status}`)];
   } catch (e) {
     if (noSuchHost(e)) return [error(q.id, "dead-source", `${url} is unreachable: no such host`)];

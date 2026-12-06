@@ -45,16 +45,55 @@ describe("validate main", () => {
     expect(text).toMatch(/lab-0001 {2}duplicate-id {2}id appears 2 times/);
   });
 
-  it("prints a transient failure as a warning with a re-run hint, and still passes", async () => {
-    write("a.json", [question()]);
-    const flaky: Deps = {
+  describe("a live run that could not check", () => {
+    // What the Wikipedia breaker leaves behind once it trips: every uncached title is transient.
+    const tripped: Deps = {
       ...deps,
       resolveIntros: async (titles) => new Map(titles.map((t) => [t, { ok: false as const, reason: "wikipedia api unreachable", transient: true }])),
     };
-    expect(await main(["--dir", dir], flaky)).toBe(0);
-    const text = out.join("\n");
-    expect(text).toContain("unchecked");
-    expect(text).toContain("1 check(s) could not run");
-    expect(text).toContain("validate passed");
+
+    it("is INCOMPLETE and exits non-zero, not a pass", async () => {
+      write("a.json", [question()]);
+      expect(await main(["--dir", dir], tripped)).toBe(1);
+      const text = out.join("\n");
+      expect(text).toContain("unchecked");
+      expect(text).toContain("1 check(s) could not run");
+      expect(text).toContain("validate INCOMPLETE");
+      expect(text).not.toContain("validate passed");
+    });
+
+    it("passes with --allow-unchecked, still printing the warning", async () => {
+      write("a.json", [question()]);
+      expect(await main(["--dir", dir, "--allow-unchecked"], tripped)).toBe(0);
+      expect(out.join("\n")).toContain("1 check(s) could not run");
+      expect(out.join("\n")).toContain("validate passed");
+    });
+
+    it("emits a ::warning:: annotation in CI", async () => {
+      vi.stubEnv("GITHUB_ACTIONS", "true");
+      write("a.json", [question()]);
+      await main(["--dir", dir, "--allow-unchecked"], tripped);
+      expect(out.join("\n")).toMatch(/::warning::validate left 1 check\(s\) unchecked/);
+      vi.unstubAllEnvs();
+      out.length = 0;
+      await main(["--dir", dir, "--allow-unchecked"], tripped);
+      expect(out.join("\n")).not.toContain("::warning::");
+    });
+
+    it("does not fail an offline run, which never reaches the network", async () => {
+      write("a.json", [question()]);
+      expect(await main(["--offline", "--dir", dir], tripped)).toBe(0);
+    });
+
+    it("does not count a bot wall as unchecked", async () => {
+      write("a.json", [question({ source: { kind: "url", url: "https://walled.test", label: "x" } })]);
+      expect(await main(["--dir", dir], { ...deps, probe: async () => ({ ok: false, status: 403 }) })).toBe(0);
+      expect(out.join("\n")).toContain("bot-wall");
+    });
+  });
+
+  it("still fails on a real error even with --allow-unchecked", async () => {
+    write("a.json", [question({ id: "lab-0001" }), question({ id: "lab-0001", text: "Which lab made the second GPT-4 question?" })]);
+    expect(await main(["--offline", "--allow-unchecked", "--dir", dir], deps)).toBe(1);
   });
 });

@@ -76,8 +76,8 @@ npx tsx scripts/publish.mts --prod  # syncs the bank to prod, after you type "pr
 ```
 
 Flags: `--yes` skips the production prompt (the only way to publish `--prod` from a
-script or CI; without a terminal the prompt refuses). `--force` publishes from a
-dirty tree. `--check` (with `--prod`, or `CONVEX_CHECK_URL`) is the read-only drift
+script or CI; without a terminal the prompt refuses). `--force` lets `--prod` publish
+from a dirty tree (dev only warns). `--check` (with `--prod`, or `CONVEX_CHECK_URL`) is the read-only drift
 report below and never calls the CLI.
 
 Rules:
@@ -93,9 +93,12 @@ Rules:
   already `archived`, so a live question cannot be destroyed by one mistake. Check
   `npx convex data questions --deployment <dev|prod> --limit 400` first. `publish.mts`
   never calls it.
-- Publish only from a clean tree. `publish.mts` refuses uncommitted changes to
-  tracked files, and new files under `content/` or `convex/`, unless `--force`; a
-  forced publish records `<sha>-dirty` as the commit on each row it writes.
+- Publish to production only from a clean tree. `publish.mts --prod` refuses
+  uncommitted changes to tracked files, and new files under `content/` or
+  `convex/`, unless `--force`. Dev only warns, since it is disposable. Either way a
+  dirty publish records `<sha>-dirty` as the commit on each row it writes.
+- A bank with a published id used twice is refused before anything is written (the
+  two rows could land in different batches, and sync would overwrite one).
 - `--prod` shows the target, the diff (`+added ~changed -removed`) and the commit,
   then needs the word `prod` typed. A bank that already matches the target prompts
   for nothing and writes nothing.

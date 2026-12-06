@@ -20,8 +20,9 @@ export type HttpOptions = {
   retries?: number;
   /**
    * Backoff before retry n is `baseDelayMs * 2^n`, capped at `maxDelayMs`, then
-   * jittered down by up to half. A server's `Retry-After` is a floor, so it is
-   * jittered up (by at most a quarter) and never down.
+   * jittered down by up to half. A server's `Retry-After` is a floor: it is
+   * jittered up by at most a quarter, never down, and capped at `maxDelayMs`
+   * (60 s by default).
    */
   baseDelayMs?: number;
   maxDelayMs?: number;
@@ -66,6 +67,7 @@ export function createHttpClient(opts: HttpOptions = {}): HttpClient {
   }
 
   const backoff = (attempt: number, hinted: number | null) => {
+    // `Retry-After` is a floor, capped at maxDelayMs (60 s by default), never jittered down.
     if (hinted !== null) return Math.round(Math.min(maxDelayMs, hinted * (1 + random() / 4)));
     return Math.round(Math.min(maxDelayMs, baseDelayMs * 2 ** attempt) * (0.5 + random() / 2));
   };

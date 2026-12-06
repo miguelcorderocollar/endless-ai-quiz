@@ -173,7 +173,10 @@ Run `npm run validate` before shipping anything. It does seven things.
    Wikipedia and the sites are retried with jitter on a rate limit or a 5xx. A check that
    still cannot run is the warning `unchecked` ("could not check"), not an `ungrounded` or
    `dead-source` error, so a flaky run does not read as broken content: re-run it, and
-   what was fetched is cached.
+   what was fetched is cached. But a run that left anything `unchecked` has not validated
+   the bank, so it prints `validate INCOMPLETE` and exits 1 (with a `::warning::`
+   annotation in GitHub Actions) unless you pass `--allow-unchecked`. A site that turns
+   automated requests away (401/403) is the separate warning `bot-wall`, which does not count.
 6. Runs the volatility lint, flagging questions containing superlatives or a recent year
    (this year and the two before it).
    These are warnings, not failures, and they are the list of things to rewrite each year.

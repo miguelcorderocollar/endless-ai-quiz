@@ -33,10 +33,12 @@ describe("checkUrlSource", () => {
     expect(await checkUrlSource(url, probe)).toMatchObject([{ level: "error", rule: "dead-source" }]);
   });
 
-  it("warns, rather than errors, when the site only turns automated requests away", async () => {
-    const [finding] = await checkUrlSource(url, async () => status(403));
-    expect(finding).toMatchObject({ level: "warn", rule: "unchecked" });
-    expect(finding!.message).toContain("refuses automated requests");
+  it("warns with its own rule, not `unchecked`, when the site only turns automated requests away", async () => {
+    for (const code of [401, 403]) {
+      const [finding] = await checkUrlSource(url, async () => status(code));
+      expect(finding).toMatchObject({ level: "warn", rule: "bot-wall" });
+      expect(finding!.message).toContain("open it in a browser");
+    }
   });
 
   it.each([429, 500, 503])("warns that it could not check on %i, since that says nothing about the page", async (code) => {

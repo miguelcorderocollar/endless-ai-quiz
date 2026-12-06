@@ -1,8 +1,12 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type ConvexRun, type PublishDeps, main } from "../../../scripts/publish.mts";
+import { type ConvexRun, type PublishDeps, failureReason, main } from "../../../scripts/publish.mts";
 import { Fail } from "../../../scripts/lib/cli.mts";
 import { readContentBank, publishedOnly } from "./read";
+import { question as bankQuestion } from "./checks/fixtures";
 import { packBatches, toRow } from "./publishPlan";
 
 const bankRows = publishedOnly(readContentBank().questions).map(toRow);
@@ -59,20 +63,41 @@ describe("publish main", () => {
     expect(log.at(-1)).toMatch(/^synced dev: \+\d+ ~0 -0 =0 .* at abc1234\.$/);
   });
 
-  it("refuses a dirty tree without --force, naming the files, and writes nothing", async () => {
-    const f = fakeConvex([]);
-    const run = main([], deps({ convexRun: f.convexRun, git: () => ({ sha: "abc1234", dirty: ["M convex/questions.ts", "?? content/questions/new.json"] }) }));
-    await expect(run).rejects.toThrow(Fail);
-    await expect(run).rejects.toThrow(/dirty tree[\s\S]*M convex\/questions\.ts[\s\S]*\?\? content\/questions\/new\.json[\s\S]*abc1234-dirty/);
-    expect(f.writes()).toEqual([]);
-  });
+  describe("a dirty tree", () => {
+    const dirty = ["M convex/questions.ts", "?? content/questions/new.json"];
 
-  it("publishes a dirty tree with --force, recording <sha>-dirty", async () => {
-    const f = fakeConvex([]);
-    await main(["--force"], deps({ convexRun: f.convexRun, git: () => ({ sha: "abc1234", dirty: ["M a"] }) }));
-    const syncs = f.calls.filter((c) => c.fn === "questions:sync").map((c) => ({ ...c, payload: c.payload as SyncPayload }));
-    expect(new Set(syncs.map((c) => c.payload.commit))).toEqual(new Set(["abc1234-dirty"]));
-    expect(log.at(-1)).toContain("at abc1234-dirty");
+    it("is refused for --prod without --force, naming the files, and writes nothing", async () => {
+      const f = fakeConvex([]);
+      const run = () => main(["--prod", "--yes"], deps({ convexRun: f.convexRun, git: () => ({ sha: "abc1234", dirty }) }));
+      await expect(run()).rejects.toThrow(Fail);
+      await expect(run()).rejects.toThrow(/production from a dirty tree[\s\S]*M convex\/questions\.ts[\s\S]*\?\? content\/questions\/new\.json[\s\S]*abc1234-dirty/);
+      expect(f.writes()).toEqual([]);
+    });
+
+    it("publishes to production with --force, recording <sha>-dirty", async () => {
+      const f = fakeConvex([]);
+      await main(["--prod", "--yes", "--force"], deps({ convexRun: f.convexRun, git: () => ({ sha: "abc1234", dirty }) }));
+      const syncs = f.calls.filter((c) => c.fn === "questions:sync");
+      expect(new Set(syncs.map((c) => (c.payload as SyncPayload).commit))).toEqual(new Set(["abc1234-dirty"]));
+      expect(log.at(-1)).toContain("at abc1234-dirty");
+    });
+
+    it("only warns for dev, lists the files, and records <sha>-dirty without --force", async () => {
+      const f = fakeConvex([]);
+      expect(await main([], deps({ convexRun: f.convexRun, git: () => ({ sha: "abc1234", dirty }) }))).toBe(0);
+      const syncs = f.calls.filter((c) => c.fn === "questions:sync");
+      expect(syncs.length).toBeGreaterThan(0);
+      expect(new Set(syncs.map((c) => (c.payload as SyncPayload).commit))).toEqual(new Set(["abc1234-dirty"]));
+      const warning = log.find((l) => l.startsWith("warning: publishing from a dirty tree"));
+      expect(warning).toContain("recorded as abc1234-dirty");
+      expect(warning).toContain("?? content/questions/new.json");
+    });
+
+    it("is not mentioned when the target already matches", async () => {
+      const f = fakeConvex(bankRows);
+      await main(["--prod"], deps({ convexRun: f.convexRun, git: () => ({ sha: "x", dirty }) }));
+      expect(log.some((l) => l.includes("dirty"))).toBe(false);
+    });
   });
 
   it("publishes without a commit label outside a git checkout", async () => {
@@ -146,6 +171,26 @@ describe("publish main", () => {
       expect(f.calls.some((c) => c.fn === "questions:prune")).toBe(false);
     });
 
+    it("shows the backend's reason from stderr, not the command line with the payload", async () => {
+      // The shape execFileSync really throws: the message is the command line, stderr has the reason.
+      const real = (fn: string) =>
+        Object.assign(new Error(`Command failed: npx convex run ${fn} ${"x".repeat(64_000)} --prod`), {
+          status: 1,
+          stderr: "✖ Failed to run function \"questions:sync\":\nError: [Request ID: abc] Server Error\nUncaught ConvexError: sync refused, nothing written:\nlab-0001: answer is not one of the options\n\n",
+        });
+      const f = fakeConvex([], { "questions:sync": () => { throw real("questions:sync"); } });
+      const err = (await main([], deps({ convexRun: f.convexRun })).catch((e: Error) => e)) as Error;
+      expect(err.message).toContain("sync refused, nothing written:");
+      expect(err.message).toContain("lab-0001: answer is not one of the options");
+      expect(err.message).not.toContain("xxxxxxxx");
+      expect(err.message.length).toBeLessThan(2000);
+      const pruneFail = fakeConvex([], { "questions:prune": () => { throw real("questions:prune"); } });
+      const pruneErr = (await main([], deps({ convexRun: pruneFail.convexRun })).catch((e: Error) => e)) as Error;
+      expect(pruneErr.message).toContain("in prune:");
+      expect(pruneErr.message).toContain("lab-0001: answer is not one of the options");
+      expect(pruneErr.message).not.toContain("xxxxxxxx");
+    });
+
     it("says only the archiving is missing when prune fails", async () => {
       const f = fakeConvex([], { "questions:prune": () => { throw new Error("boom"); } });
       const err = await main([], deps({ convexRun: f.convexRun })).catch((e: Error) => e);
@@ -157,6 +202,29 @@ describe("publish main", () => {
       const f = fakeConvex([], { "questions:sync": () => { throw new Error("sync refused, nothing written:\nlab-0001: answer is not one of the options"); } });
       await expect(main([], deps({ convexRun: f.convexRun }))).rejects.toThrow("sync refused, nothing written:");
     });
+  });
+
+  it("refuses a published id used twice before writing anything, even when the rows would land in different batches", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "quiz-publish-dup-"));
+    const prev = process.cwd();
+    try {
+      const rows = Array.from({ length: 3 }, (_, i) => ({
+        ...bankQuestion(),
+        id: i === 2 ? "lab-0001" : `lab-000${i + 1}`,
+        text: `Which lab number ${i} released a model in March 2023?`,
+      }));
+      mkdirSync(join(dir, "content", "questions"), { recursive: true });
+      writeFileSync(join(dir, "content", "questions", "a.json"), JSON.stringify(rows));
+      const f = fakeConvex([]);
+      process.chdir(dir);
+      vi.resetModules();
+      const fresh = await import("../../../scripts/publish.mts");
+      await expect(fresh.main([], deps({ convexRun: f.convexRun }))).rejects.toThrow(/1 published id\(s\) appear more than once:\n {2}lab-0001/);
+      expect(f.calls).toEqual([]);
+    } finally {
+      process.chdir(prev);
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("still syncs when the target's list cannot be read, since sync's own diff guards it", async () => {
@@ -180,5 +248,25 @@ describe("publish main", () => {
 
   it("rejects an unknown flag", async () => {
     await expect(main(["--prdo"], deps())).rejects.toThrow("usage: publish");
+  });
+});
+
+describe("failureReason", () => {
+  it("prefers the tail of stderr, at most 8 lines", () => {
+    const stderr = Array.from({ length: 12 }, (_, i) => `line ${i}`).join("\n");
+    const reason = failureReason(Object.assign(new Error("Command failed: x"), { stderr }));
+    expect(reason.split("\n")).toHaveLength(8);
+    expect(reason).toContain("line 11");
+    expect(reason).not.toContain("line 3");
+  });
+
+  it("accepts a Buffer stderr", () => {
+    expect(failureReason(Object.assign(new Error("Command failed: x"), { stderr: Buffer.from("boom\n") }))).toBe("boom");
+  });
+
+  it("falls back to the first line of an ordinary error, but never echoes a bare command line", () => {
+    expect(failureReason(new Error("network down\nmore"))).toBe("network down");
+    expect(failureReason(new Error(`Command failed: npx convex run questions:sync ${"x".repeat(5000)}`))).toContain("printed no error");
+    expect(failureReason("odd")).toBe("odd");
   });
 });

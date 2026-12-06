@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
+import { ConvexError } from "convex/values";
 import { describe, expect, it } from "vitest";
 
 import { internal } from "./_generated/api";
@@ -37,6 +38,13 @@ describe("questions:sync invariants (#72)", () => {
       unchanged: 1,
     });
     expect(await stored(t)).toHaveLength(2);
+  });
+
+  it("throws a ConvexError, so production does not redact the reason", async () => {
+    const t = convexTest(schema, modules);
+    const err = await sync(t, [row({ answer: "nope" })]).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ConvexError);
+    expect((err as ConvexError<string>).data).toContain("lab-0001: answer is not one of the options");
   });
 
   it("refuses a question without four options", async () => {

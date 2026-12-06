@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Infer } from "convex/values";
 
 import { internalMutation, internalQuery, query } from "./_generated/server";
@@ -148,7 +148,8 @@ const sameSource = (a: Source, b: Source) =>
  * It also refuses a batch that breaks the invariants `validate` enforces (four
  * options, an answer among them, the length caps from `LENGTH_CAPS`, a unique
  * id), so a hand-run `convex run` cannot bypass the gate. Nothing in the batch
- * is written when one row fails, because a thrown mutation rolls back.
+ * is written when one row fails, because a thrown mutation rolls back. It
+ * throws a `ConvexError`, so production shows the reason instead of redacting it.
  */
 export const sync = internalMutation({
   args: {
@@ -164,7 +165,7 @@ export const sync = internalMutation({
       seen.add(q.questionId);
       for (const problem of syncViolations(q)) problems.push(`${q.questionId}: ${problem}`);
     }
-    if (problems.length) throw new Error(`sync refused, nothing written:\n${problems.join("\n")}`);
+    if (problems.length) throw new ConvexError(`sync refused, nothing written:\n${problems.join("\n")}`);
 
     const now = Date.now();
     const existing = await ctx.db.query("questions").collect();
