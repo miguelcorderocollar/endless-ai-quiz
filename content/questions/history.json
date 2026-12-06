@@ -2230,7 +2230,7 @@
       "recommender-systems"
     ],
     "difficulty": 4,
-    "explanation": "BellKor's Pragmatic Chaos beat Netflix's own Cinematch algorithm by 10.06% on the hidden test set, the 10% bar required for the $1,000,000. The Ensemble, formed from merged teams, posted a 10.09% quiz-set result the day before the deadline, but prizes were judged on the test set.",
+    "explanation": "BellKor's Pragmatic Chaos beat Netflix's own Cinematch algorithm by 10.06% on the hidden test set, the 10% bar required for the $1,000,000. The Ensemble led the public quiz set at the deadline and matched that test score, but BellKor had submitted 20 minutes earlier, so the rules gave it the prize.",
     "source": {
       "kind": "wikipedia",
       "title": "Netflix Prize",
