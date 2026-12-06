@@ -18,7 +18,7 @@ import { STARTING_ELO } from "../src/lib/quiz/elo";
 const modules = import.meta.glob("./**/*.*s");
 
 const fixture = (questionId: string, category = "concepts") => ({
-  questionId, text: `${questionId}?`, options: ["yes", "no"], answer: "yes",
+  questionId, text: `${questionId}?`, options: ["yes", "no", "maybe", "never"], answer: "yes",
   category, difficulty: 1, explanation: "Fixture",
   source: { kind: "wikipedia" as const, title: "Fixture", label: "Wikipedia" },
   tags: ["t"], addedAt: "2026-01-01",

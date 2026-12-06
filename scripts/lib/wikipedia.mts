@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 import { createHash } from "crypto";
 
+import { type HttpClient, createHttpClient } from "./http.mts";
+
 const CACHE_DIR = join(process.cwd(), "scripts", ".cache", "wikipedia");
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const API = "https://en.wikipedia.org/w/api.php";
@@ -36,10 +38,17 @@ function writeCache(title: string, entry: CacheEntry) {
   writeFileSync(cachePath(title), JSON.stringify(entry));
 }
 
-/** One lead-section lookup: the resolved title and text, or why there is none. */
+/**
+ * One lead-section lookup: the resolved title and text, or why there is none.
+ * `transient` means the lookup itself failed (Wikipedia was busy or down), so
+ * nothing is known about the article.
+ */
 export type WikiIntroResult =
   | { ok: true; title: string; intro: string }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; transient?: boolean };
+
+/** The default client: Wikipedia asks for serial use, so a little more than one request a second would be rude. */
+const wikiClient = createHttpClient({ minIntervalMs: 300, retries: 2, baseDelayMs: 1500 });
 
 type WikiApiResponse = {
   query?: {
@@ -49,19 +58,79 @@ type WikiApiResponse = {
   };
 } | null;
 
-async function request(url: string): Promise<WikiApiResponse> {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    try {
-      const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
-      const body = await res.text();
-      if (body.trimStart().startsWith("{")) return JSON.parse(body) as WikiApiResponse;
-    } catch {
-      /* fall through to backoff */
-    }
-    await new Promise((r) => setTimeout(r, 800 * 2 ** attempt));
+/**
+ * Follows the API's `normalized` and `redirects` maps to the final title. They
+ * chain: "vLLM" is first normalized to "VLLM", which then redirects to the real
+ * page, so a single lookup lands on a title that is not in the result.
+ */
+export function finalTitle(canonical: Map<string, string>, title: string): string {
+  let current = title;
+  for (let hops = 0; hops < 5; hops++) {
+    const next = canonical.get(current);
+    if (next === undefined || next === current) break;
+    current = next;
   }
-  return null;
+  return current;
 }
+
+/** API-level errors that mean "later" even though the HTTP status was 200. */
+const BUSY_CODES = new Set(["ratelimited", "maxlag", "readonly"]);
+
+/** After this many failed calls in a row, Wikipedia is treated as down for the rest of the run. */
+export const BREAKER_LIMIT = 2;
+
+/**
+ * Builds the API caller. It returns `null` when the call failed (network, 429,
+ * 5xx after the client's own retries, or an API "busy" error): callers report
+ * that as transient, never as a missing article.
+ *
+ * It also trips a breaker: once `BREAKER_LIMIT` calls fail back to back (a rate
+ * limit that outlasts every retry, or an outage), further calls return `null`
+ * at once. Otherwise a run against a host that is saying "come back in a
+ * minute" spends minutes of backoff on each of hundreds of questions, and the
+ * answer is the same: they are all `unchecked`.
+ */
+export function makeRequest({
+  client = wikiClient,
+  tries = 2,
+  sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+}: {
+  client?: HttpClient;
+  tries?: number;
+  sleep?: (ms: number) => Promise<void>;
+} = {}) {
+  let failedInARow = 0;
+  const fail = () => {
+    failedInARow++;
+    return null;
+  };
+
+  return async function request(url: string): Promise<WikiApiResponse> {
+    if (failedInARow >= BREAKER_LIMIT) return null;
+    // The client retries HTTP-level trouble itself; this loop is for a 200 whose
+    // body says "busy" or is not JSON, which it cannot see.
+    for (let attempt = 0; attempt < tries; attempt++) {
+      try {
+        const res = await client.request(url, { headers: { "User-Agent": USER_AGENT } });
+        if (!res.ok) return fail();
+        const body = await res.text();
+        if (body.trimStart().startsWith("{")) {
+          const data = JSON.parse(body) as NonNullable<WikiApiResponse> & { error?: { code?: string } };
+          if (!BUSY_CODES.has(data.error?.code ?? "")) {
+            failedInARow = 0;
+            return data;
+          }
+        }
+      } catch {
+        return fail();
+      }
+      if (attempt < tries - 1) await sleep(1000 * 2 ** attempt * (0.5 + Math.random() / 2));
+    }
+    return fail();
+  };
+}
+
+const request = makeRequest();
 
 const DISAMBIGUATION = /^(disambiguation|list of|index of|outline of|timeline of|glossary of)/i;
 const DISAMBIGUATION_BODY = /^[^.!?]{0,120}\bmay refer to\b/i;
@@ -122,7 +191,7 @@ export async function resolveIntros(
 
     if (!data) {
       for (const title of batch) {
-        out.set(title, { ok: false, reason: "wikipedia api unreachable" });
+        out.set(title, { ok: false, reason: "wikipedia api unreachable", transient: true });
       }
       continue;
     }
@@ -137,15 +206,15 @@ export async function resolveIntros(
     }
 
     for (const original of batch) {
-      const finalTitle = canonical.get(original) ?? original;
-      const extract = byTitle.get(finalTitle);
+      const resolved = finalTitle(canonical, original);
+      const extract = byTitle.get(resolved);
 
       if (extract === undefined) {
         out.set(original, { ok: false, reason: "wikipedia api returned no entry" });
         continue;
       }
 
-      const problem = classify(finalTitle, extract);
+      const problem = classify(resolved, extract);
       if (problem) {
         out.set(original, { ok: false, reason: problem.reason });
         continue;
@@ -154,21 +223,25 @@ export async function resolveIntros(
       const existing = readCache(original);
       writeCache(original, {
         fetchedAt: new Date().toISOString(),
-        title: finalTitle,
+        title: resolved,
         intro: extract!,
         ...(existing?.text ? { text: existing.text, textFetchedAt: existing.textFetchedAt } : {}),
       });
-      out.set(original, { ok: true, title: finalTitle, intro: extract! });
+      out.set(original, { ok: true, title: resolved, intro: extract! });
     }
   }
 
   return out;
 }
 
-/** Fetches the whole article for one title. Only used to soften an intro miss into a warning. */
+/**
+ * Fetches the whole article for one title. Only used to soften an intro miss
+ * into a warning. `null` means the article has no text; `undefined` means the
+ * fetch failed and nothing is known.
+ */
 export async function fetchFullText(
   title: string,
-): Promise<string | null> {
+): Promise<string | null | undefined> {
   const cached = readCache(title);
   if (cached?.text && Date.now() - Date.parse(cached.textFetchedAt ?? cached.fetchedAt) < CACHE_TTL_MS) {
     return cached.text;
@@ -176,7 +249,7 @@ export async function fetchFullText(
 
   const url = `${API}?action=query&format=json&formatversion=2&redirects=1&prop=extracts&explaintext=1&titles=${encodeURIComponent(title)}`;
   const data = await request(url);
-  if (!data) return null;
+  if (!data) return undefined;
 
   const page = (data.query?.pages ?? [])[0];
   const extract = page?.missing !== undefined ? null : (page?.extract ?? null);

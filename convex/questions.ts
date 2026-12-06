@@ -1,10 +1,11 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Infer } from "convex/values";
 
 import { internalMutation, internalQuery, query } from "./_generated/server";
 import { drawPageOf } from "../src/lib/quiz/core";
 import schema, { questionFields } from "./schema";
 import { questionDigest } from "../src/lib/questions/digest";
+import { syncViolations } from "../src/lib/questions/limits";
 import { optionalUser } from "./access";
 import type { QueryCtx } from "./_generated/server";
 
@@ -141,7 +142,14 @@ const sameSource = (a: Source, b: Source) =>
  * Upsert one batch of the validated bank. Internal on purpose: publish via
  * authenticated `npx convex run` (see `scripts/publish.mts`), never from the
  * client. Matches per stable `questionId`: inserts new rows, patches changed
- * ones. Run `prune` afterwards to archive rows deleted from git.
+ * ones; it never archives, `prune` does that afterwards for rows deleted from
+ * git.
+ *
+ * It also refuses a batch that breaks the invariants `validate` enforces (four
+ * options, an answer among them, the length caps from `LENGTH_CAPS`, a unique
+ * id), so a hand-run `convex run` cannot bypass the gate. Nothing in the batch
+ * is written when one row fails, because a thrown mutation rolls back. It
+ * throws a `ConvexError`, so production shows the reason instead of redacting it.
  */
 export const sync = internalMutation({
   args: {
@@ -150,6 +158,15 @@ export const sync = internalMutation({
   },
   returns: v.object({ inserted: v.number(), updated: v.number(), unchanged: v.number() }),
   handler: async (ctx, args) => {
+    const seen = new Set<string>();
+    const problems: string[] = [];
+    for (const q of args.questions) {
+      if (seen.has(q.questionId)) problems.push(`${q.questionId}: appears twice in the batch`);
+      seen.add(q.questionId);
+      for (const problem of syncViolations(q)) problems.push(`${q.questionId}: ${problem}`);
+    }
+    if (problems.length) throw new ConvexError(`sync refused, nothing written:\n${problems.join("\n")}`);
+
     const now = Date.now();
     const existing = await ctx.db.query("questions").collect();
     const byId = new Map(existing.map((d) => [d.questionId, d]));

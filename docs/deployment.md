@@ -72,8 +72,13 @@ but never hand-edit it — `convex dev` / `convex deploy` regenerate it.
 ```bash
 npm run validate                  # must pass before anything ships
 npx tsx scripts/publish.mts       # syncs the bank to dev
-npx tsx scripts/publish.mts --prod  # syncs the bank to prod
+npx tsx scripts/publish.mts --prod  # syncs the bank to prod, after you type "prod"
 ```
+
+Flags: `--yes` skips the production prompt (the only way to publish `--prod` from a
+script or CI; without a terminal the prompt refuses). `--force` lets `--prod` publish
+from a dirty tree (dev only warns). `--check` (with `--prod`, or `CONVEX_CHECK_URL`) is the read-only drift
+report below and never calls the CLI.
 
 Rules:
 
@@ -88,10 +93,29 @@ Rules:
   already `archived`, so a live question cannot be destroyed by one mistake. Check
   `npx convex data questions --deployment <dev|prod> --limit 400` first. `publish.mts`
   never calls it.
-- Publish only from a clean tree (`git status` clean).
-- Sync is idempotent per `questionId`: inserts new rows, patches changed ones,
-  archives published rows removed from git. Adding one question costs one write.
-- Full-content fingerprint short-circuits unchanged banks (no write at all).
+- Publish to production only from a clean tree. `publish.mts --prod` refuses
+  uncommitted changes to tracked files, and new files under `content/` or
+  `convex/`, unless `--force`. Dev only warns, since it is disposable. Either way a
+  dirty publish records `<sha>-dirty` as the commit on each row it writes.
+- A bank with a published id used twice is refused before anything is written (the
+  two rows could land in different batches, and sync would overwrite one).
+- `--prod` shows the target, the diff (`+added ~changed -removed`) and the commit,
+  then needs the word `prod` typed. A bank that already matches the target prompts
+  for nothing and writes nothing.
+- Sync is idempotent per `questionId`: it inserts new rows and patches changed ones.
+  It never archives; `questions:prune` archives published rows removed from git
+  (`publish.mts` runs it last). Adding one question costs one write.
+- Publishing is not atomic. Rows go up in a few size-packed `convex run` calls
+  (about 64 KB of JSON each, since `convex run` takes its arguments as a single argv
+  string), so a failure leaves the target partly synced. The error says which batch
+  failed and that prune has not run; re-run the same command, because sync leaves
+  rows already written alone.
+- `questions:sync` itself refuses a batch whose rows break the invariants `validate`
+  enforces (four options, an answer among them, the `LENGTH_CAPS` limits, a unique
+  id), so a hand-run `npx convex run questions:sync` cannot bypass the gate. Nothing
+  in a refused batch is written.
+- The diff against the target (all fields, answers included) short-circuits unchanged
+  banks: no write at all.
 - Only `status: "published"` questions ship.
 - Writes go through the internal `questions:sync` mutation via authenticated
   `npx convex run`, so publishing needs CLI login — the shipped client cannot

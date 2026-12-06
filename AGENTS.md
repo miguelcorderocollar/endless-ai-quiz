@@ -9,7 +9,7 @@ Some code still predates that decision; the roadmap issues track the migration.
 ## Commands
 
 - `npm run dev` starts the app.
-- `npm run validate` checks every question for schema, answer integrity, distractor shape, balance, and source grounding.
+- `npm run validate` checks every question for schema, unique ids, answer integrity, distractor shape, answer-length bias, and source grounding. A check that could not run (Wikipedia or a site was busy or slow) is the warning `unchecked`, not an error, but a live run that left any unchecked exits 1 ("validate INCOMPLETE") unless `--allow-unchecked`: re-run it.
 - `npm run validate:offline` skips live Wikipedia and URL checks.
 - `npm run typecheck` runs TypeScript.
 - `npm run lint` runs ESLint.
@@ -28,7 +28,7 @@ Some code still predates that decision; the roadmap issues track the migration.
 - `npm run review` builds `review/review.html`, a self-contained page for human review of draft questions (search, filter, per-ID verdicts). It also shows a `near-duplicate` flag when `npm run dupe` has run, read from `data/dupe/pairs.json`. It stays offline and keyless: the flags are whatever dupe already decided, never a fresh model call.
 - `npm run review:serve` builds it and serves it at `http://localhost:8901/review.html`.
 - `npx convex dev` syncs the backend to your dev deployment (watch mode); `npm run dev` is the frontend.
-- `npx tsx scripts/publish.mts` syncs the validated bank to dev (`--prod` for prod).
+- `npx tsx scripts/publish.mts` syncs the validated bank to dev (`--prod` for prod, which asks you to type `prod`; `--yes` skips that for a script, `--force` lets `--prod` publish from a dirty tree, recorded as `<sha>-dirty`; dev only warns; `--check` is the read-only drift report). Details: `docs/deployment.md`.
 - `npm start` inside `apps/mobile` runs the Expo app (issue #18). Copy `apps/mobile/.env.example` to `.env` and set `EXPO_PUBLIC_CONVEX_URL` first. It needs no Android SDK: Expo Go runs the JS and EAS Build compiles in the cloud.
 - `npm run check:mobile` runs the native app's `typecheck` and `lint` (`npm --prefix apps/mobile run …`). `verify` and CI run it; the root `typecheck` skips the app, and the root `test` picks up only its pure helpers. The app lint is the react-hooks rules, run by the root's ESLint (`apps/mobile/eslint.config.mjs`), because the app's TypeScript 7 has no JS API for typescript-eslint. Typecheck needs `npm ci --prefix apps/mobile`; `npm test` does not.
 
