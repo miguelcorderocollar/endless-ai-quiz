@@ -1,4 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import {
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "@/components/Text";
 import Svg, { G, Line, Polyline, Text as SvgText } from "react-native-svg";
 
 import {
@@ -6,7 +10,7 @@ import {
   CHART_MIN_SPAN,
   GRID_FRACTIONS,
 } from "@shared/lib/quiz/histogram";
-import { colors, fonts, label } from "@/theme";
+import { colors, fonts, label, textStyle, type } from "@/theme";
 
 /**
  * The Elo-over-time chart (`src/components/Stats.tsx` on the web), redrawn in
@@ -73,7 +77,7 @@ const PAD_TOP_FRACTION = 28 / 220;
 const PAD_BOTTOM_FRACTION = 22 / 220;
 
 /** The web's label size, used directly because the drawing is 1:1. */
-const LABEL_SIZE = 11;
+const LABEL_SIZE = type.label.size;
 
 export type EloPoint = { t: number; r: number };
 
@@ -249,9 +253,7 @@ export function Distribution({
 
 const styles = StyleSheet.create({
   blank: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 22,
+    ...textStyle("bodySm"),
     color: colors.muted,
     maxWidth: 380,
   },
@@ -264,9 +266,7 @@ const styles = StyleSheet.create({
   },
   axisLabel: { ...label, color: colors.muted },
   caption: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 22,
+    ...textStyle("bodySm"),
     color: colors.muted,
     marginTop: 16,
     maxWidth: 480,

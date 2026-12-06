@@ -227,15 +227,15 @@ export default function ProfilePage() {
           <ProfileHeaderSkeleton />
         ) : guest ? (
           <>
-            <h1 className="mt-3 font-display text-3xl">Playing as guest</h1>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+            <h1 className="mt-3 font-display text-title">Playing as guest</h1>
+            <p className="mt-4 max-w-sm text-body-sm text-muted">
               Your Elo and done list live on this device only. Sign in to keep them on
               every device.
             </p>
             <button
               type="button"
               onClick={() => setPopup("signin")}
-              className="label mt-8 w-fit cursor-pointer border border-signal bg-signal px-6 py-3 text-ink transition-colors hover:bg-paper hover:border-paper"
+              className="action min-h-target inline-flex items-center justify-center mt-8 w-fit cursor-pointer border border-signal bg-signal px-6 py-3 text-ink transition-colors hover:bg-paper hover:border-paper"
             >
               sign in
             </button>
@@ -243,7 +243,7 @@ export default function ProfilePage() {
         ) : (
           <>
             <div className="mt-3 flex items-center justify-between gap-4">
-              <h1 className="font-display text-3xl leading-none">
+              <h1 className="font-display text-title">
                 {displayMe?.displayName ?? displayMe?.handle ?? "player"}
               </h1>
               <div className="flex items-center gap-4">
@@ -286,7 +286,7 @@ export default function ProfilePage() {
 
         <div className="mt-8 border-t border-ink-line pt-6">
           <p className="label text-muted">elo rating</p>
-          <p className="mt-2 font-display text-7xl leading-none tracking-tight">
+          <p className="mt-2 font-display text-stat">
             {stats?.rating ?? progress.rating}
           </p>
           <p className="label mt-4 text-muted">
@@ -304,7 +304,7 @@ export default function ProfilePage() {
                 type="button"
                 onClick={() => setTab(t)}
                 aria-pressed={tab === t}
-                className={`label cursor-pointer border px-4 py-2 transition-colors ${
+                className={`action min-h-target inline-flex items-center justify-center cursor-pointer border px-4 py-2 transition-colors ${
                   tab === t
                     ? "border-signal bg-signal text-ink"
                     : "border-ink-line text-muted hover:text-signal"
@@ -371,17 +371,17 @@ export default function ProfilePage() {
           <section aria-label="danger zone" className="mt-8 border-t border-ink-line pt-6">
             <p className="label mb-4 text-muted">danger zone</p>
             <div className="flex items-center gap-6">
-              <button type="button" onClick={() => setPopup("reset")} className="label cursor-pointer text-fail">reset progress</button>
+              <button type="button" onClick={() => setPopup("reset")} className="label hit cursor-pointer text-fail">reset progress</button>
               <DeleteAccount />
             </div>
           </section>
         ) : null}
-        <Link href="/privacy" className="label mt-8 w-fit text-muted hover:text-signal">privacy notice</Link>
+        <Link href="/privacy" className="label hit mt-8 w-fit text-muted hover:text-signal">privacy notice</Link>
         <InstallRow />
 
         <Link
           href="/"
-          className="label mt-10 w-fit cursor-pointer text-muted transition-colors hover:text-signal"
+          className="label hit mt-10 w-fit cursor-pointer text-muted transition-colors hover:text-signal"
         >
           ← keep playing
         </Link>
@@ -437,12 +437,12 @@ function ResetConfirm({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm leading-relaxed text-muted">
+      <p className="text-body-sm text-muted">
         This deletes every answer you have given: Elo drops back to 1000, your streak,
         per-category accuracy, and done list are wiped. Your account, handle, and
         role stay. <span className="text-fail">There is no undo.</span>
       </p>
-      {error ? <span className="text-xs leading-snug text-fail">{error}</span> : null}
+      {error ? <span className="text-caption text-fail">{error}</span> : null}
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -458,14 +458,14 @@ function ResetConfirm({
               },
             );
           }}
-          className="label cursor-pointer border border-fail bg-fail px-5 py-2.5 text-ink transition-colors hover:bg-paper hover:border-paper disabled:opacity-50"
+          className="action min-h-target inline-flex items-center justify-center cursor-pointer border border-fail bg-fail px-5 py-2.5 text-ink transition-colors hover:bg-paper hover:border-paper disabled:opacity-50"
         >
           {busy ? "resetting…" : "yes, reset everything"}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="label cursor-pointer text-muted transition-colors hover:text-signal"
+          className="label hit cursor-pointer text-muted transition-colors hover:text-signal"
         >
           cancel
         </button>
@@ -503,12 +503,12 @@ function DisplayNameForm({
         onChange={(event) => setName(event.target.value)}
         maxLength={40}
         placeholder="what should we call you"
-        className="border-b border-ink-line bg-transparent py-1.5 text-sm text-paper placeholder:text-muted/50 focus:border-signal focus:outline-none"
+        className="border-b border-ink-line bg-transparent py-1.5 text-body-sm text-paper placeholder:text-muted/50 focus:border-signal focus:outline-none"
       />
-      {error ? <span className="text-xs leading-snug text-fail">{error}</span> : null}
+      {error ? <span className="text-caption text-fail">{error}</span> : null}
       <button
         type="submit"
-        className="label w-fit cursor-pointer border border-signal bg-signal px-6 py-2.5 text-ink transition-colors hover:bg-paper hover:border-paper"
+        className="action min-h-target inline-flex items-center justify-center w-fit cursor-pointer border border-signal bg-signal px-6 py-2.5 text-ink transition-colors hover:bg-paper hover:border-paper"
       >
         save
       </button>

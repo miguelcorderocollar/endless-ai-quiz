@@ -1,7 +1,10 @@
 import { watchOutboxRetries } from "@shared/lib/answers/outboxCore";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { StyleSheet, Text } from "react-native";
+import {
+  StyleSheet,
+} from "react-native";
+import { Text } from "@/components/Text";
 
 import { answer as answerRef, me as meRef } from "@/lib/api";
 import { syncOnSignIn } from "@/lib/account";

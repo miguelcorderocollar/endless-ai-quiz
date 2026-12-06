@@ -347,10 +347,10 @@ export function Quiz({
       {exhausted ? (
         <main className="flex flex-1 flex-col pt-6">
           <p className="label text-muted">bank complete</p>
-          <h1 className="mt-3 font-display text-3xl">Every question, answered right</h1>
+          <h1 className="mt-3 font-display text-title">Every question, answered right</h1>
           <Link
             href="/profile"
-            className="label mt-8 w-fit cursor-pointer border border-signal bg-signal px-6 py-3 text-ink transition-colors hover:bg-paper hover:border-paper"
+            className="action min-h-target inline-flex items-center justify-center mt-8 w-fit cursor-pointer border border-signal bg-signal px-6 py-3 text-ink transition-colors hover:bg-paper hover:border-paper"
           >
             see your done list
           </Link>
@@ -360,7 +360,7 @@ export function Quiz({
           {current ? (
             <>
               <div key={current.id} className="stagger pt-3">
-                <h1 className="mt-3 font-display text-[1.75rem] leading-[1.25] text-balance sm:text-4xl">
+                <h1 className="mt-3 font-display text-question text-balance sm:text-question-wide">
                   {current.text}
                 </h1>
               </div>
@@ -397,7 +397,7 @@ export function Quiz({
                         >
                           {letter}
                         </kbd>
-                        <span className="text-[0.95rem] leading-snug">{option}</span>
+                        <span className="text-body">{option}</span>
                       </button>
                     </li>
                   );
@@ -409,7 +409,7 @@ export function Quiz({
                 <div className="mt-4 text-muted">
                   <p role="alert">{answerError}</p>
                   <button type="button" onClick={nextQuestion}
-                    className="label mt-3 cursor-pointer border border-ink-line px-4 py-2 hover:text-signal">
+                    className="action min-h-target inline-flex items-center justify-center mt-3 cursor-pointer border border-ink-line px-4 py-2 hover:text-signal">
                     skip this question
                   </button>
                 </div>
@@ -437,26 +437,26 @@ export function Quiz({
 function Masthead({ progress }: { progress: SavedProgress }) {
   return (
     <header className="flex items-center justify-between border-b border-ink-line py-4">
-      <span className="font-display text-2xl tracking-tight">
-        <Link href="/" aria-label="back to the game">
+      <span className="font-display text-brand">
+        <Link href="/" aria-label="back to the game" className="hit">
           Endless <span className="text-signal">AI</span>
         </Link>
       </span>
       <div className="flex items-center gap-5">
         <SyncStatus />
         <span className="label text-muted">
-          elo <span className="ml-1.5 font-mono text-sm text-paper">{progress.rating}</span>
+          elo <span className="ml-1.5 font-mono text-body-sm text-paper">{progress.rating}</span>
         </span>
         <Link
           href="/categories"
-          className="label cursor-pointer text-muted transition-colors hover:text-signal"
+          className="label hit cursor-pointer text-muted transition-colors hover:text-signal"
         >
           cats
         </Link>
         <Link
           href="/profile"
           aria-label="profile and settings"
-          className="text-muted transition-colors hover:text-signal"
+          className="hit text-muted transition-colors hover:text-signal"
         >
           <svg
             width="17"
@@ -495,7 +495,7 @@ function Reveal({
   return (
     <div className="rise mt-7 border-t border-ink-line pt-5">
       <p className="label text-signal">{correct ? "correct" : "not quite"}</p>
-      <p className="mt-3 text-[0.95rem] leading-relaxed text-paper/85">{question.explanation}</p>
+      <p className="mt-3 text-body-long text-paper/85">{question.explanation}</p>
 
       <div className="mt-5 flex flex-wrap items-center gap-5">
         <button
@@ -504,7 +504,7 @@ function Reveal({
           onClick={onNext}
           aria-keyshortcuts="Enter ArrowRight"
           title="press Enter or →"
-          className="label cursor-pointer border border-signal bg-signal px-5 py-2.5 text-ink transition-colors hover:bg-paper hover:border-paper"
+          className="action min-h-target inline-flex items-center justify-center gap-2 cursor-pointer border border-signal bg-signal px-5 py-2.5 text-ink transition-colors hover:bg-paper hover:border-paper"
         >
           next <span aria-hidden="true" className="opacity-60">⏎</span>
         </button>
@@ -516,7 +516,7 @@ function Reveal({
             rel="noopener noreferrer"
             aria-keyshortcuts="?"
             title="press ? to open"
-            className="label group inline-flex items-center gap-2 text-muted transition-colors hover:text-signal"
+            className="label hit group inline-flex items-center gap-2 text-muted transition-colors hover:text-signal"
           >
             learn
             <span className="transition-transform group-hover:translate-x-0.5">→</span>

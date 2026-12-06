@@ -1,7 +1,11 @@
-import { ScrollView, StyleSheet, Text } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+} from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { colors, fonts, GUTTER, label } from "@/theme";
+import { colors, fonts, GUTTER, label, textStyle } from "@/theme";
 
 /**
  * Mirrors the web app's "No Convex URL" shell (`ConvexClientProvider.tsx`): a
@@ -31,15 +35,12 @@ const styles = StyleSheet.create({
   body: { padding: GUTTER, paddingTop: 56, flex: 1 },
   kicker: { color: colors.muted },
   title: {
-    fontFamily: fonts.display,
-    fontSize: 32,
+    ...textStyle("title"),
     color: colors.paper,
     marginTop: 12,
   },
   copy: {
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    lineHeight: 23,
+    ...textStyle("bodySm"),
     color: colors.muted,
     marginTop: 18,
   },

@@ -237,8 +237,8 @@ export function QuizFromConvex() {
         <Shell>
           <main className="flex flex-1 flex-col pt-14">
             <p className="label text-muted">no connection</p>
-            <h1 className="mt-3 font-display text-3xl">Nothing saved here yet</h1>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+            <h1 className="mt-3 font-display text-title">Nothing saved here yet</h1>
+            <p className="mt-4 max-w-sm text-body-sm text-muted">
               The quiz lives on this device after one visit with a connection.
               Connect once and it keeps working without one.
             </p>
@@ -252,16 +252,16 @@ export function QuizFromConvex() {
           <p className="label text-muted">
             {completed > 0 ? "bank complete" : "empty bank"}
           </p>
-          <h1 className="mt-3 font-display text-3xl">
+          <h1 className="mt-3 font-display text-title">
             {completed > 0
               ? "Every question, answered right"
               : "Nothing published yet"}
           </h1>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+          <p className="mt-4 max-w-sm text-body-sm text-muted">
             {completed > 0 ? (
               <Link
                 href="/profile"
-                className="label cursor-pointer text-muted transition-colors hover:text-signal"
+                className="label hit cursor-pointer text-muted transition-colors hover:text-signal"
               >
                 see your done list →
               </Link>

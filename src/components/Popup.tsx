@@ -56,12 +56,12 @@ export function Popup({
             type="button"
             onClick={onClose}
             aria-label="close"
-            className="label cursor-pointer text-muted transition-colors hover:text-signal"
+            className="label hit cursor-pointer text-muted transition-colors hover:text-signal"
           >
             ×
           </button>
         </div>
-        <h2 className="mt-2 font-display text-2xl">{title}</h2>
+        <h2 className="mt-2 font-display text-heading">{title}</h2>
         <div className="mt-5">{children}</div>
       </div>
     </div>

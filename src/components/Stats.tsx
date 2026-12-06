@@ -27,7 +27,7 @@ export function EloChart({
 }) {
   if (points.length < 2) {
     return (
-      <p className="max-w-sm text-sm leading-relaxed text-muted">
+      <p className="max-w-sm text-body-sm text-muted">
         Answer more questions and your line draws itself here.
       </p>
     );
@@ -97,7 +97,7 @@ export function Distribution({
 }) {
   if (count === 0) {
     return (
-      <p className="max-w-sm text-sm leading-relaxed text-muted">
+      <p className="max-w-sm text-body-sm text-muted">
         No rated players yet — play and you set the curve.
       </p>
     );
@@ -121,7 +121,7 @@ export function Distribution({
         <span>1600</span>
         <span>2400</span>
       </div>
-      <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
+      <p className="mt-4 max-w-md text-body-sm text-muted">
         {percentile !== null && rating !== null ? (
           <>
             This is the rating distribution of {count} players

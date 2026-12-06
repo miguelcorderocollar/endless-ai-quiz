@@ -14,11 +14,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
+  useWindowDimensions,
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useConvexAuth } from "convex/react";
@@ -59,7 +60,7 @@ import {
   sourceHref,
   sourceLabel,
 } from "@shared/lib/questions/schema";
-import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
+import { action, BOTTOM_INSET, colors, GUTTER, label, questionStyle, textStyle } from "@/theme";
 
 type Phase = "question" | "revealed";
 
@@ -72,6 +73,7 @@ const REORDER_AT = 5;
 const LETTERS = ["A", "B", "C", "D"] as const;
 
 export default function QuizScreen() {
+  const { width } = useWindowDimensions();
   const reduceMotion = usePrefersReducedMotion();
 
   const progress = useSyncExternalStore(
@@ -365,7 +367,7 @@ export default function QuizScreen() {
             showsVerticalScrollIndicator={false}
           >
             <Rise enabled={motion}>
-              <Text style={styles.question}>{current.text}</Text>
+              <Text style={[styles.question, questionStyle(width)]}>{current.text}</Text>
             </Rise>
 
             <View style={styles.options}>
@@ -588,9 +590,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
   question: {
-    fontFamily: fonts.display,
-    fontSize: 30,
-    lineHeight: 37,
     color: colors.paper,
     marginTop: 12,
   },
@@ -619,9 +618,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   optionLabel: {
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    lineHeight: 21,
+    ...textStyle("body"),
     flex: 1,
   },
   onInk: { color: colors.paper },
@@ -638,9 +635,7 @@ const styles = StyleSheet.create({
   verdictRight: { color: colors.signal },
   verdictWrong: { color: colors.fail },
   explanation: {
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    lineHeight: 24,
+    ...textStyle("bodyLong"),
     color: "rgba(242,239,233,0.85)",
     marginTop: 12,
   },
@@ -658,22 +653,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   nextPressed: { backgroundColor: colors.paper, borderColor: colors.paper },
-  nextLabel: { ...label, color: colors.ink },
+  nextLabel: { ...action, color: colors.ink },
   learn: { paddingVertical: 10 },
   learnPressed: { opacity: 0.6 },
   learnLabel: { ...label, color: colors.muted },
 
   kicker: { color: colors.muted },
   title: {
-    fontFamily: fonts.display,
-    fontSize: 30,
+    ...textStyle("title"),
     color: colors.paper,
     marginTop: 12,
   },
   copy: {
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    lineHeight: 23,
+    ...textStyle("bodySm"),
     color: colors.muted,
     marginTop: 16,
   },

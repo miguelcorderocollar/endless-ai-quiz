@@ -1,6 +1,11 @@
 import * as WebBrowser from "expo-web-browser";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "@/components/Text";
 
 import { buildDoneList, resolveDoneList } from "@shared/lib/answers/doneList";
 import {
@@ -8,7 +13,7 @@ import {
   sourceLabel,
   type Question,
 } from "@shared/lib/questions/schema";
-import { colors, fonts, label } from "@/theme";
+import { colors, label, textStyle, type } from "@/theme";
 
 /**
  * The web's `DoneList.tsx` (`src/components/DoneList.tsx`), screen for screen.
@@ -103,18 +108,14 @@ function Row({ q, correct }: { q: Question; correct: boolean }) {
 
 const styles = StyleSheet.create({
   headline: {
-    fontFamily: fonts.display,
-    fontSize: 64,
-    lineHeight: 72,
+    ...textStyle("stat"),
     marginTop: 8,
     color: colors.paper,
   },
-  headlineTotal: { fontSize: 30, color: colors.muted },
+  headlineTotal: { fontSize: type.title.size, color: colors.muted },
   subhead: { color: colors.muted, marginTop: 16 },
   blank: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 22,
+    ...textStyle("bodySm"),
     color: colors.muted,
     marginTop: 40,
     maxWidth: 380,
@@ -126,9 +127,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   rowText: {
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    lineHeight: 20,
+    ...textStyle("body"),
     color: "rgba(242,239,233,0.9)",
   },
   missText: { color: colors.fail, marginTop: 8 },
