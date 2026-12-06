@@ -2885,7 +2885,7 @@
       "systolic-array"
     ],
     "difficulty": 5,
-    "explanation": "The 2017 ISCA paper describes 256x256 MACs doing 8-bit multiply-adds, 65,536 in total, built for inference. Later TPU generations use 128x128 matrix units, which is the usual wrong answer.",
+    "explanation": "The 2017 ISCA paper describes 256x256 MACs doing 8-bit multiply-adds, 65,536 in total, built for inference. TPU v2 through v5 moved to 128x128 matrix units, which is the usual wrong answer.",
     "source": {
       "kind": "url",
       "url": "https://arxiv.org/abs/1704.04760",
