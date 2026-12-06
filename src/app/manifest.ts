@@ -48,23 +48,23 @@ export default function manifest(): MetadataRoute.Manifest {
     // Captures of the real app; see `public/screenshots/`.
     screenshots: [
       {
-        src: "/screenshots/quiz-narrow.png",
+        src: "/screenshots/quiz-narrow.webp",
         sizes: "780x1688",
-        type: "image/png",
+        type: "image/webp",
         form_factor: "narrow",
         label: "A question with four options",
       },
       {
-        src: "/screenshots/answer-narrow.png",
+        src: "/screenshots/answer-narrow.webp",
         sizes: "780x1688",
-        type: "image/png",
+        type: "image/webp",
         form_factor: "narrow",
         label: "Instant feedback, with the reason and a source",
       },
       {
-        src: "/screenshots/quiz-wide.png",
+        src: "/screenshots/quiz-wide.webp",
         sizes: "1280x720",
-        type: "image/png",
+        type: "image/webp",
         form_factor: "wide",
         label: "The quiz on a desktop window",
       },

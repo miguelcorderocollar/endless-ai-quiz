@@ -174,7 +174,10 @@ async function handleDocument(request, url) {
     }
     return response;
   } catch {
-    return cachedDocument(key);
+    // Only a navigation may fall back to a different document. A manifest
+    // request answered with HTML would be parsed as a broken manifest.
+    if (request.mode === "navigate") return cachedDocument(key);
+    return (await cache.match(key)) ?? Response.error();
   }
 }
 
@@ -194,11 +197,51 @@ async function handleAsset(request) {
   return response;
 }
 
-/** Drops the oldest entries (`keys()` is insertion order) beyond the cap. */
+/**
+ * Drops the oldest entries (`keys()` is insertion order) beyond the cap, but
+ * never one the current build still needs. A chunk whose hash survives a
+ * deploy (the framework runtime, fonts, the icons) is stored once and so is
+ * always the oldest entry; evicting it would leave the cached HTML pointing at
+ * a file that is gone, a blank screen on the next offline launch. Only entries
+ * nothing references count against the cap.
+ */
 async function trimAssetCache(cache) {
   const keys = await cache.keys();
-  const surplus = keys.slice(0, Math.max(0, keys.length - MAX_ASSET_ENTRIES));
-  await Promise.all(surplus.map((key) => cache.delete(key)));
+  const excess = keys.length - MAX_ASSET_ENTRIES;
+  if (excess <= 0) return;
+  const needed = await referencedPaths(cache);
+  const evictable = keys.filter((key) => {
+    const { pathname } = new URL(key.url);
+    return !needed.has(pathname) && !pathname.startsWith("/icons/");
+  });
+  await Promise.all(evictable.slice(0, excess).map((key) => cache.delete(key)));
+}
+
+const STATIC_REFERENCE = /\/_next\/static\/[A-Za-z0-9._~%/-]+/g;
+const CSS_URL = /url\(\s*["']?([^"')\s]+)["']?\s*\)/g;
+
+/**
+ * Every `/_next/static/` path the current shell needs: what the precached
+ * documents reference, plus what the cached stylesheets reference in turn
+ * (`next/font` ships its font files only through `url(...)` in the CSS).
+ */
+async function referencedPaths(assets) {
+  const shell = await caches.open(SHELL_CACHE);
+  const paths = new Set();
+  for (const route of ROUTES) {
+    const html = await shell.match(route);
+    if (!html) continue;
+    for (const match of (await html.text()).matchAll(STATIC_REFERENCE)) paths.add(match[0]);
+  }
+  for (const path of [...paths].filter((p) => p.endsWith(".css"))) {
+    const css = await assets.match(new Request(path));
+    if (!css) continue;
+    for (const match of (await css.text()).matchAll(CSS_URL)) {
+      const { pathname } = new URL(match[1], self.location.origin + path);
+      if (pathname.startsWith("/_next/static/")) paths.add(pathname);
+    }
+  }
+  return paths;
 }
 
 /**
@@ -206,13 +249,14 @@ async function trimAssetCache(cache) {
  * deploy since the last `VERSION` bump. Only `/_next/static/` entries are
  * candidates; the icons are fixed names, not build output.
  */
-async function pruneAssetCache(cache, referenced) {
+async function pruneAssetCache(cache) {
+  const needed = await referencedPaths(cache);
   const keys = await cache.keys();
   await Promise.all(
     keys
       .filter((key) => {
         const { pathname } = new URL(key.url);
-        return pathname.startsWith("/_next/static/") && !referenced.has(pathname);
+        return pathname.startsWith("/_next/static/") && !needed.has(pathname);
       })
       .map((key) => cache.delete(key)),
   );
@@ -280,7 +324,8 @@ async function handleBankJson(event) {
  * Without this there is a one-visit hole. The worker installs and precaches
  * the routes, then claims the page it was registered from — but that page
  * fetched its chunks *before* it was controlled, so those requests never passed
- * through the cache. Go offline on the next launch and the HTML loads from
+ * through the cache. (This runs before the claim, so the first controlled page
+ * cannot race the warm-up and prune.) Go offline on the next launch and the HTML loads from
  * cache while every script 404s, which is worse than having no worker at all.
  *
  * So the activation step reads each shell we just precached, pulls out the
@@ -289,9 +334,8 @@ async function handleBankJson(event) {
  * into the asset cache itself. Every route, because each prerendered document
  * pulls in its own page chunk.
  *
- * Returns the set of paths those documents reference, or null when there was
- * nothing to read (an install that cached no HTML), so the caller never prunes
- * against an empty reference list.
+ * Returns false when there was nothing to read (an install that cached no
+ * HTML), so the caller never prunes against an empty reference list.
  */
 async function warmAssetCache() {
   const shell = await caches.open(SHELL_CACHE);
@@ -301,11 +345,11 @@ async function warmAssetCache() {
   for (const route of ROUTES) {
     const html = await shell.match(route);
     if (!html) continue;
-    for (const match of (await html.text()).matchAll(/\/_next\/static\/[A-Za-z0-9._~%/-]+/g)) {
+    for (const match of (await html.text()).matchAll(STATIC_REFERENCE)) {
       urls.add(match[0]);
     }
   }
-  if (urls.size === 0) return null;
+  if (urls.size === 0) return false;
 
   await Promise.all(
     [...urls].map(async (path) => {
@@ -319,7 +363,27 @@ async function warmAssetCache() {
       }
     }),
   );
-  return urls;
+  return true;
+}
+
+/**
+ * An upgrade must not lose the only good bank. `install` precaches `/bank.json`
+ * with a plain `add`, which keeps any 200, so a half-deployed copy can sit in
+ * the new shell while the last good one is still in the old shell cache that
+ * `activate` is about to delete. Copy it across first.
+ */
+async function carryBankForward(names) {
+  const shell = await caches.open(SHELL_CACHE);
+  const current = await shell.match(BANK_URL);
+  if (current && (await isGoodBank(current))) return;
+  for (const name of names) {
+    if (!name.startsWith("endless-ai:shell:") || name === SHELL_CACHE) continue;
+    const previous = await (await caches.open(name)).match(BANK_URL);
+    if (previous && (await isGoodBank(previous))) {
+      await shell.put(BANK_URL, previous);
+      return;
+    }
+  }
 }
 
 self.addEventListener("install", (event) => {
@@ -339,14 +403,17 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
+      await carryBankForward(names);
       await Promise.all(
         names
           .filter((name) => name.startsWith("endless-ai:") && !CURRENT_CACHES.includes(name))
           .map((name) => caches.delete(name)),
       );
+      // Warm and prune before claiming: once the page is controlled its own
+      // requests start landing in the asset cache, and a prune running beside
+      // them could delete a chunk that was just stored.
+      if (await warmAssetCache()) await pruneAssetCache(await caches.open(ASSET_CACHE));
       await self.clients.claim();
-      const referenced = await warmAssetCache();
-      if (referenced) await pruneAssetCache(await caches.open(ASSET_CACHE), referenced);
     })(),
   );
 });

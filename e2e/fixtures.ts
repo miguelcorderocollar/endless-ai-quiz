@@ -178,10 +178,12 @@ export async function seed(page: Page, options: Options = {}): Promise<void> {
  * Waits until the app is genuinely installed, not merely controlled.
  *
  * Those are different moments, and conflating them is a flake. The worker
- * precaches `ROUTES` during `install`, and only when `activate` runs does it call
- * `clients.claim()` — so `controller !== null` flips the moment the page is
- * claimed, which is *before* `warmAssetCache()` has finished fetching the
- * `/_next/static/...` chunks those routes reference.
+ * precaches `ROUTES` during `install`, and `activate` fetches the
+ * `/_next/static/...` chunks those routes reference (`warmAssetCache()`) before
+ * it calls `clients.claim()`. That ordering makes `controller !== null` a good
+ * sign, but a spec still should not rely on it: the control flip and the
+ * caches are separate observable states, and an older worker (or a future
+ * reordering) would reopen the window.
  *
  * Cut the network in that window and a spec gets the cached HTML with no way to
  * load its scripts: the document renders, React never hydrates, and the page

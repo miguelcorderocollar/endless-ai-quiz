@@ -76,9 +76,12 @@ test.describe("pwa", () => {
     for (const shot of shots) {
       const response = await request.get(shot.src);
       expect(response.status(), shot.src).toBe(200);
-      expect(response.headers()["content-type"]).toBe("image/png");
-      const png = await response.body();
-      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, shot.src).toBe(shot.sizes);
+      expect(response.headers()["content-type"]).toBe("image/webp");
+      // Lossy WebP: 14-bit little-endian width and height after the VP8 frame tag.
+      const webp = await response.body();
+      expect(webp.toString("ascii", 8, 15), shot.src).toBe("WEBPVP8");
+      const size = `${webp.readUInt16LE(26) & 0x3fff}x${webp.readUInt16LE(28) & 0x3fff}`;
+      expect(size, shot.src).toBe(shot.sizes);
     }
   });
 
@@ -195,9 +198,8 @@ test.describe("pwa", () => {
   test("plays offline from a cold boot", async ({ page, context }) => {
     await seed(page);
     await page.goto("/");
-    // Control is not the same as installed: `warmAssetCache()` runs after
-    // `clients.claim()`, so cutting the network the moment control flips hands
-    // back a document whose scripts were never cached.
+    // Control is not the same as installed: wait for the chunks to be cached,
+    // or cutting the network hands back a document whose scripts never were.
     await installApp(page);
 
     await context.setOffline(true);
@@ -217,9 +219,8 @@ test.describe("pwa", () => {
   test("navigates to other routes while offline", async ({ page, context }) => {
     await seed(page);
     await page.goto("/");
-    // Control is not the same as installed: `warmAssetCache()` runs after
-    // `clients.claim()`, so cutting the network the moment control flips hands
-    // back a document whose scripts were never cached.
+    // Control is not the same as installed: wait for the chunks to be cached,
+    // or cutting the network hands back a document whose scripts never were.
     await installApp(page);
 
     await context.setOffline(true);
@@ -243,9 +244,8 @@ test.describe("pwa", () => {
   }) => {
     await seed(page);
     await page.goto("/");
-    // Control is not the same as installed: `warmAssetCache()` runs after
-    // `clients.claim()`, so cutting the network the moment control flips hands
-    // back a document whose scripts were never cached.
+    // Control is not the same as installed: wait for the chunks to be cached,
+    // or cutting the network hands back a document whose scripts never were.
     await installApp(page);
 
     await context.setOffline(true);

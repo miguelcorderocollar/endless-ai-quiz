@@ -42,8 +42,11 @@ class FakeCache {
   match(request: string | { url: string }) {
     return Promise.resolve(this.entries.get(absolute(request))?.clone());
   }
+  /** Like the real one, a re-stored key moves to the end of the order. */
   put(request: string | { url: string }, response: Response) {
-    this.entries.set(absolute(request), response);
+    const key = absolute(request);
+    this.entries.delete(key);
+    this.entries.set(key, response);
     return Promise.resolve();
   }
   delete(request: string | { url: string }) {
@@ -261,6 +264,155 @@ describe("asset cache pruning on activate", () => {
   });
 });
 
+describe("what the asset cache never evicts or prunes", () => {
+  const font = "/_next/static/media/font.woff2";
+
+  async function withShell(worker: ReturnType<typeof boot>, chunks: string[], css = "") {
+    await worker.shell.put("/", new Response(html(...chunks)));
+    if (css) await worker.assets.put("/_next/static/css/app.css", new Response(css));
+  }
+
+  it("keeps the build's own chunks when the cap bites, even though they are the oldest", async () => {
+    const worker = boot();
+    const cap = worker.constant<number>("MAX_ASSET_ENTRIES");
+    // Survivors: their hash is unchanged across deploys, so they were stored once, first.
+    const survivors = ["/_next/static/chunks/framework-aaa.js", "/_next/static/chunks/main-bbb.js"];
+    await withShell(worker, survivors);
+    for (const path of survivors) await worker.assets.put(path, new Response("keep"));
+    await worker.assets.put("/icons/icon-192.png", new Response("icon"));
+    for (let i = 0; i < cap; i++) {
+      await worker.assets.put(`/_next/static/chunks/stale-${i}.js`, new Response("x"));
+    }
+    worker.network.routes.set("/_next/static/chunks/fresh.js", () => new Response("fresh"));
+
+    await worker.get("/_next/static/chunks/fresh.js");
+
+    const paths = worker.assets.paths();
+    expect(paths).toHaveLength(cap);
+    for (const path of [...survivors, "/icons/icon-192.png", "/_next/static/chunks/fresh.js"]) {
+      expect(paths).toContain(path);
+    }
+    // The oldest entries nothing references go instead.
+    expect(paths).not.toContain("/_next/static/chunks/stale-0.js");
+    expect(paths).toContain(`/_next/static/chunks/stale-${cap - 1}.js`);
+  });
+
+  it("keeps the fonts only the stylesheet references, when the cap bites", async () => {
+    const worker = boot();
+    const cap = worker.constant<number>("MAX_ASSET_ENTRIES");
+    await withShell(worker, ["/_next/static/css/app.css"], `@font-face{src:url(../media/font.woff2)}`);
+    await worker.assets.put(font, new Response("font"));
+    for (let i = 0; i < cap; i++) {
+      await worker.assets.put(`/_next/static/chunks/stale-${i}.js`, new Response("x"));
+    }
+    worker.network.routes.set("/_next/static/chunks/fresh.js", () => new Response("fresh"));
+
+    await worker.get("/_next/static/chunks/fresh.js");
+
+    expect(worker.assets.paths()).toContain(font);
+  });
+
+  it("does not prune a font the shell's stylesheet references, nor the stylesheet", async () => {
+    const worker = boot();
+    serve(worker, ["/_next/static/css/app.css"]);
+    worker.network.routes.set(
+      "/_next/static/css/app.css",
+      () => new Response(`@font-face{src:url("../media/font.woff2") format("woff2")}`),
+    );
+    await worker.assets.put(font, new Response("font"));
+    await worker.assets.put("/_next/static/media/gone.woff2", new Response("old"));
+
+    await worker.install();
+    await worker.activate();
+
+    expect(worker.assets.paths().sort()).toEqual([font, "/_next/static/css/app.css"].sort());
+  });
+
+  it("finishes warming and pruning before it claims the page", async () => {
+    const worker = boot();
+    serve(worker, ["/_next/static/chunks/a.js"]);
+    const order: string[] = [];
+    const self = (worker.context as unknown as { self: { clients: { claim: () => Promise<void> } } }).self;
+    self.clients.claim = () => {
+      order.push(`claim after ${worker.assets.paths().length} cached`);
+      return Promise.resolve();
+    };
+
+    await worker.install();
+    await worker.activate();
+
+    expect(order).toEqual(["claim after 1 cached"]);
+  });
+});
+
+describe("an upgrade never loses the only good bank", () => {
+  const bank = (version: string, count = 1) =>
+    JSON.stringify({
+      version,
+      generatedAt: "2026-01-01T00:00:00.000Z",
+      count,
+      questions: [{ id: "con-1" }],
+    });
+  const OLD_SHELL = "endless-ai:shell:v-old";
+
+  async function oldShell(worker: ReturnType<typeof boot>, body: string) {
+    const cache = new FakeCache(() => Promise.reject(new Error("unused")));
+    worker.stores.set(OLD_SHELL, cache);
+    await cache.put("/bank.json", new Response(body));
+  }
+  const stored = async (worker: ReturnType<typeof boot>) =>
+    ((await (await worker.shell.match("/bank.json"))!.json()) as { version: string }).version;
+
+  it("copies the old shell's bank across when the new install cached a bad one", async () => {
+    const worker = boot();
+    serve(worker, ["/_next/static/chunks/a.js"]);
+    // A half-deployed copy: 200, but the count does not match.
+    worker.network.routes.set("/bank.json", () => new Response(bank("half", 5)));
+    await oldShell(worker, bank("good"));
+
+    await worker.install();
+    expect(await stored(worker)).toBe("half");
+    await worker.activate();
+
+    expect(await stored(worker)).toBe("good");
+    expect(worker.stores.has(OLD_SHELL)).toBe(false);
+  });
+
+  it("copies it across when the new install cached no bank at all", async () => {
+    const worker = boot();
+    serve(worker, ["/_next/static/chunks/a.js"]);
+    await oldShell(worker, bank("good"));
+
+    await worker.install();
+    await worker.activate();
+
+    expect(await stored(worker)).toBe("good");
+  });
+
+  it("keeps the new bank when it is good", async () => {
+    const worker = boot();
+    serve(worker, ["/_next/static/chunks/a.js"]);
+    worker.network.routes.set("/bank.json", () => new Response(bank("new")));
+    await oldShell(worker, bank("good"));
+
+    await worker.install();
+    await worker.activate();
+
+    expect(await stored(worker)).toBe("new");
+  });
+
+  it("does not carry a bad old bank forward", async () => {
+    const worker = boot();
+    serve(worker, ["/_next/static/chunks/a.js"]);
+    await oldShell(worker, bank("bad", 9));
+
+    await worker.install();
+    await worker.activate();
+
+    expect(await worker.shell.match("/bank.json")).toBeUndefined();
+  });
+});
+
 describe("navigations are cached by pathname", () => {
   it("shares one entry between `/` and `/?utm_source=x`", async () => {
     const worker = boot();
@@ -331,6 +483,19 @@ describe("navigations are cached by pathname", () => {
     expect(await (await worker.get("/manifest.webmanifest")).response!.text()).toBe("v2");
     worker.network.offline = true;
     expect(await (await worker.get("/manifest.webmanifest")).response!.text()).toBe("v2");
+  });
+});
+
+describe("an offline manifest request", () => {
+  it("is an error, never the cached page", async () => {
+    const worker = boot();
+    worker.network.routes.set("/", () => new Response("home"));
+    await worker.navigate("/");
+    worker.network.offline = true;
+
+    const { response } = await worker.get("/manifest.webmanifest");
+
+    expect(response!.type).toBe("error");
   });
 });
 
