@@ -1,7 +1,7 @@
-import { execFile } from "node:child_process";
 import { createServer } from "node:http";
-import { promisify } from "node:util";
 import { afterEach, expect, it, vi } from "vitest";
+
+import { main } from "../../../scripts/publish.mts";
 
 import { readContentBank, publishedOnly } from "./read";
 import { questionDigest } from "../questions/digest";
@@ -10,7 +10,10 @@ import { checkPublishedBank, diffPublishedBank } from "./publishCheck";
 const questions = publishedOnly(readContentBank().questions);
 const q = questions[0]!;
 const remote = async (question = q) => ({ questionId: question.id, digest: await questionDigest(question) });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 it("ignores order", async () => {
   const rows = (await Promise.all(questions.map((x) => remote(x)))).reverse();
@@ -51,7 +54,7 @@ it("uses only an unauthenticated query and fails on HTTP or query errors", async
   await expect(checkPublishedBank([q], "https://example.invalid")).rejects.toThrow("query failed");
 });
 
-it("CLI check exits on drift and on query failure without invoking the Convex CLI", async () => {
+it("--check warns on drift and fails on a query error without invoking the Convex CLI", async () => {
   let failure = false;
   const requests: string[] = [];
   const server = createServer((req, res) => {
@@ -60,18 +63,33 @@ it("CLI check exits on drift and on query failure without invoking the Convex CL
     res.end(JSON.stringify(failure ? { status: "error" } : { status: "success", value: [] }));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address() as { port: number };
+  const { port } = server.address() as { port: number };
+  // Any fall-through to the publish path would call this and fail the test.
+  const convexRun = vi.fn(() => {
+    throw new Error("the Convex CLI must not run in --check mode");
+  });
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.stubEnv("CONVEX_CHECK_URL", `http://127.0.0.1:${port}`);
   try {
-    const run = (githubActions = false) => promisify(execFile)(process.execPath, ["--import", "tsx", "scripts/publish.mts", "--check"], {
-      // No npx on PATH. Any fall-through to the publish path must fail.
-      env: { ...process.env, GITHUB_ACTIONS: githubActions ? "true" : "", PATH: "/nonexistent", CONVEX_CHECK_URL: `http://127.0.0.1:${address.port}` },
-    });
-    expect((await run()).stderr).toContain("Published bank drift");
-    expect((await run(true)).stderr).toContain("::warning::Published bank drift:");
+    vi.stubEnv("GITHUB_ACTIONS", "");
+    expect(await main(["--check"], convexRun)).toBe(0);
+    expect(warn).toHaveBeenLastCalledWith(expect.stringContaining("warning: Published bank drift"));
+    vi.stubEnv("GITHUB_ACTIONS", "true");
+    expect(await main(["--check"], convexRun)).toBe(0);
+    expect(warn).toHaveBeenLastCalledWith(expect.stringContaining("::warning::Published bank drift:"));
     failure = true;
-    await expect(run()).rejects.toMatchObject({ code: 1 });
+    await expect(main(["--check"], convexRun)).rejects.toThrow("query failed");
     expect(requests).toEqual(["/api/query", "/api/query", "/api/query"]);
+    expect(convexRun).not.toHaveBeenCalled();
   } finally {
+    vi.restoreAllMocks();
     server.close();
   }
-}, 15_000);
+});
+
+it("publish rejects an unknown flag before touching Convex", async () => {
+  const convexRun = vi.fn();
+  await expect(main(["--prdo"], convexRun)).rejects.toThrow("Unknown option '--prdo'");
+  expect(convexRun).not.toHaveBeenCalled();
+});

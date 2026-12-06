@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { parseCli, runMain } from "./lib/cli.mts";
 import { encodePng, GRAIN_SIZE, grainPixels } from "./lib/grain.mts";
 
 /**
@@ -20,7 +21,6 @@ import { encodePng, GRAIN_SIZE, grainPixels } from "./lib/grain.mts";
  */
 const projectRoot = new URL("..", import.meta.url).pathname;
 const imageDir = join(projectRoot, "apps", "mobile", "assets", "images");
-mkdirSync(imageDir, { recursive: true });
 
 function write(name: string, pixels: Buffer, size: number): void {
   const png = encodePng(pixels, size, size);
@@ -30,4 +30,10 @@ function write(name: string, pixels: Buffer, size: number): void {
   );
 }
 
-write("grain.png", grainPixels(GRAIN_SIZE), GRAIN_SIZE);
+export function main(argv: string[]): void {
+  parseCli("grain", {}, argv);
+  mkdirSync(imageDir, { recursive: true });
+  write("grain.png", grainPixels(GRAIN_SIZE), GRAIN_SIZE);
+}
+
+await runMain(import.meta, main);

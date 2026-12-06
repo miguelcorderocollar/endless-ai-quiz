@@ -1,4 +1,5 @@
 import { writeNativeBankBundle } from "../src/lib/content/bankBundle";
+import { parseCli, runMain, Fail } from "./lib/cli.mts";
 import { checkNativeBank } from "./lib/nativeBank.mts";
 
 /**
@@ -16,11 +17,13 @@ import { checkNativeBank } from "./lib/nativeBank.mts";
  */
 const projectRoot = new URL("..", import.meta.url).pathname;
 
-const { path, count } = writeNativeBankBundle(projectRoot);
-console.log(`Bundled ${count} questions into ${path.replace(projectRoot, "")}`);
+export function main(argv: string[]): void {
+  parseCli("bundle-bank", {}, argv);
+  const { path, count } = writeNativeBankBundle(projectRoot);
+  console.log(`Bundled ${count} questions into ${path.replace(projectRoot, "")}`);
 
-const stale = checkNativeBank(projectRoot);
-if (stale) {
-  console.error(stale);
-  process.exit(1);
+  const stale = checkNativeBank(projectRoot);
+  if (stale) throw new Fail(stale);
 }
+
+await runMain(import.meta, main);

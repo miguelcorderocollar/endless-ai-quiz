@@ -13,12 +13,11 @@ Some code still predates that decision; the roadmap issues track the migration.
 - `npm run validate:offline` skips live Wikipedia and URL checks.
 - `npm run typecheck` runs TypeScript.
 - `npm run lint` runs ESLint.
-- `npm run test` runs the unit tests (vitest). It is fast and deterministic on purpose (about 4 s on a 12-core laptop): no test sends hundreds of mutations, boots the Next ESLint preset or needs a per-test timeout above 5 s. Drive a limiter or clock directly instead (see `spendAnswerQuota` in `convex/hardening.test.ts`); the two script spawns in `publishCheck`/`offlineValidation` wait on #181.
+- `npm run test` runs the unit tests (vitest). It is fast and deterministic on purpose (about 4 s on a 12-core laptop): no test sends hundreds of mutations, boots the Next ESLint preset or needs a per-test timeout above 5 s. Drive a limiter or clock directly instead (see `spendAnswerQuota` in `convex/hardening.test.ts`); script behaviour is tested in-process through `main(argv)`, never by spawning the script.
 - `npm run test:e2e` runs the browser tests (Playwright). It builds the app and starts it on port 3210, so it needs no dev server running.
 - `npm run test:all` runs both suites.
 - `npm run build` builds the Next.js production app.
 - `npm run verify` runs validate, typecheck, lint, the app's typecheck and lint (`check:mobile`), unit tests, build, and the browser suite.
-- `npm run rebalance` reports answer-slot balance; add `--write` only after reviewing the diff.
 - `npm run bundle:bank` regenerates `apps/mobile/assets/bank.json`, the bank baked into the APK. Like the web's `public/bank.json` it carries `version` and `generatedAt` and stores an `answerKey` and an encoded explanation instead of the plain answer (#105, `src/lib/questions/bankCodec.ts`). `npm run validate` fails when it drifts from `content/questions`, so a question change that does not reach the phone app fails the gate.
 - `npm run assets:grain` regenerates `apps/mobile/assets/images/grain.png`, the film grain baked into the APK. Rarely needed; it only changes if the noise parameters in `scripts/lib/grain.mts` do. The same script used to emit the blob sprite for the `AmbientBackground` backdrop; that is gone from both apps, see `docs/native-parity.md`.
 - `npm run dupe` finds near-duplicate questions (embeddings + Jev, issue #38). Needs `OPENROUTER_API_KEY` in `.env`. Costs ~$0.005 for the current bank and re-runs are free from the verdict cache. Writes `data/dupe/report.md`. Local only, never in CI.
@@ -32,6 +31,27 @@ Some code still predates that decision; the roadmap issues track the migration.
 - `npx tsx scripts/publish.mts` syncs the validated bank to dev (`--prod` for prod).
 - `npm start` inside `apps/mobile` runs the Expo app (issue #18). Copy `apps/mobile/.env.example` to `.env` and set `EXPO_PUBLIC_CONVEX_URL` first. It needs no Android SDK: Expo Go runs the JS and EAS Build compiles in the cloud.
 - `npm run check:mobile` runs the native app's `typecheck` and `lint` (`npm --prefix apps/mobile run …`). `verify` and CI run it; the root `typecheck` skips the app, and the root `test` picks up only its pure helpers. The app lint is the react-hooks rules, run by the root's ESLint (`apps/mobile/eslint.config.mjs`), because the app's TypeScript 7 has no JS API for typescript-eslint. Typecheck needs `npm ci --prefix apps/mobile`; `npm test` does not.
+
+## Scripts and content checks
+
+- The validator's checks are pure modules in `src/lib/content/checks/*.ts`. Each
+  takes questions (plus a fetched page or a `head` function where it needs the
+  network) and returns `Finding[]` (`src/lib/content/finding.ts`).
+  `scripts/lib/runChecks.mts` wires them to Wikipedia and the native bank file;
+  `validate` prints the result and `review` flags questions from the same
+  `Finding[]`. A new check goes in a new file there with a unit test, never into
+  `validate.mts`.
+- Every script exports `main(argv)` and runs it through `runMain` in
+  `scripts/lib/cli.mts`, so importing a script has no side effects and a test
+  can call it. Flags go through `parseCli` (`node:util` `parseArgs`, strict):
+  an unknown flag is a usage error, not a silent no-op. `scripts/lib/cli.mts`
+  is the only file under `scripts/` that reads `process.argv`.
+- `publish`, `seed`, `dupe`, `dupe:score` and `simulate` read `content/questions`
+  through `loadBankStrict` (`scripts/lib/content.mts`), which fails on a
+  malformed file with its message. `validate` and `review` read it leniently,
+  so they can report every file's errors as findings, and `bundle:bank` reads
+  it through `readPublishedBank`. A malformed JSON file still crashes
+  `validate` with a stack trace before its `schema` finding prints (#72).
 
 ## The native app (apps/mobile)
 
