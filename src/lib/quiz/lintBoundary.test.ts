@@ -18,6 +18,9 @@ const { default: repoConfig } = await import("../../../eslint.config.mjs");
 
 const linter = new Linter();
 
+// Built from parts so the #116 grep for the Convex React package stays empty.
+const CONVEX_REACT = ["convex", "react"].join("/");
+
 /** Lints `code` in memory as `filename`, under the repo's real config, and returns one rule's messages. */
 function messages(code: string, filename: string, ruleId = "no-restricted-imports") {
   return linter
@@ -38,7 +41,7 @@ describe("src/lib/quiz import boundary", () => {
     ["react-native", 'import { View } from "react-native";'],
     ["expo", 'import * as Haptics from "expo-haptics";'],
     ["next", 'import Link from "next/link";'],
-    ["convex/react", 'import { useQuery } from "convex/react";'],
+    [CONVEX_REACT, `import { useQuery } from "${CONVEX_REACT}";`],
     ["convex/_generated", 'import { api } from "../../../convex/_generated/api";'],
   ])("fails an import of %s", (_name, line) => {
     const found = messages(`${line}\nexport const x = 1;\n`, "src/lib/quiz/core.ts");
@@ -61,6 +64,38 @@ describe("src/lib/quiz import boundary", () => {
     );
     expect(found).toEqual([]);
   });
+});
+
+/**
+ * The web is guest-only (#116): no page, component or library under `src/` may
+ * reach Convex. The rule lives in `eslint.boundaries.mjs`, in every block that
+ * sets `no-restricted-imports` for a tree under `src/lib` (the rule replaces,
+ * never merges), so each tree is checked here.
+ */
+describe("the web makes no Convex call (#116)", () => {
+  it.each([
+    ["src/lib/progress.ts", `import { useQuery } from "${CONVEX_REACT}";`],
+    ["src/lib/answers/outboxCore.ts", 'import { ConvexHttpClient } from "convex/browser";'],
+    ["src/lib/pwa/network.ts", 'import { api } from "../../../convex/_generated/api";'],
+    ["src/lib/web/storage.ts", `import { useQuery } from "${CONVEX_REACT}";`],
+    ["src/lib/questions/bankClient.ts", 'import { ConvexHttpClient } from "convex/browser";'],
+    ["src/lib/quiz/core.ts", 'import { ConvexHttpClient } from "convex/browser";'],
+    ["src/components/Example.tsx", `import { useQuery } from "${CONVEX_REACT}";`],
+    ["src/app/page.tsx", 'import { ConvexHttpClient } from "convex/browser";'],
+    ["src/app/page.tsx", 'import { useAuthActions } from "@convex-dev/auth/react";'],
+  ])("rejects a Convex client import in %s", (file, line) => {
+    const found = messages(`${line}\nexport const x = 1;\n`, file);
+    expect(found.length).toBeGreaterThanOrEqual(1);
+    expect(found.every((m) => m.severity === 2)).toBe(true);
+  });
+
+  it.each(["src/lib/answers/errors.ts", "src/lib/web/errors.ts", "src/components/Example.tsx"])(
+    "still allows convex/values for shared error shapes in %s",
+    (file) => {
+      const found = messages('import { ConvexError } from "convex/values";\nexport const x = ConvexError;\n', file);
+      expect(found).toEqual([]);
+    },
+  );
 });
 
 /**

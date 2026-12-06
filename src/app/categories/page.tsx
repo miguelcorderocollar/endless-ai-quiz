@@ -1,17 +1,22 @@
 "use client";
 
-import { useQuery, useConvexAuth, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import { api } from "../../../convex/_generated/api";
 import { CATEGORIES } from "@/lib/questions/schema";
 import {
   type CategoryCount,
   readCountsCache,
   writeCountsCache,
 } from "@/lib/web/bankCache";
-import { accuracyByCategory } from "@/lib/quiz/categoryAccuracy";
+import { accuracyByCategory, localCategoryRows } from "@/lib/quiz/categoryAccuracy";
+import { loadBank, type LoadedBank } from "@/lib/questions/bankClient";
+import {
+  getProgressServerSnapshot,
+  getProgressSnapshot,
+  hydrateProgress,
+  subscribeProgress,
+} from "@/lib/progress";
 import { readFilter, writeFilter } from "@/lib/web/filter";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 import { Shell } from "@/components/Skeletons";
@@ -19,14 +24,17 @@ import { Shell } from "@/components/Skeletons";
 /**
  * Fun-mode filter (#12): pick 1+ categories, the stream stays inside them.
  * Never touches Elo or ranking. Per-category accuracy bars show where
- * you're strong and where you're not.
+ * you're strong and where you're not. Everything is computed on the device from
+ * the local bank and progress: the web makes no Convex call (#116).
  */
 export default function CategoriesPage() {
   const router = useRouter();
-  const { isAuthenticated } = useConvexAuth();
-  const counts = useQuery(api.questions.counts, {});
-  const stats = useQuery(api.answers.myStats, isAuthenticated ? {} : "skip");
-  const ensureStats = useMutation(api.answers.ensureStats);
+  const [bank, setBank] = useState<LoadedBank | null | undefined>(undefined);
+  const progress = useSyncExternalStore(
+    subscribeProgress,
+    getProgressSnapshot,
+    getProgressServerSnapshot,
+  );
   const [selected, setSelected] = useState<string[]>([]);
   // Stale-while-revalidate (#31): filter + bracket numbers paint from cache
   // pre-paint. Null/empty through hydration to match SSR — reading
@@ -39,14 +47,27 @@ export default function CategoriesPage() {
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated && stats === null) void ensureStats();
-  }, [isAuthenticated, stats, ensureStats]);
+    hydrateProgress();
+    let cancelled = false;
+    void loadBank().then((loaded) => {
+      if (!cancelled) setBank(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const rows = useMemo(
+    () => (bank ? localCategoryRows(bank.questions, progress.recent) : null),
+    [bank, progress.recent],
+  );
+  const counts = rows?.counts;
 
   useEffect(() => {
     if (counts && counts.length > 0) writeCountsCache(counts);
   }, [counts]);
 
-  const byCategory = accuracyByCategory(stats?.byCategory);
+  const byCategory = accuracyByCategory(rows?.accuracy);
   const countByCategory = new Map(
     ((counts ?? cachedCounts) ?? []).map((c) => [c.category, c.count]),
   );

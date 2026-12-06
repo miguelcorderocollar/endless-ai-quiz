@@ -4,6 +4,20 @@
  * Next preset. `eslint.config.mjs` spreads `boundaryConfig` in.
  */
 
+/**
+ * The web is guest-only (#116, architecture section 3): no page, component or
+ * library under `src/` may reach Convex. `src/lib` includes the modules the app
+ * imports through `@shared`; they are framework-free already, and the app brings
+ * its own Convex client in `apps/mobile`. `convex/values` stays allowed for
+ * shared error shapes; the client and the generated API do not.
+ * `no-restricted-imports` replaces, never merges, so every block below that
+ * sets the rule for a tree under `src/` spreads this pattern in.
+ */
+const noConvexClient = {
+  group: ["convex/react", "convex/react-*", "convex/browser", "convex/nextjs", "@convex-dev/*", "**/_generated", "**/_generated/*"],
+  message: "The web is guest-only and makes no Convex call (#116). The app owns the Convex client.",
+};
+
 /** @type {import("eslint").Linter.Config} */
 export const nodeOnlyBoundaryConfig = {
   // Node-only code stays apart from the code a browser or a phone bundles
@@ -34,6 +48,7 @@ export const nodeOnlyBoundaryConfig = {
             group: ["**/lib/content", "**/lib/content/*", "../content", "../content/*"],
             message: "src/lib/content is Node-only (fs, child_process). The browser reads the bank through src/lib/questions/bankClient.",
           },
+          noConvexClient,
         ],
       },
     ],
@@ -76,15 +91,23 @@ export const quizBoundaryConfig = {
             group: ["next", "next/*"],
             message: "src/lib/quiz is shared with React Native and Convex: no Next.",
           },
-          {
-            group: ["convex/react", "convex/react-*", "convex/nextjs", "**/_generated", "**/_generated/*"],
-            message: "src/lib/quiz is shared with both apps: no convex/_generated or Convex React bindings.",
-          },
+          noConvexClient,
         ],
       },
     ],
   },
 };
 
+/** @type {import("eslint").Linter.Config} */
+export const convexBoundaryConfig = {
+  // The rest of `src/lib` (answers, pwa, content, ...). The trees above carry
+  // `noConvexClient` themselves.
+  files: ["src/lib/**/*.{ts,tsx}"],
+  ignores: ["src/lib/quiz/**", "src/lib/web/**", "src/lib/questions/**"],
+  rules: {
+    "no-restricted-imports": ["error", { patterns: [noConvexClient] }],
+  },
+};
+
 /** In the order `eslint.config.mjs` applies them. The blocks cover disjoint files. */
-export const boundaryConfig = [nodeOnlyBoundaryConfig, quizBoundaryConfig];
+export const boundaryConfig = [nodeOnlyBoundaryConfig, quizBoundaryConfig, convexBoundaryConfig];

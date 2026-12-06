@@ -36,3 +36,34 @@ export function accuracyByCategory(
   }
   return out;
 }
+
+/**
+ * The same rows, built on the device (#116): question counts per category from
+ * the bank, accuracy from the recent-answer ring. The web is guest-only, so this
+ * is what the categories screen shows; it covers the last `RECENT_CAP` answers,
+ * not a lifetime rollup.
+ */
+export function localCategoryRows(
+  bank: readonly { id: string; category: string }[],
+  recent: readonly { id: string; correct: boolean }[],
+): { counts: { category: string; count: number }[]; accuracy: CategoryCount[] } {
+  const categoryOf = new Map<string, string>();
+  const counts = new Map<string, number>();
+  for (const q of bank) {
+    categoryOf.set(q.id, q.category);
+    counts.set(q.category, (counts.get(q.category) ?? 0) + 1);
+  }
+  const acc = new Map<string, CategoryCount>();
+  for (const r of recent) {
+    const category = categoryOf.get(r.id);
+    if (!category) continue;
+    const row = acc.get(category) ?? { category, answered: 0, correct: 0 };
+    row.answered += 1;
+    if (r.correct) row.correct += 1;
+    acc.set(category, row);
+  }
+  return {
+    counts: [...counts].map(([category, count]) => ({ category, count })),
+    accuracy: [...acc.values()],
+  };
+}

@@ -183,11 +183,13 @@ environments have different jobs:
 | Preview | **missing** | plain `npm run build` against `NEXT_PUBLIC_CONVEX_URL` from the environment, which points at **dev** |
 
 That last row is the useful one. It means any PR gets a buildable, phone-
-testable URL with no dashboard work, against the dev backend where the bank is
-already published. The trade-off is that a preview writes to dev: signups,
-answer events and profile edits from preview testing land in the dev backend
-rather than a throwaway. Fine for a prototype, worth revisiting when previews
-need to be isolated or seeded (`--preview-run`).
+testable URL with no dashboard work.
+
+Since #116 the web makes no Convex call at all: there is no web sign-in, no
+Convex client in the bundle, and play reads only the static `/bank.json`. So
+`NEXT_PUBLIC_CONVEX_URL` no longer reaches the browser and a web preview writes
+nothing to any backend. The deploy key is still what ships `convex/` (the app's
+backend) on a push to `main`, so the build branch above stays as it is.
 
 Setting the Preview env var:
 

@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useConvexAuth, useQuery } from "convex/react";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import { api } from "../../convex/_generated/api";
 import type { Question } from "@/lib/questions/schema";
 import { loadBank, loadedBank } from "@/lib/questions/bankClient";
 import type { LoadedBank } from "@/lib/questions/bankClient";
@@ -37,16 +35,10 @@ export { Shell };
  * never swaps questions under a player; the service worker refreshes
  * `/bank.json` in the background and the next launch plays the newer one, with
  * corrected and removed questions already applied. The done list is read when the
- * run starts. For a guest it is the local progress, validated on read. A signed-in
- * player's server list is merged in until #116 removes accounts from the web;
- * that is the only Convex read left here, and it is skipped for a guest.
+ * run starts: the local progress, validated on read. The web is guest-only and
+ * makes no Convex call at all (#116).
  */
 export function PlayQuiz() {
-  const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
-  const serverCompleted = useQuery(
-    api.answers.myCompleted,
-    isAuthenticated ? {} : "skip",
-  );
   const [filter] = useState<string[]>(() => readFilter());
   // Subscribed, not read once: the frames below depend on it, and a reconnect
   // re-renders from "no connection" into the retryable frame.
@@ -72,12 +64,6 @@ export function PlayQuiz() {
     () => new Set(filter as Question["category"][]),
     [filter],
   );
-  // A signed-in player's server done list is awaited, and so is the auth state
-  // that says whether there is one, so the first question is never a
-  // server-done one. Never while offline: a disconnected Convex client parks
-  // both forever.
-  const waitingForServer =
-    !offline && (authLoading || (isAuthenticated && serverCompleted === undefined));
 
   useEffect(() => {
     purgeLegacyDrawCaches();
@@ -95,11 +81,11 @@ export function PlayQuiz() {
   }, [localBank, attempt]);
 
   useIsomorphicLayoutEffect(() => {
-    if (!localBank || waitingForServer) return;
+    if (!localBank) return;
     const filterKey = [...categories].sort().join(",");
     const session = quizSession.current;
     const next = playableBank(localBank.questions, {
-      done: [...readProgress().completed, ...(serverCompleted ?? [])],
+      done: readProgress().completed,
       categories,
       keepId: session?.filterKey === filterKey ? session.currentId : null,
     });
@@ -109,13 +95,8 @@ export function PlayQuiz() {
     const first = firstQuestion(next, Math.random);
     setPlayable(first === null ? [] : next);
     setInitial(first);
-    // Runs again when the bank loads, the run restarts, or `waitingForServer`
-    // flips (a server list that lands after an offline start, or auth settling
-    // late). That recomputes `playable` and `initial`, but `Quiz` keeps the
-    // question on screen in its own state and reads only `bank` afterwards, so
-    // the player's current question does not change; later draws do skip the
-    // newly known done ids.
-  }, [localBank, waitingForServer, attempt, categories]);
+    // Runs again when the bank loads or the run restarts.
+  }, [localBank, attempt, categories]);
 
   const retry = useCallback(() => {
     setPlayable(null);
@@ -171,7 +152,7 @@ export function PlayQuiz() {
 
   if (playable.length === 0) {
     // Decided from the bank, not from the done list (which may be elsewhere:
-    // other categories, or the server): the filter matches questions, so
+    // other categories): the filter matches questions, so
     // everything in it is done; it matches none, so the category is empty.
     const complete = bankHasQuestions(localBank!.questions, categories);
     return (

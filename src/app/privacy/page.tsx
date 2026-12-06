@@ -19,7 +19,7 @@ export default function PrivacyPage() {
       <p className="mt-3">Deletion clears this browser&apos;s local progress, pending answers, profile and question caches. Other browsers and the mobile app may retain offline copies. Clear their site data or the mobile app data separately. Provider backups and operational logs may remain under Convex and Vercel retention policies; this app&apos;s deletion process does not erase those copies directly.</p>
       <h2 className="mt-8 font-display text-xl">Passwords and questions</h2>
       <p className="mt-3">Password recovery and email verification are not available yet. If you forget your password, you cannot recover the account or use self-service deletion. Do not rely on email verification to prove ownership of another person&apos;s email address.</p>
-      <Link href="/signin" className="label mt-10 inline-block text-signal">back to sign in</Link>
+      <Link href="/" className="label mt-10 inline-block text-signal">back to the game</Link>
     </main>
   );
 }

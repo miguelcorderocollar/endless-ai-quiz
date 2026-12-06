@@ -18,19 +18,8 @@ import { applyAnswer, grade, nextQuestion as drawNext, presentOptions } from "@/
 import { seedFor } from "@/lib/quiz/presentation";
 import { sourceHref, sourceLabel } from "@/lib/questions/schema";
 import type { Question } from "@/lib/questions/schema";
-import { useConvexAuth, useMutation } from "convex/react";
-
-import { api } from "../../convex/_generated/api";
 import { InstallBanner } from "./InstallPrompt";
-import { SyncStatus } from "./SyncStatus";
 import { UpdatePrompt } from "./UpdatePrompt";
-import {
-  drainOutbox,
-  enqueueAnswer,
-  newEventId,
-  shouldReconcile,
-} from "@/lib/answers/outbox";
-import { readProfileCache } from "@/lib/web/bankCache";
 import { quizSession, type QuizSession } from "@/lib/web/session";
 
 type Phase = "question" | "revealed";
@@ -111,8 +100,6 @@ export function Quiz({
       ]),
   );
   const [exhausted, setExhausted] = useState(() => restoredSession?.exhausted ?? false);
-  const { isAuthenticated } = useConvexAuth();
-  const recordAnswer = useMutation(api.answers.answer);
   const nextRef = useRef<HTMLButtonElement | null>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -179,38 +166,10 @@ export function Quiz({
         applyAnswer(progress, { question: current, correct, now: Date.now() }),
       );
 
-      // Server is truth for Elo and owns the event log. The local update above
-      // keeps feedback instant; reconcile to the server rating when it lands.
-      // Guests without a session stay local-only.
-      //
-      // Every signed-in answer travels through the outbox (#17), even the live
-      // ones: a mutation that fails is indistinguishable from one whose
-      // response was lost, and only the outbox's exact `eventId` dedupe tells
-      // them apart on replay. The drain sends in record order and stops at the
-      // first failure, so an offline answer parks instead of vanishing.
-      if (isAuthenticated) {
-        // The handle tags the event for per-account drain attribution (see
-        // outbox.ts). Display names are editable and non-unique, so they are
-        // not identity. A missing handle tags null, which drains under
-        // whoever is signed in — the server attributes by auth identity.
-        const account = readProfileCache()?.handle ?? null;
-        enqueueAnswer({
-          eventId: newEventId(),
-          questionId: current.id,
-          picked: option,
-          account,
-          at: Date.now(),
-        });
-        void drainOutbox(recordAnswer, account).then(
-          ({ sent, lastRating, maxAt }) => {
-            if (sent > 0 && lastRating !== null && shouldReconcile(account, maxAt)) {
-              updateProgress({ ...readProgress(), rating: lastRating });
-            }
-          },
-        );
-      }
+      // Local only: the web is guest-only and sends no answer anywhere (#116).
+      // Ranked answers are recorded by the app.
     },
-    [current, phase, isAuthenticated, recordAnswer],
+    [current, phase],
   );
 
   // Move focus to Next on reveal so Tab+Enter works; preventScroll avoids
@@ -387,7 +346,6 @@ function Masthead({ progress }: { progress: SavedProgress }) {
         </Link>
       </span>
       <div className="flex items-center gap-5">
-        <SyncStatus />
         <span className="label text-muted">
           elo <span className="ml-1.5 font-mono text-sm text-paper">{displayRating(progress.rating)}</span>
         </span>

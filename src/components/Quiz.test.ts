@@ -12,25 +12,14 @@ import type { LoadedBank } from "@/lib/questions/bankClient";
 import { clearQuizSession } from "@/lib/web/session";
 
 const mocks = vi.hoisted(() => ({
-  query: vi.fn(), record: vi.fn(),
   loadBank: vi.fn(), loadedBank: vi.fn(),
-  auth: { isAuthenticated: false, isLoading: false },
-  serverCompleted: undefined as string[] | undefined,
-}));
-vi.mock("convex/react", () => ({
-  useConvex: () => client,
-  useConvexAuth: () => mocks.auth,
-  useQuery: () => mocks.serverCompleted,
-  useMutation: () => mocks.record,
 }));
 vi.mock("next/link", () => ({ default: "a" }));
 vi.mock("./InstallPrompt", () => ({ InstallBanner: () => null }));
-vi.mock("./SyncStatus", () => ({ SyncStatus: () => null }));
 vi.mock("./UpdatePrompt", () => ({ UpdatePrompt: () => null }));
 vi.mock("@/lib/questions/bankClient", () => ({
   loadBank: mocks.loadBank, loadedBank: mocks.loadedBank,
 }));
-const client = { query: mocks.query };
 
 let root: Root;
 let host: HTMLDivElement;
@@ -88,9 +77,6 @@ async function playOut(limit = 200): Promise<string[]> {
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.clearAllMocks();
-  mocks.auth.isAuthenticated = false;
-  mocks.auth.isLoading = false;
-  mocks.serverCompleted = undefined;
   Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
   window.dispatchEvent(new Event("online"));
   // Node 26 exposes an unavailable localStorage global that Vitest can copy
@@ -137,7 +123,6 @@ describe("the web plays from the local bank, graded on the device (#91, #67)", (
   it("draws from the loaded bank and makes no Convex call, no checking state", async () => {
     await draw();
     await act(async () => { button("Wrong option").click(); });
-    expect(mocks.query).not.toHaveBeenCalled();
     expect(host.querySelector('[role="status"]')).toBeNull();
     expect(host.textContent).not.toMatch(/checking/i);
     expect(host.textContent).toContain("not quite");
@@ -183,7 +168,6 @@ describe("one draw, online or offline (#67)", () => {
     // The three still to play, each exactly once, then the complete frame.
     expect([...shown].sort()).toEqual(all.slice(5).map((q) => q.text).sort());
     expect(host.textContent).toContain("Every question, answered right");
-    expect(mocks.query).not.toHaveBeenCalled();
   });
 
   it("opens on a question that is not done, every time", async () => {
@@ -241,69 +225,6 @@ describe("one draw, online or offline (#67)", () => {
     await mountPlay();
     expect(heading()).toBe(first);
     expect(host.textContent).toContain("correct");
-  });
-
-  it("merges a signed-in player's server done list, waits for it online, and not offline", async () => {
-    const all = [fullQuestion(), fullQuestion(), fullQuestion()];
-    bankOf(...all);
-    mocks.auth.isAuthenticated = true;
-    // Online and still waiting for the list: nothing is drawn yet.
-    await mountPlay();
-    expect(host.querySelector("h1")).toBeNull();
-    // Offline it does not wait for a query that would never settle.
-    setOnline(false);
-    await act(async () => { root.unmount(); });
-    root = createRoot(host);
-    clearQuizSession(); // each mount below is a fresh page load
-    await mountPlay();
-    expect(host.querySelector("h1")).not.toBeNull();
-    setOnline(true);
-    // The server's list, once known, is excluded like the local one.
-    mocks.serverCompleted = [all[0]!.id, all[1]!.id];
-    await act(async () => { root.unmount(); });
-    root = createRoot(host);
-    clearQuizSession(); // each mount below is a fresh page load
-    await mountPlay();
-    expect(heading()).toBe(all[2]!.text);
-  });
-});
-
-describe("a signed-in player is not started on a server-done question (#67)", () => {
-  it("waits for auth to settle, then draws outside the server's done list", async () => {
-    const all = [fullQuestion(), fullQuestion(), fullQuestion()];
-    bankOf(...all);
-    mocks.auth.isLoading = true; // is there an account yet? not known
-    await mountPlay();
-    expect(host.querySelector("h1")).toBeNull();
-    // Auth settles as signed in, and the server's list arrives.
-    mocks.auth.isLoading = false;
-    mocks.auth.isAuthenticated = true;
-    mocks.serverCompleted = [all[0]!.id, all[1]!.id];
-    await mountPlay();
-    expect(heading()).toBe(all[2]!.text);
-  });
-
-  it("starts a guest as soon as auth settles as signed out", async () => {
-    const q = fullQuestion();
-    bankOf(q);
-    mocks.auth.isLoading = true;
-    await mountPlay();
-    expect(host.querySelector("h1")).toBeNull();
-    mocks.auth.isLoading = false;
-    await mountPlay();
-    expect(heading()).toBe(q.text);
-  });
-
-  it("does not wait for auth offline, where it would never settle", async () => {
-    const q = fullQuestion();
-    bankOf(q);
-    mocks.auth.isLoading = true;
-    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
-    window.dispatchEvent(new Event("offline"));
-    await mountPlay();
-    expect(heading()).toBe(q.text);
-    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
-    window.dispatchEvent(new Event("online"));
   });
 });
 
@@ -407,17 +328,6 @@ describe("the bank will not load (#91)", () => {
     expect(host.textContent).toContain("pick other categories");
   });
 
-  it("calls a finished category complete when the done list is only on the server", async () => {
-    const all = [fullQuestion(), fullQuestion()];
-    bankOf(...all);
-    mocks.auth.isAuthenticated = true;
-    mocks.serverCompleted = all.map((q) => q.id);
-    await mountPlay();
-    expect(host.textContent).toContain("Every question, answered right");
-    expect(host.textContent).toContain("see your done list");
-    expect(host.textContent).not.toContain("Nothing in these categories");
-  });
-
   it("calls a finished filter complete even when other categories hold the progress", async () => {
     const history = fullQuestion({ category: "history" });
     const concepts = fullQuestion();
@@ -442,7 +352,6 @@ describe("first paint", () => {
     expect(heading()).not.toBe(q.text);
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(heading()).toBe(q.text);
-    expect(mocks.query).not.toHaveBeenCalled();
   });
 });
 

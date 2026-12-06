@@ -73,16 +73,17 @@ Each of these was a real gap. What follows is what replaced it, because the
 2. **Queue answers and sync on reconnect.** The replay rules were the substantive
    part, and they are now shared rather than ported. `src/lib/answers/outboxCore.ts`
    owns ordering, the cap, sanitising, stop-at-first-failure, per-account
-   attribution and `shouldReconcile`; `outbox.ts` is the localStorage adapter and
-   `apps/mobile/src/lib/outbox.ts` the AsyncStorage one. The two differ only in
+   attribution and `shouldReconcile`; `apps/mobile/src/lib/outbox.ts` is the
+   AsyncStorage adapter (the web's localStorage adapter went with #116). The two differ only in
    the two things that genuinely differ: reads are async (so the queue is a
    write-through mirror seeded once at startup) and there are no cross-tab syncs
    (one process, one module). The root layout holds the splash until the outbox
    has been read, because an answer enqueued into a not-yet-hydrated mirror is an
    answer that vanishes from both memory and disk.
-3. **Sync status in the masthead.** `SyncStatus.tsx` is the web's component with
-   the same two exports and the same strings. `OutboxFlusher` lives in the root
-   layout rather than per route, because a phone moves between four screens and
+3. **Sync status in the masthead.** `apps/mobile/src/components/SyncStatus.tsx`
+   was ported from the web's component, which #116 removed along with the web
+   outbox (the web is guest-only and sends no answers). `OutboxFlusher` lives in
+   the root layout rather than per route, because a phone moves between four screens and
    the queue has to outlive all of them. The `offline` half comes from NetInfo
    in a store shaped exactly like `src/lib/pwa/network.ts`.
 4. **Elo graph.** `EloChart` in `src/components/Stats.tsx`, redrawn in
