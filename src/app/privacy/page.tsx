@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata = { title: "Privacy notice | Endless AI" };
+export const metadata: Metadata = {
+  title: "Privacy notice",
+  description: "What Endless AI stores about you, where, and how to delete it.",
+};
 
 export default function PrivacyPage() {
   return (

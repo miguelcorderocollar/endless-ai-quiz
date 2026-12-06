@@ -8,10 +8,14 @@ import {
   getProgressSnapshot,
   subscribeProgress,
 } from "@/lib/progress";
+import { FirstRunIntro } from "./FirstRunIntro";
 import { SyncStatus } from "./SyncStatus";
 import { UpdatePrompt } from "./UpdatePrompt";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
+
+/** For a snapshot that never changes after the first client render. */
+const subscribeNever = () => () => {};
 
 /**
  * Shared loading skeletons (#35). One style everywhere: pulse bars with
@@ -95,10 +99,46 @@ export function Shell({
 
 /** First paint of `/`: same frame as Quiz (masthead + question + options). */
 export function QuizSkeleton() {
+  // First run: the loading frame already says what this is (the same intro the
+  // first question carries, in the same place). Returning players get the
+  // plain words instead.
+  //
+  // `ready` is false on the server and during hydration, true on every client
+  // render after. Until then the frame is neutral: the screen-reader text and
+  // an invisible copy of the intro that only holds its height. Reading the
+  // stored progress any earlier would show a returning player the first-run
+  // intro for a frame, and the reverse for a first-time player.
+  const ready = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+  const progress = useSyncExternalStore(
+    subscribeProgress,
+    getProgressSnapshot,
+    getProgressServerSnapshot,
+  );
+  const firstRun = ready && progress.answered === 0;
   return (
     <Shell>
       <main className="flex flex-1 flex-col pt-4" role="status" aria-busy="true">
         <span className="sr-only">Loading questions…</span>
+        {/* One grid cell, so the frame is as tall as the intro in every state
+            and nothing below it moves when the words swap in. */}
+        <div className="grid">
+          <div className="invisible col-start-1 row-start-1" aria-hidden="true">
+            <FirstRunIntro ghost />
+          </div>
+          {ready ? (
+            <div className="col-start-1 row-start-1" aria-hidden={!firstRun}>
+              {firstRun ? (
+                <FirstRunIntro />
+              ) : (
+                <p className="label mt-2 mb-1 text-muted">Loading questions…</p>
+              )}
+            </div>
+          ) : null}
+        </div>
         <div className="stagger pt-3" aria-hidden="true">
           <div className="mt-3 flex flex-col gap-3">
             <span className="block h-9 w-full bg-paper/[0.07] motion-safe:animate-pulse" />
