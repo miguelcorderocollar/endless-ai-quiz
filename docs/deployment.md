@@ -17,7 +17,9 @@ here are a command aimed at the wrong backend, and both backends answer.
 | Convex project | `mikelon797:ai-endless-quiz` | `npx convex login` |
 
 `npx convex run ... --prod` resolves the production deployment from your CLI
-login, not from `.env.local`, which only ever points at dev. There is no
+login, not from `.env.local`, which only ever points at dev. Outside a checkout
+with an `.env.local` (a fresh worktree) `--prod` fails with "No CONVEX_DEPLOYMENT
+set"; pass `--deployment <name>` from the table above instead. There is no
 read-only command that lists deployments, so confirm with a harmless call before
 acting:
 
@@ -229,6 +231,22 @@ Nothing else about the native app is a deployment concern: EAS Build compiles in
 the cloud, so there is no Android SDK on this machine and no native folder to
 commit. The Play listing itself is the $25 account plus the content rating and
 data safety forms, and none of that is set up yet.
+
+## Backups and restore (#102)
+
+Production is backed up weekly by `.github/workflows/backup.yml` as an
+**encrypted** artifact (the repo is public, so a plaintext ZIP would be
+downloadable by anyone). Restore only into **dev** (`careful-salmon-552`)
+unless there is a written reason:
+
+```bash
+npx convex export --deployment careful-salmon-552 --path /tmp/before   # the way back
+npx convex import --deployment careful-salmon-552 --replace -y snapshot.zip
+```
+
+Never `import` into `moonlit-blackbird-812` as a drill. The full runbook (free-plan
+limits, the deploy key and GPG secrets the owner must set, RPO/RTO, the row-count
+comparison and the 2026-12-06 rehearsal) is in [`docs/backups.md`](backups.md).
 
 ## Deploy checklist (before `git push`)
 
