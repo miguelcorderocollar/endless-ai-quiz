@@ -910,9 +910,9 @@
     "difficulty": 2,
     "explanation": "OpenHands is an open-source agent platform for AI-assisted software development, and SWE-agent targets real GitHub issues. The other options are plausible AI tasks, but they are not what these harnesses are built for.",
     "source": {
-      "kind": "wikipedia",
-      "title": "OpenHands",
-      "label": "OpenHands on Wikipedia"
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2407.16741",
+      "label": "OpenHands: An Open Platform for AI Software Developers as Generalist Agents on arXiv"
     },
     "answerAliases": [
       "OpenHands",
