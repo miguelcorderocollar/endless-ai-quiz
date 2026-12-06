@@ -19,7 +19,7 @@ Some code still predates that decision; the roadmap issues track the migration.
 - `npm run build` builds the Next.js production app.
 - `npm run verify` runs validate, typecheck, lint, unit tests, build, and the browser suite.
 - `npm run rebalance` reports answer-slot balance; add `--write` only after reviewing the diff.
-- `npm run bundle:bank` regenerates `apps/mobile/assets/bank.json`, the bank baked into the APK. Like the web's `public/bank.json` it carries `version` and `generatedAt` and stores an `answerKey` and an encoded explanation instead of the plain answer (#105, `src/lib/questions/bankCodec.ts`). `npm run validate` fails when it drifts from `content/questions`, so a question change that does not reach the phone app fails the gate. It also checks `generatedAt` (the commit time of the last content commit): the stamp of the latest or the previous content commit is accepted, so "edit content, `bundle:bank`, commit both" passes; skipped in shallow clones such as CI.
+- `npm run bundle:bank` regenerates `apps/mobile/assets/bank.json`, the bank baked into the APK. Like the web's `public/bank.json` it carries `version` and `generatedAt` and stores an `answerKey` and an encoded explanation instead of the plain answer (#105, `src/lib/questions/bankCodec.ts`). `npm run validate` fails when it drifts from `content/questions`, so a question change that does not reach the phone app fails the gate.
 - `npm run assets:grain` regenerates `apps/mobile/assets/images/grain.png`, the film grain baked into the APK. Rarely needed; it only changes if the noise parameters in `scripts/lib/grain.mts` do. The same script used to emit the blob sprite for the `AmbientBackground` backdrop; that is gone from both apps, see `docs/native-parity.md`.
 - `npm run dupe` finds near-duplicate questions (embeddings + Jev, issue #38). Needs `OPENROUTER_API_KEY` in `.env`. Costs ~$0.005 for the current bank and re-runs are free from the verdict cache. Writes `data/dupe/report.md`. Local only, never in CI.
 - `npm run dupe:refresh` re-adjudicates every pair, ignoring the cache. Use after changing the definition or the pinned model.
@@ -186,7 +186,7 @@ four reworded, so check both options before removing an id.
 
 - Keep the quiz loop simple: no timer, immediate feedback, Learn when a source exists.
 - Elo updates belong in shared quiz code so the UI and backend can reuse them.
-- Prototype progress is local only. Do not present it as an account, leaderboard, or shared result.
+- Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
 - Follow the invariants in `docs/architecture.md`: guests make zero Convex calls, the web never writes ranked state, nothing scans answer history during play, the server re-grades every pick, and feedback is local and instant.
 
 ## The installed app (PWA)

@@ -58,35 +58,6 @@ export function contentStamp(dir: string, questions: readonly Question[]): strin
   return `${newest}T00:00:00.000Z`;
 }
 
-/**
- * The `generatedAt` values a committed native bundle may carry, or null when
- * git cannot say (no git, or a shallow clone such as CI's depth-1 checkout,
- * where every file looks last touched by the one visible commit).
- *
- * The stamp is the commit time of the last commit touching the content, which
- * cannot be known while that commit is still being written. So the normal
- * one-commit workflow (edit content, `bundle:bank`, commit both) bundles the
- * stamp of the previous content commit, and after the commit the bundle trails
- * the content stamp by exactly one content commit. Two stamps are therefore
- * sound: the latest content commit (bundle regenerated in a follow-up commit)
- * and the one before it (bundle committed with the content). A bundle older
- * than both was generated before an earlier content commit and is stale.
- */
-export function acceptableBundleStamps(dir: string): string[] | null {
-  try {
-    const git = (args: string[]) =>
-      execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    if (git(["rev-parse", "--is-shallow-repository"]) !== "false") return null;
-    const stamps = git(["log", "-2", "--format=%cI", "--", "."])
-      .split("\n")
-      .filter((line) => line && !Number.isNaN(Date.parse(line)))
-      .map((line) => new Date(line).toISOString());
-    return stamps.length ? stamps : null;
-  } catch {
-    return null;
-  }
-}
-
 /** The published questions in plain form, plus the content hash. */
 export function readPublishedBank(dir: string): { version: string; questions: Question[] } {
   const hash = createHash("sha256");

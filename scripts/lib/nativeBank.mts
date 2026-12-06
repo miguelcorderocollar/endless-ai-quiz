@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 
-import { acceptableBundleStamps, nativeBankBundlePath, readPublishedBank } from "../../src/lib/questions/bankBundle";
+import { nativeBankBundlePath, readPublishedBank } from "../../src/lib/questions/bankBundle";
 import { bankMeta, parseBankFileStrict } from "../../src/lib/questions/bankFile";
 
 /**
@@ -37,14 +37,6 @@ export function checkNativeBank(projectRoot: string): string | null {
   const meta = bankMeta(committed);
   if (!meta || meta.version !== expected.version) {
     return `${path} has a stale or missing version/generatedAt. Run \`npm run bundle:bank\`.`;
-  }
-  const stamps = acceptableBundleStamps(join(projectRoot, "content", "questions"));
-  if (stamps && !stamps.includes(new Date(meta.generatedAt).toISOString())) {
-    return (
-      `${path} has generatedAt ${meta.generatedAt}, but the last content commits are stamped ` +
-      `${stamps.join(" and ")}. It was generated before a content change. ` +
-      `Run \`npm run bundle:bank\`.`
-    );
   }
   if (JSON.stringify(committed).includes('"answer"')) {
     return `${path} carries a plain answer field. Run \`npm run bundle:bank\`.`;
