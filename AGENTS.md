@@ -260,10 +260,24 @@ no native wrapper and no app-store build. Two rules keep it honest:
   parses as a bank, so offline plays the last good bank and a newer version
   lands on the next launch. Any other cached question set (a Convex draw, a
   page of questions) is a bug, not a feature.
+  The caches are bounded (#70). Cache-first applies only to `/_next/static/`
+  and `/icons/`: a `.json` or `.txt` anywhere else goes to the network, never
+  to a cache. Shell entries are keyed by pathname, so a query string or a
+  tracking parameter never adds one. The asset cache is pruned on `activate` to
+  the chunks the fresh shell references, and capped between activations.
+  `src/lib/pwa/sw.test.ts` runs the shipped `public/sw.js` in a `vm` sandbox, so
+  a change to the policy is a change to that test. `manifest.shortcuts` and
+  `ROUTES` are checked there as well as in the PWA spec.
 - **Bump `VERSION` in `public/sw.js` when the shell changes shape.** It is
   served from `public/`, so Next never fingerprints it and a deploy will not
   retire the old caches on its own. Anything added to `ROUTES` (which the
   manifest shortcuts point at) has to be reachable offline.
+
+Registration and the update checks (on `visibilitychange` and hourly) live in
+`src/lib/pwa/register.ts`. `beforeinstallprompt` is caught by an inline script
+in `layout.tsx` (`src/lib/pwa/earlyPrompt.ts`), because it can fire before
+hydration and fires once. The manual install copy depends on the browser
+(`detectInstallGuide` in `install.ts`).
 
 The install banner waits for ten answered questions and remembers a refusal.
 The profile always keeps a way in. `src/lib/pwa/install.ts` holds the platform

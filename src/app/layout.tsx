@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Instrument_Serif } from "next/font/google";
 
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { EARLY_PROMPT_SCRIPT } from "@/lib/pwa/earlyPrompt";
 import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({
@@ -68,6 +69,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
       <html lang="en" suppressHydrationWarning className={`${plexSans.variable} ${plexMono.variable} ${instrument.variable}`}>
+      <head>
+        {/* Catches `beforeinstallprompt` before hydration (lib/pwa/earlyPrompt.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_PROMPT_SCRIPT }} />
+      </head>
       <body className="min-h-dvh antialiased">
         <div className="relative z-2">
           {/* No Convex provider: the web is guest-only and makes no backend

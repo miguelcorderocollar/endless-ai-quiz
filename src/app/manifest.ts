@@ -15,6 +15,10 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    // Browsers that understand `display_override` walk it in order and fall
+    // back to `display`: a standalone window, or a minimal-ui one where
+    // standalone is not offered, before an ordinary tab.
+    display_override: ["standalone", "minimal-ui"],
     // One question at a time, thumb-reachable. The quiz never uses the width.
     orientation: "portrait",
     categories: ["games", "education"],
@@ -25,17 +29,44 @@ export default function manifest(): MetadataRoute.Manifest {
         src: "/icons/icon-192.png",
         sizes: "192x192",
         type: "image/png",
+        purpose: "any",
       },
       {
         src: "/icons/icon-512.png",
         sizes: "512x512",
         type: "image/png",
+        purpose: "any",
       },
       {
         src: "/icons/icon-maskable-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
+      },
+    ],
+    // Android's richer install sheet needs these, one set per form factor.
+    // Captures of the real app; see `public/screenshots/`.
+    screenshots: [
+      {
+        src: "/screenshots/quiz-narrow.png",
+        sizes: "780x1688",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "A question with four options",
+      },
+      {
+        src: "/screenshots/answer-narrow.png",
+        sizes: "780x1688",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "Instant feedback, with the reason and a source",
+      },
+      {
+        src: "/screenshots/quiz-wide.png",
+        sizes: "1280x720",
+        type: "image/png",
+        form_factor: "wide",
+        label: "The quiz on a desktop window",
       },
     ],
     // Long-press the home screen icon. Both routes are real pages, so this is
