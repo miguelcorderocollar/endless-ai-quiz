@@ -45,6 +45,7 @@ grade or progress update inside `apps/mobile` or a component, it belongs in
 | `UpdatePrompt` (#17) | — | Native updates come through the store or EAS Update, not a service-worker diff. |
 | `manifest.shortcuts` long-press | Android app shortcuts | Not implemented; a later nicety. |
 | Service worker, network-first shell | — | Same reason. |
+| First-visit intro line and the one-time Elo caption (#151), link-preview card and per-route titles | — | They serve a stranger arriving from a shared link, which is a web-only door. A phone user installed the app on purpose. Revisit when the app gets its own onboarding. |
 | `/categories` is a route you navigate to | A screen you push and dismiss | Same reason, sort of: the phone has a back gesture and no address bar, so "a page" is a stack entry. The content is identical. |
 | Film grain: an `feTurbulence` data URI | A generated 120x120 noise tile | React Native has no canvas to run a filter in, so `npm run assets:grain` regenerates the same noise — three octaves at 0.9 base frequency, sampled on a torus so the tile repeats seamlessly — and overlays it at the same 0.035. |
 
