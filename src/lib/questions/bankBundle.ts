@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -23,17 +24,38 @@ import type { Question } from "./schema";
  * `writeNativeBankBundle` emits the same bytes for the Expo app, where the
  * bundle is committed instead — see the note on that function.
  */
-export function buildBankBundle(
-  dir: string,
-  generatedAt: string = new Date().toISOString(),
-): BankBundle {
+export function buildBankBundle(dir: string, generatedAt?: string): BankBundle {
   const { version, questions } = readPublishedBank(dir);
+  generatedAt ??= contentStamp(dir, questions);
   return {
     version,
     generatedAt,
     count: questions.length,
     questions: questions.map(encodeQuestion),
   };
+}
+
+/**
+ * When the content was last changed, derived from the content rather than the
+ * clock (#105). The app adopts a remote bank only when it is newer, so a build
+ * stamp would let a redeploy of an older commit push older questions to every
+ * phone. Instead: the commit time of the last commit touching the content
+ * directory, which a rollback cannot move forward. Without git (an exported
+ * tarball) it falls back to the newest `addedAt`, which is also content-only.
+ */
+export function contentStamp(dir: string, questions: readonly Question[]): string {
+  try {
+    const out = execFileSync("git", ["log", "-1", "--format=%cI", "--", "."], {
+      cwd: dir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (out && !Number.isNaN(Date.parse(out))) return new Date(out).toISOString();
+  } catch {
+    /* no git: fall through */
+  }
+  const newest = questions.reduce((max, q) => (q.addedAt > max ? q.addedAt : max), "1970-01-01");
+  return `${newest}T00:00:00.000Z`;
 }
 
 /** The published questions in plain form, plus the content hash. */

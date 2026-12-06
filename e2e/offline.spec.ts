@@ -69,6 +69,37 @@ test.describe("offline", () => {
     await context.setOffline(false);
   });
 
+  test("a broken bank deploy never replaces the cached one", async ({ page, context }) => {
+    // Online, but `/bank.json` answers with an error page. The worker serves its
+    // cached copy and refuses to store the bad response, so the next reload
+    // still gets a real bank.
+    await seed(page, { questions: null });
+    await page.goto("/");
+    await installApp(page);
+    const good = await page.evaluate(async () => (await fetch("/bank.json")).json());
+
+    await context.route("**/bank.json", (route) =>
+      route.fulfill({ status: 500, contentType: "text/html", body: "<html>oops</html>" }),
+    );
+    await page.reload();
+
+    for (let i = 0; i < 2; i++) {
+      const served = await page.evaluate(async () => {
+        const response = await fetch("/bank.json");
+        return { status: response.status, body: await response.json() };
+      });
+      expect(served.status).toBe(200);
+      expect(served.body.version).toBe(good.version);
+    }
+    await context.unroute("**/bank.json");
+
+    // And the copy the worker kept is still a playable bank.
+    await context.setOffline(true);
+    await page.reload();
+    await expectPlaying(page);
+    await context.setOffline(false);
+  });
+
   test("the profile does not hang on a skeleton without a connection", async ({
     page,
     context,

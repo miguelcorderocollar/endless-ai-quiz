@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { encodeQuestion } from "@/lib/questions/bankCodec";
-import { adoptableBank, parseBankFile } from "@/lib/questions/bankFile";
+import { adoptableBank, parseBankFile, parseBankFileStrict } from "@/lib/questions/bankFile";
 import { type Question, questionSchema } from "@/lib/questions/schema";
 
 /**
@@ -43,6 +43,8 @@ describe("parseBankFile", () => {
     const parsed = parseBankFile(enc([good]));
     expect(parsed).toHaveLength(1);
     expect(parsed[0]?.id).toBe("con-9001");
+    expect(parsed[0]?.answer).toBe(good.answer);
+    expect(parsed[0]?.explanation).toBe(good.explanation);
   });
 
   it("excludes drafts and reviews: only published ships", () => {
@@ -62,16 +64,22 @@ describe("parseBankFile", () => {
       { ...good, id: "con-9009", addedAt: "01/01/2026" }, // date shape
       { ...good, id: "con-9010", source: { kind: "blog" } }, // source kind
     ];
-    const parsed = parseBankFile(enc([good, ...cases]));
-    expect(parsed.map((q) => q.id)).toEqual(["con-9001"]);
+    // Strict decodes every row, so the explanation is checked too.
+    expect(parseBankFileStrict(enc([good, ...cases])).map((q) => q.id)).toEqual(["con-9001"]);
+    // The lazy load checks every stored field but the encoded explanation.
+    const lazy = parseBankFile(enc([good, ...cases])).map((q) => q.id);
+    expect(lazy).toEqual(["con-9001", "con-9007"]);
   });
 
-  it("drops a row whose answer is not one of its options", () => {
+  it("strict parse drops a row whose answer is not one of its options", () => {
     // The schema is only a shape; it never checked the answer against the
-    // options. With the answer stored as a key (#105) the decoder has to find
-    // the option it hashes to, so a row that cannot be graded never loads.
-    const parsed = parseBankFile(enc([{ ...good, id: "con-9011", answer: "None of these" }]));
-    expect(parsed).toEqual([]);
+    // options. With the answer stored as a key (#105) the strict decoder has
+    // to find the option it hashes to, so a row that cannot be graded is
+    // refused by the gates (adoption, the committed asset). The lazy load path
+    // keeps it with an empty answer, which grades every pick wrong.
+    const file = enc([{ ...good, id: "con-9011", answer: "None of these" }]);
+    expect(parseBankFileStrict(file)).toEqual([]);
+    expect(parseBankFile(file)[0]?.answer).toBe("");
   });
 
   it("drops a plain row: the bank file is always encoded", () => {

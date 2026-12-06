@@ -21,7 +21,7 @@ import { sha256Hex, utf8Bytes, utf8Text } from "./sha256";
  */
 
 /** A question as stored in `bank.json`: no plain `answer`, no plain `explanation`. */
-export type BankRow = Omit<Question, "answer" | "explanation"> & {
+export type BankRow = Omit<Question, "answer" | "explanation" | "answerAliases"> & {
   answerKey: string;
   explanationEnc: string;
 };
@@ -76,8 +76,13 @@ export function decodeText(encoded: string): string | null {
   }
 }
 
+/**
+ * `answerAliases` is dropped: the aliases often spell out the answer, and no
+ * client reads them (grading is by option text; aliases are an authoring aid).
+ */
 export function encodeQuestion(question: Question): BankRow {
-  const { answer, explanation, ...rest } = question;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { answer, explanation, answerAliases, ...rest } = question;
   return {
     ...rest,
     answerKey: answerKeyFor(question.id, answer),
@@ -100,4 +105,33 @@ export function decodeRow(row: unknown): unknown {
   const explanation = decodeText(explanationEnc);
   if (answer === null || explanation === null) return null;
   return { ...rest, answer, explanation };
+}
+
+/**
+ * A `Question` over a stored row whose `answer` and `explanation` are resolved
+ * on first read and then kept (#105). Decoding the whole bank up front costs
+ * one hash per option and one base64 decode per row, which is a visible pause
+ * on a phone without a JIT; a run only ever reads a handful of them. A row whose
+ * key matches no option reads `answer` as "" and grades every pick wrong.
+ * Spreading or serialising the object reads the getters, so it still looks like
+ * a plain question to every caller.
+ */
+export function lazyQuestion(row: BankRow): Question {
+  const question = { ...row, answerAliases: [] } as Record<string, unknown>;
+  delete question.answerKey;
+  delete question.explanationEnc;
+  const memo = (key: "answer" | "explanation", compute: () => string) => {
+    Object.defineProperty(question, key, {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const value = compute();
+        Object.defineProperty(question, key, { value, enumerable: true, writable: true, configurable: true });
+        return value;
+      },
+    });
+  };
+  memo("answer", () => revealAnswer(row) ?? "");
+  memo("explanation", () => decodeText(row.explanationEnc) ?? "");
+  return question as unknown as Question;
 }

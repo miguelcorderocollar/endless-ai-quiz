@@ -1,4 +1,6 @@
-import { type BankRow, decodeRow } from "./bankCodec";
+import { z } from "zod";
+
+import { type BankRow, decodeRow, lazyQuestion } from "./bankCodec";
 import { questionSchema, type Question } from "./schema";
 
 /**
@@ -45,6 +47,37 @@ export type BankFile = {
 export function parseBankFile(file: unknown): Question[] {
   const rows = (file as BankFile | null)?.questions;
   if (!Array.isArray(rows)) return [];
+  const out: Question[] = [];
+  for (const row of rows) {
+    const parsed = bankRowSchema.safeParse(row);
+    if (parsed.success && parsed.data.status === "published") {
+      out.push(lazyQuestion(parsed.data));
+    }
+  }
+  return out;
+}
+
+/**
+ * A stored row's shape, checked without decoding it: the load path's check.
+ * The answer and explanation are resolved lazily (`lazyQuestion`), so loading
+ * the bank costs a schema pass and no hashing.
+ */
+const bankRowSchema = questionSchema
+  .omit({ answer: true, explanation: true, answerAliases: true })
+  .extend({
+    answerKey: z.string().regex(/^[0-9a-f]{64}$/),
+    explanationEnc: z.string().min(1),
+  });
+
+/**
+ * Every row decoded and checked in full, answer and explanation included: the
+ * gate for a bank this code did not just generate (the app's remote refresh)
+ * and for the committed native asset. Slower than `parseBankFile`, which is why
+ * the launch path does not use it.
+ */
+export function parseBankFileStrict(file: unknown): Question[] {
+  const rows = (file as BankFile | null)?.questions;
+  if (!Array.isArray(rows)) return [];
   return parsePublishedRows(rows.map(decodeRow));
 }
 
@@ -78,13 +111,21 @@ export function bankMeta(file: unknown): BankMeta | null {
  * every row it claims survives the schema: a truncated or half-corrupt file is
  * refused whole, so a bad deploy cannot shrink anyone's bank. Returns the
  * parsed questions when it should, null otherwise.
+ *
+ * Strict by default (every row decoded). A caller re-checking a bank it already
+ * checked strictly, such as the app's launch, can pass `parseBankFile` to skip
+ * the decode cost.
  */
-export function adoptableBank(current: BankMeta, candidate: unknown): Question[] | null {
+export function adoptableBank(
+  current: BankMeta,
+  candidate: unknown,
+  parse: (file: unknown) => Question[] = parseBankFileStrict,
+): Question[] | null {
   const meta = bankMeta(candidate);
   if (!meta || meta.version === current.version) return null;
   if (Date.parse(meta.generatedAt) <= Date.parse(current.generatedAt)) return null;
   const rows = (candidate as BankFile).questions;
-  const questions = parseBankFile(candidate);
+  const questions = parse(candidate);
   if (!Array.isArray(rows) || questions.length === 0 || questions.length !== rows.length) return null;
   if ((candidate as BankFile).count !== questions.length) return null;
   return questions;

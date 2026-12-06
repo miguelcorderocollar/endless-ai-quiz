@@ -7,7 +7,7 @@
  * Hermes, so the one portable option is a small pure implementation. It hashes
  * a question id plus an option, a few dozen bytes, so speed does not matter.
  */
-const K = new Uint32Array([
+const K = new Int32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
   0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
   0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
@@ -19,65 +19,111 @@ const K = new Uint32Array([
 ]);
 
 /** UTF-8 bytes of a string, without TextEncoder (absent on some RN runtimes). */
-export function utf8Bytes(text: string): number[] {
-  const bytes: number[] = [];
-  const escaped = encodeURIComponent(text);
-  for (let i = 0; i < escaped.length; i++) {
-    if (escaped[i] === "%") {
-      bytes.push(parseInt(escaped.slice(i + 1, i + 3), 16));
-      i += 2;
+export function utf8Bytes(text: string): Uint8Array {
+  const out = new Uint8Array(text.length * 3);
+  let n = 0;
+  for (let i = 0; i < text.length; i++) {
+    let c = text.charCodeAt(i);
+    if (c >= 0xd800 && c < 0xdc00 && i + 1 < text.length) {
+      const d = text.charCodeAt(i + 1);
+      if (d >= 0xdc00 && d < 0xe000) {
+        c = 0x10000 + ((c - 0xd800) << 10) + (d - 0xdc00);
+        i++;
+      }
+    }
+    if (c < 0x80) out[n++] = c;
+    else if (c < 0x800) {
+      out[n++] = 0xc0 | (c >> 6);
+      out[n++] = 0x80 | (c & 63);
+    } else if (c < 0x10000) {
+      out[n++] = 0xe0 | (c >> 12);
+      out[n++] = 0x80 | ((c >> 6) & 63);
+      out[n++] = 0x80 | (c & 63);
     } else {
-      bytes.push(escaped.charCodeAt(i));
+      out[n++] = 0xf0 | (c >> 18);
+      out[n++] = 0x80 | ((c >> 12) & 63);
+      out[n++] = 0x80 | ((c >> 6) & 63);
+      out[n++] = 0x80 | (c & 63);
     }
   }
-  return bytes;
+  return out.subarray(0, n);
 }
 
 /** The inverse of `utf8Bytes`. Throws on bytes that are not valid UTF-8. */
-export function utf8Text(bytes: readonly number[]): string {
-  return decodeURIComponent(bytes.map((b) => "%" + b.toString(16).padStart(2, "0")).join(""));
+export function utf8Text(bytes: ArrayLike<number>): string {
+  const units: number[] = [];
+  for (let i = 0; i < bytes.length; ) {
+    const b = bytes[i]!;
+    let c: number;
+    let extra: number;
+    if (b < 0x80) { c = b; extra = 0; }
+    else if (b >= 0xc2 && b < 0xe0) { c = b & 0x1f; extra = 1; }
+    else if (b >= 0xe0 && b < 0xf0) { c = b & 0x0f; extra = 2; }
+    else if (b >= 0xf0 && b < 0xf5) { c = b & 0x07; extra = 3; }
+    else throw new URIError("invalid UTF-8");
+    for (let k = 1; k <= extra; k++) {
+      const n = bytes[i + k];
+      if (n === undefined || (n & 0xc0) !== 0x80) throw new URIError("invalid UTF-8");
+      c = (c << 6) | (n & 0x3f);
+    }
+    i += extra + 1;
+    if (c >= 0x10000) {
+      c -= 0x10000;
+      units.push(0xd800 + (c >> 10), 0xdc00 + (c & 0x3ff));
+    } else units.push(c);
+  }
+  let out = "";
+  for (let i = 0; i < units.length; i += 4096) {
+    out += String.fromCharCode(...units.slice(i, i + 4096));
+  }
+  return out;
 }
 
-const rotr = (x: number, n: number) => (x >>> n) | (x << (32 - n));
+const W = new Int32Array(64);
+const H = new Int32Array(8);
 
 /** Lowercase hex SHA-256 of `text`'s UTF-8 bytes. */
 export function sha256Hex(text: string): string {
-  const data = utf8Bytes(text);
-  const bitLength = data.length * 8;
-  data.push(0x80);
-  while (data.length % 64 !== 56) data.push(0);
-  // Length as a 64-bit big-endian integer; inputs here never pass 2^32 bits.
-  data.push(0, 0, 0, 0);
-  data.push((bitLength >>> 24) & 0xff, (bitLength >>> 16) & 0xff, (bitLength >>> 8) & 0xff, bitLength & 0xff);
+  const bytes = utf8Bytes(text);
+  const len = bytes.length;
+  const total = ((len + 9 + 63) >> 6) << 6;
+  const data = new Uint8Array(total);
+  data.set(bytes);
+  data[len] = 0x80;
+  const bits = len * 8;
+  data[total - 4] = (bits >>> 24) & 0xff;
+  data[total - 3] = (bits >>> 16) & 0xff;
+  data[total - 2] = (bits >>> 8) & 0xff;
+  data[total - 1] = bits & 0xff;
 
-  const h = new Uint32Array([
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
-  ]);
-  const w = new Uint32Array(64);
-  for (let offset = 0; offset < data.length; offset += 64) {
+  H[0] = 0x6a09e667; H[1] = 0xbb67ae85; H[2] = 0x3c6ef372; H[3] = 0xa54ff53a;
+  H[4] = 0x510e527f; H[5] = 0x9b05688c; H[6] = 0x1f83d9ab; H[7] = 0x5be0cd19;
+  const w = W;
+  for (let off = 0; off < total; off += 64) {
     for (let i = 0; i < 16; i++) {
-      const j = offset + i * 4;
+      const j = off + (i << 2);
       w[i] = (data[j]! << 24) | (data[j + 1]! << 16) | (data[j + 2]! << 8) | data[j + 3]!;
     }
     for (let i = 16; i < 64; i++) {
-      const a = w[i - 15]!;
-      const b = w[i - 2]!;
-      const s0 = rotr(a, 7) ^ rotr(a, 18) ^ (a >>> 3);
-      const s1 = rotr(b, 17) ^ rotr(b, 19) ^ (b >>> 10);
+      const x = w[i - 15]!;
+      const y = w[i - 2]!;
+      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
       w[i] = (w[i - 16]! + s0 + w[i - 7]! + s1) | 0;
     }
-    let [a, b, c, d, e, f, g, hh] = h as unknown as number[];
+    let a: number = H[0]!, b: number = H[1]!, c: number = H[2]!, d: number = H[3]!;
+    let e: number = H[4]!, f: number = H[5]!, g: number = H[6]!, h: number = H[7]!;
     for (let i = 0; i < 64; i++) {
-      const S1 = rotr(e!, 6) ^ rotr(e!, 11) ^ rotr(e!, 25);
-      const ch = (e! & f!) ^ (~e! & g!);
-      const t1 = (hh! + S1 + ch + K[i]! + w[i]!) | 0;
-      const S0 = rotr(a!, 2) ^ rotr(a!, 13) ^ rotr(a!, 22);
-      const maj = (a! & b!) ^ (a! & c!) ^ (b! & c!);
-      const t2 = (S0 + maj) | 0;
-      hh = g; g = f; f = e; e = (d! + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[i]! + w[i]!) | 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
     }
-    h[0] = h[0]! + a!; h[1] = h[1]! + b!; h[2] = h[2]! + c!; h[3] = h[3]! + d!;
-    h[4] = h[4]! + e!; h[5] = h[5]! + f!; h[6] = h[6]! + g!; h[7] = h[7]! + hh!;
+    H[0] = (H[0]! + a) | 0; H[1] = (H[1]! + b) | 0; H[2] = (H[2]! + c) | 0; H[3] = (H[3]! + d) | 0;
+    H[4] = (H[4]! + e) | 0; H[5] = (H[5]! + f) | 0; H[6] = (H[6]! + g) | 0; H[7] = (H[7]! + h) | 0;
   }
-  return Array.from(h, (x) => x.toString(16).padStart(8, "0")).join("");
+  let hex = "";
+  for (let i = 0; i < 8; i++) hex += (H[i]! >>> 0).toString(16).padStart(8, "0");
+  return hex;
 }

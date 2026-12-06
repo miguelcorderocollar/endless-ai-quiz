@@ -62,7 +62,9 @@ export async function hydrateBank(): Promise<void> {
     const raw = await AsyncStorage.getItem(STORED_KEY);
     if (!raw) return;
     const stored: unknown = JSON.parse(raw);
-    const questions = adoptableBank(bundledMeta, stored);
+    // Stored only after a strict check (`refreshRemoteBank`), so the launch
+    // re-checks meta and shape without decoding every row before the splash.
+    const questions = adoptableBank(bundledMeta, stored, parseBankFile);
     if (!questions) {
       await AsyncStorage.removeItem(STORED_KEY);
       return;

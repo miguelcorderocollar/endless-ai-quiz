@@ -6,7 +6,7 @@ import { grade } from "@/lib/quiz/core";
 
 import { buildBankBundle, readPublishedBank } from "./bankBundle";
 import { answerKeyFor, decodeRow, decodeText, encodeQuestion, encodeText, revealAnswer } from "./bankCodec";
-import { parseBankFile } from "./bankFile";
+import { parseBankFile, parseBankFileStrict } from "./bankFile";
 import { sha256Hex } from "./sha256";
 
 const dir = join(import.meta.dirname, "..", "..", "..", "content", "questions");
@@ -34,8 +34,17 @@ describe("the bank codec over the full bank", () => {
   const { questions } = readPublishedBank(dir);
   const bundle = buildBankBundle(dir, "2026-01-01T00:00:00.000Z");
 
-  it("decodes every row back to the original question", () => {
-    expect(parseBankFile(bundle)).toEqual(questions);
+  const withoutAliases = questions.map((q) => ({ ...q, answerAliases: [] }));
+
+  it("decodes every row back to the original question, aliases dropped", () => {
+    expect(parseBankFileStrict(bundle)).toEqual(withoutAliases);
+  });
+
+  it("loads lazily to the same questions", () => {
+    const lazy = parseBankFile(bundle);
+    expect(lazy).toHaveLength(questions.length);
+    // Reading a field resolves it; spreading reads every getter.
+    expect(lazy.map((q) => ({ ...q }))).toEqual(withoutAliases);
   });
 
   it("grades every question through the core, by key, without the plain answer", () => {
@@ -44,6 +53,7 @@ describe("the bank codec over the full bank", () => {
       const plain = questions[i]!;
       expect(row.id).toBe(plain.id);
       expect(row).not.toHaveProperty("answer");
+      expect(row).not.toHaveProperty("answerAliases");
       for (const option of row.options) {
         const keyed = grade(row, option);
         const direct = grade(plain, option);
@@ -51,6 +61,12 @@ describe("the bank codec over the full bank", () => {
         expect(keyed.correct).toBe(option === plain.answer);
       }
     });
+  });
+
+  it("stamps generatedAt from the content, not the clock", () => {
+    const a = buildBankBundle(dir).generatedAt;
+    expect(Date.parse(a)).not.toBeNaN();
+    expect(buildBankBundle(dir).generatedAt).toBe(a);
   });
 
   it("keys the same answer differently per question", () => {
@@ -61,6 +77,10 @@ describe("the bank codec over the full bank", () => {
     const row = { ...encodeQuestion(questions[0]!), answerKey: "0".repeat(64) };
     expect(revealAnswer(row)).toBeNull();
     expect(decodeRow(row)).toBeNull();
+    expect(parseBankFileStrict({ questions: [row] })).toEqual([]);
+    // The lazy load keeps it, but it cannot be answered right.
+    const [lazy] = parseBankFile({ questions: [row] });
+    expect(lazy?.answer).toBe("");
     expect(grade(row, row.options[0]!)).toEqual({ correct: false, answer: "" });
   });
 });

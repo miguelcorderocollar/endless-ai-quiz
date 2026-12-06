@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { readFileSync } from "node:fs";
 
 import { nativeBankBundlePath, readPublishedBank } from "../../src/lib/questions/bankBundle";
-import { bankMeta, parseBankFile } from "../../src/lib/questions/bankFile";
+import { bankMeta, parseBankFileStrict } from "../../src/lib/questions/bankFile";
 
 /**
  * Checks the native app's committed bank asset against `content/questions`.
@@ -41,14 +41,15 @@ export function checkNativeBank(projectRoot: string): string | null {
   if (JSON.stringify(committed).includes('"answer"')) {
     return `${path} carries a plain answer field. Run \`npm run bundle:bank\`.`;
   }
-  const committedQuestions = parseBankFile(committed);
+  const committedQuestions = parseBankFileStrict(committed);
   if (committedQuestions.length !== expected.questions.length) {
     return (
       `${path} holds ${committedQuestions.length} usable questions, ` +
       `content/questions has ${expected.questions.length}. Run \`npm run bundle:bank\`.`
     );
   }
-  if (JSON.stringify(committedQuestions) !== JSON.stringify(expected.questions)) {
+  if (JSON.stringify(committedQuestions) !==
+    JSON.stringify(expected.questions.map((q) => ({ ...q, answerAliases: [] })))) {
     return `${path} differs from content/questions. Run \`npm run bundle:bank\`.`;
   }
   return null;

@@ -204,8 +204,12 @@ async function isGoodBank(response) {
   }
 }
 
-async function refreshBank(cache, request) {
-  const response = await fetchWithTimeout(request, NAV_TIMEOUT_MS);
+async function refreshBank(cache, request, timeoutMs) {
+  // With a cached copy already answered, the refresh runs in the background and
+  // may take as long as the link needs: a ~1 MB bank on a slow connection must
+  // still land. Only the nothing-cached path, where the page is waiting, races
+  // the timeout.
+  const response = timeoutMs ? await fetchWithTimeout(request, timeoutMs) : await fetch(request);
   if (await isGoodBank(response)) await cache.put(BANK_URL, response.clone());
   return response;
 }
@@ -213,13 +217,12 @@ async function refreshBank(cache, request) {
 async function handleBankJson(event) {
   const cache = await caches.open(SHELL_CACHE);
   const hit = await cache.match(BANK_URL);
-  const refresh = refreshBank(cache, event.request);
   if (hit) {
-    event.waitUntil(refresh.catch(() => {}));
+    event.waitUntil(refreshBank(cache, event.request, 0).catch(() => {}));
     return hit;
   }
   try {
-    return await refresh;
+    return await refreshBank(cache, event.request, NAV_TIMEOUT_MS);
   } catch {
     return Response.error();
   }
