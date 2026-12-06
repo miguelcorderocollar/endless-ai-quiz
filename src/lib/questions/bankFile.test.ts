@@ -145,6 +145,16 @@ describe("a bank encoded under a different key scheme (#194)", () => {
     expect(readBankFile({ questions: otherScheme(5) }).sampled).toBe(5);
   });
 
+  it("spreads the sample across the whole bank, tail included", () => {
+    // 48 rows, the last 28 bad. A sample of just the first 32 would see 12 bad
+    // and let the file through; a spread one sees 18 of 32 and refuses it.
+    const rows = more(48).map((q, i) => {
+      const row = encodeQuestion(q);
+      return i >= 20 ? { ...row, answerKey: "0".repeat(64) } : row;
+    });
+    expect(readBankFile({ questions: rows })).toMatchObject({ sampled: 32, failed: 18, rejected: true });
+  });
+
   it("is refused by the adoption gates too, so it is neither stored nor swapped in", () => {
     const current = { version: "aaaaaaaaaaaa", generatedAt: "2026-06-01T00:00:00.000Z" };
     const file = {

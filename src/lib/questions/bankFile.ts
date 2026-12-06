@@ -57,7 +57,7 @@ export const KEY_SAMPLE_SIZE = 32;
  * slip breaks a few rows out of a thousand, so the sample is nearly always
  * clean and at worst a small fraction. A half is far from both, so no
  * realistic bank is close to the line. The few bad rows that pass are dropped
- * at the draw (`isGradable`), never graded.
+ * at the draw (`hasDecodableAnswer`), never graded.
  */
 export const MAX_SAMPLE_FAILURE_SHARE = 0.5;
 
@@ -97,12 +97,13 @@ export function readBankFile(file: unknown): BankReport {
     const parsed = bankRowSchema.safeParse(row);
     if (parsed.success && parsed.data.status === "published") kept.push(parsed.data);
   }
-  const step = Math.max(1, Math.floor(kept.length / KEY_SAMPLE_SIZE));
-  let sampled = 0;
+  // Evenly spread whatever the size: row i of the sample is at i * n / 32, so the
+  // tail of the bank is covered as well as the head. A bank of 32 or fewer is
+  // checked whole.
+  const sampled = Math.min(kept.length, KEY_SAMPLE_SIZE);
   let failed = 0;
-  for (let i = 0; i < kept.length && sampled < KEY_SAMPLE_SIZE; i += step) {
-    sampled++;
-    if (revealAnswer(kept[i]!) === null) failed++;
+  for (let i = 0; i < sampled; i++) {
+    if (revealAnswer(kept[Math.floor((i * kept.length) / sampled)]!) === null) failed++;
   }
   if (failed > sampled * MAX_SAMPLE_FAILURE_SHARE) {
     return { questions: [], sampled, failed, rejected: true };

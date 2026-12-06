@@ -66,7 +66,7 @@ export function filterBank(
  * `grade()`. The check reads `answer`, so it decodes only the questions a draw
  * actually picks, never the whole pool.
  */
-export function isGradable(question: Pick<Question, "answer" | "options">): boolean {
+export function hasDecodableAnswer(question: Pick<Question, "answer" | "options">): boolean {
   return question.answer !== "" && question.options.includes(question.answer);
 }
 
@@ -99,7 +99,7 @@ export function nextQuestion(
       pick = weightedSample(pool, weights, 1, random)[0] ?? null;
     }
     if (pick === null) return null;
-    if (isGradable(pick)) return pick;
+    if (hasDecodableAnswer(pick)) return pick;
     skipped.add(pick.id);
   }
 }
@@ -134,7 +134,7 @@ export function drawPage(
   random: () => number,
 ): Question[] {
   // Questions that cannot be graded are set aside and replaced from what is
-  // left (see `isGradable`). With a clean bank this is one `drawPageOf` call.
+  // left (see `hasDecodableAnswer`). With a clean bank this is one `drawPageOf` call.
   const out: Question[] = [];
   const skipped = new Set(ctx.seen);
   while (out.length < count) {
@@ -142,7 +142,7 @@ export function drawPage(
     if (got.length === 0) break;
     for (const q of got) {
       skipped.add(q.id);
-      if (isGradable(q)) out.push(q);
+      if (hasDecodableAnswer(q)) out.push(q);
     }
   }
   return out;

@@ -113,7 +113,7 @@ export function decodeRow(row: unknown): unknown {
  * one hash per option and one base64 decode per row, which is a visible pause
  * on a phone without a JIT; a run only ever reads a handful of them. A row whose
  * key matches no option reads `answer` as "" and grades every pick wrong, so the
- * shared draw (`isGradable`, `src/lib/quiz/core.ts`) never hands one out (#194).
+ * shared draw (`hasDecodableAnswer`, `src/lib/quiz/core.ts`) never hands one out (#194).
  * Spreading or serialising the object reads the getters, so it still looks like
  * a plain question to every caller.
  */
