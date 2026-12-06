@@ -8,6 +8,7 @@ import { loadBank, loadedBank } from "@/lib/questions/bankClient";
 import type { LoadedBank } from "@/lib/questions/bankClient";
 import { firstQuestion } from "@/lib/quiz/core";
 import { purgeLegacyDrawCaches } from "@/lib/web/bankCache";
+import { retireLegacyAccount } from "@/lib/web/legacyAccount";
 import { readFilter } from "@/lib/web/filter";
 import { bankHasQuestions, playableBank } from "@/lib/quiz/localDraw";
 import { quizSession } from "@/lib/web/session";
@@ -67,6 +68,8 @@ export function PlayQuiz() {
 
   useEffect(() => {
     purgeLegacyDrawCaches();
+    // First load after #116: keep a marker, drop the dead credentials.
+    retireLegacyAccount();
   }, []);
 
   useEffect(() => {

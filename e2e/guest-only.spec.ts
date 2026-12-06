@@ -46,9 +46,14 @@ test("a full guest session makes no request or socket to Convex", async ({ page,
 
   // The recorder itself works: a deliberate Convex call is caught.
   await page.goto("/privacy");
-  await page.evaluate(() => fetch("https://probe.convex.cloud/api/query").catch(() => null));
+  await page.evaluate(() => {
+    void fetch("https://probe.convex.cloud/api/query").catch(() => null);
+    new WebSocket("wss://probe.convex.cloud/api/sync");
+  });
   await expect.poll(() => requests.filter(isConvex).length).toBe(1);
+  await expect.poll(() => sockets.filter(isConvex).length).toBeGreaterThan(0);
   requests.length = 0;
+  sockets.length = 0;
 
   await page.goto("/");
   await expectPlaying(page);
@@ -75,21 +80,28 @@ test("a full guest session makes no request or socket to Convex", async ({ page,
   await expect(page.getByRole("button", { name: /sign in/i })).toHaveCount(0);
 });
 
-test("a player who signed in here before is told the account lives in the app, and keeps their progress", async ({
+test("a player who signed in here before is told the account lives in the app, keeps progress, and loses the dead token", async ({
   page,
 }) => {
   await seed(page, { answered: 12, done: ["con-9100"], questions: BANK });
   await page.addInitScript(() => {
-    window.localStorage.setItem("__convexAuthJWT_httpsoldconvexcloud", "stale-token");
+    if (!window.sessionStorage.getItem("seeded-token")) {
+      window.sessionStorage.setItem("seeded-token", "1");
+      window.localStorage.setItem("__convexAuthJWT_httpsoldconvexcloud", "stale-token");
+    }
   });
   await page.goto("/profile");
   await expect(page.getByText(/Your account lives in the app now/)).toBeVisible();
   await expect(page.getByText(/12 answered/)).toBeVisible();
-  // Nothing was deleted by the upgrade.
-  const token = await page.evaluate(() =>
-    window.localStorage.getItem("__convexAuthJWT_httpsoldconvexcloud"),
-  );
-  expect(token).toBe("stale-token");
+  // A reload still shows the note, from the marker alone.
+  await page.reload();
+  await expect(page.getByText(/Your account lives in the app now/)).toBeVisible();
+  // The dead credential is gone, the marker keeps the note, progress is kept.
+  const stored = await page.evaluate(() => ({
+    token: window.localStorage.getItem("__convexAuthJWT_httpsoldconvexcloud"),
+    marker: window.localStorage.getItem("endless-ai:legacy-account:v1"),
+  }));
+  expect(stored).toEqual({ token: null, marker: "1" });
 });
 
 test("a guest who never signed in sees no account note", async ({ page }) => {

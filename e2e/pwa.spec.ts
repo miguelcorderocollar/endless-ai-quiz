@@ -76,8 +76,8 @@ test.describe("pwa", () => {
     const state = await page.evaluate(async () => {
       const registration = await navigator.serviceWorker.getRegistration();
       const names = await caches.keys();
-      const shell = await caches.open("endless-ai:shell:v4");
-      const assets = await caches.open("endless-ai:assets:v4");
+      const shell = await caches.open("endless-ai:shell:v5");
+      const assets = await caches.open("endless-ai:assets:v5");
       return {
         active: registration?.active?.state ?? null,
         names: names.sort(),
@@ -87,7 +87,7 @@ test.describe("pwa", () => {
     });
 
     expect(state.active).toBe("activated");
-    expect(state.names).toEqual(["endless-ai:assets:v4", "endless-ai:shell:v4"]);
+    expect(state.names).toEqual(["endless-ai:assets:v5", "endless-ai:shell:v5"]);
     expect(state.shell).toEqual(
       expect.arrayContaining(["/", "/categories", "/profile", "/manifest.webmanifest"]),
     );

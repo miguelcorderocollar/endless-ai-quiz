@@ -11,7 +11,7 @@ import {
   subscribeProgress,
 } from "@/lib/progress";
 import { readListCache, writeListCache } from "@/lib/web/bankCache";
-import { browserHadWebAccount } from "@/lib/legacyAccount";
+import { retireLegacyAccount } from "@/lib/web/legacyAccount";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 import type { Question } from "@/lib/questions/schema";
 import { loadBank } from "@/lib/questions/bankClient";
@@ -23,7 +23,8 @@ import { DoneListSkeleton, Shell } from "@/components/Skeletons";
  * The web profile is local only (#116, docs/architecture.md section 3): the
  * Elo, streak and done list on this device, read from localStorage. No account,
  * no sign-in and no Convex call. A player who signed in here before is told
- * their account lives in the app now; their data stays in Convex untouched.
+ * their account lives in the app now; their data stays in Convex untouched,
+ * and the leftover credentials are removed here (`retireLegacyAccount`).
  */
 export default function ProfilePage() {
   const [bank, setBank] = useState<Question[] | undefined>();
@@ -47,7 +48,7 @@ export default function ProfilePage() {
   const [hadAccount, setHadAccount] = useState(false);
   useIsomorphicLayoutEffect(() => {
     setCachedList(readListCache());
-    setHadAccount(browserHadWebAccount());
+    setHadAccount(retireLegacyAccount());
   }, []);
 
   useEffect(() => {

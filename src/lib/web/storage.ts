@@ -70,3 +70,18 @@ export function removeKeys(match: (key: string) => boolean): void {
     /* unavailable */
   }
 }
+
+/** Whether any key `match` accepts is stored. False when storage is unavailable. */
+export function hasKey(match: (key: string) => boolean): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const store = window.localStorage;
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i);
+      if (key !== null && match(key)) return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}

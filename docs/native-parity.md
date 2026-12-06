@@ -86,7 +86,8 @@ Each of these was a real gap. What follows is what replaced it, because the
    the root layout rather than per route, because a phone moves between four screens and
    the queue has to outlive all of them. The `offline` half comes from NetInfo
    in a store shaped exactly like `src/lib/pwa/network.ts`.
-4. **Elo graph.** `EloChart` in `src/components/Stats.tsx`, redrawn in
+4. **Elo graph.** `EloChart` from the web's former `src/components/Stats.tsx`
+   (removed with #116, the web is guest-only), redrawn in
    `react-native-svg` with the web's arithmetic intact: same four gridlines,
    same `CHART_MIN_SPAN` floor, same signal median — all three from the shared
    `src/lib/quiz/histogram.ts`, so neither side can restate them. The drawing is

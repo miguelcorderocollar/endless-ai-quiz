@@ -1,7 +1,7 @@
 /**
  * The rating histogram's geometry, shared by the server that builds it
- * (`convex/stats.ts`), the web chart (`src/components/Stats.tsx`) and the
- * native chart (`apps/mobile/src/components/Stats.tsx`).
+ * (`convex/stats.ts`) and the native chart (`apps/mobile/src/components/Stats.tsx`).
+ * The web chart went with #116; the read-only leaderboard (#127) will reuse this.
  *
  * Three numbers and two rules that used to be restated in all three places:
  * the histogram covers 600–2200 in 20 bins, a rating maps to a bin by

@@ -4,13 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { CATEGORIES } from "@/lib/questions/schema";
-import {
-  type CategoryCount,
-  readCountsCache,
-  writeCountsCache,
-} from "@/lib/web/bankCache";
 import { accuracyByCategory, localCategoryRows } from "@/lib/quiz/categoryAccuracy";
-import { loadBank, type LoadedBank } from "@/lib/questions/bankClient";
+import { loadBank, loadedBank, type LoadedBank } from "@/lib/questions/bankClient";
 import {
   getProgressServerSnapshot,
   getProgressSnapshot,
@@ -29,21 +24,20 @@ import { Shell } from "@/components/Skeletons";
  */
 export default function CategoriesPage() {
   const router = useRouter();
-  const [bank, setBank] = useState<LoadedBank | null | undefined>(undefined);
+  const [bank, setBank] = useState<LoadedBank | null | undefined>(
+    () => loadedBank() ?? undefined,
+  );
   const progress = useSyncExternalStore(
     subscribeProgress,
     getProgressSnapshot,
     getProgressServerSnapshot,
   );
   const [selected, setSelected] = useState<string[]>([]);
-  // Stale-while-revalidate (#31): filter + bracket numbers paint from cache
-  // pre-paint. Null/empty through hydration to match SSR — reading
-  // localStorage in the initializer would mismatch hydration.
-  const [cachedCounts, setCachedCounts] = useState<CategoryCount[] | null>(null);
-
+  // The filter paints pre-paint (#31). Empty through hydration to match SSR.
+  // Counts need no cache of their own: they come from the bank, which a
+  // client-side visit already holds (`loadedBank`), so they paint at once too.
   useIsomorphicLayoutEffect(() => {
     setSelected(readFilter());
-    setCachedCounts(readCountsCache());
   }, []);
 
   useEffect(() => {
@@ -61,15 +55,10 @@ export default function CategoriesPage() {
     () => (bank ? localCategoryRows(bank.questions, progress.recent) : null),
     [bank, progress.recent],
   );
-  const counts = rows?.counts;
-
-  useEffect(() => {
-    if (counts && counts.length > 0) writeCountsCache(counts);
-  }, [counts]);
 
   const byCategory = accuracyByCategory(rows?.accuracy);
   const countByCategory = new Map(
-    ((counts ?? cachedCounts) ?? []).map((c) => [c.category, c.count]),
+    (rows?.counts ?? []).map((c) => [c.category, c.count]),
   );
 
   const toggle = (key: string) => {
