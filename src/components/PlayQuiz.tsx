@@ -103,8 +103,12 @@ export function PlayQuiz() {
       categories,
       keepId: session?.filterKey === filterKey ? session.currentId : null,
     });
-    setPlayable(next);
-    setInitial(firstQuestion(next, Math.random));
+    // The draw skips a question whose answer cannot be decoded (#194), so it can
+    // find nothing in a pool that is not empty. That is the same end as a pool
+    // of done questions ("bank complete"), not a first question still loading.
+    const first = firstQuestion(next, Math.random);
+    setPlayable(first === null ? [] : next);
+    setInitial(first);
     // Runs again when the bank loads, the run restarts, or `waitingForServer`
     // flips (a server list that lands after an offline start, or auth settling
     // late). That recomputes `playable` and `initial`, but `Quiz` keeps the

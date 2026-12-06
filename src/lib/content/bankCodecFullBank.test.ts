@@ -59,9 +59,10 @@ describe("the bank codec over the full bank", () => {
     expect(revealAnswer(row)).toBeNull();
     expect(decodeRow(row)).toBeNull();
     expect(parseBankFileStrict({ questions: [row] })).toEqual([]);
-    // The lazy load keeps it, but it cannot be answered right.
-    const [lazy] = parseBankFile({ questions: [row] });
-    expect(lazy?.answer).toBe("");
+    // A bank whose sampled keys all fail is refused whole (#194). A stray row
+    // inside a good bank is kept by the lazy load and skipped by the draw
+    // (bankFile.test.ts).
+    expect(parseBankFile({ questions: [row] })).toEqual([]);
     expect(grade(row, row.options[0]!)).toEqual({ correct: false, answer: "" });
   });
 });

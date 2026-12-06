@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { type BankRow, decodeRow, lazyQuestion } from "./bankCodec";
+import { type BankRow, decodeRow, lazyQuestion, revealAnswer } from "./bankCodec";
 import { questionSchema, type Question } from "./schema";
 
 /**
@@ -13,9 +13,11 @@ import { questionSchema, type Question } from "./schema";
  * a row is judged: a full `questionSchema` parse, not a shape check. A corrupt
  * row (wrong option count, answer outside the options, non-numeric difficulty)
  * would crash a question screen or poison the Elo math downstream, so it is
- * dropped and reported here, once, rather than in each app. The bank is
- * hundreds of questions; losing one broken row is invisible, which is why
- * skipping beats throwing.
+ * dropped here, once, rather than in each app. The bank is hundreds of
+ * questions; losing one broken row is invisible, which is why skipping beats
+ * throwing. A row whose answer key matches none of its options is the one fault
+ * the lazy load cannot see row by row (#194): a sample of keys catches a whole
+ * bank written under another scheme, and the draw skips a stray row.
  */
 
 /**
@@ -40,27 +42,80 @@ export type BankFile = {
 };
 
 /**
+ * How many rows `parseBankFile` decodes to tell a bank that is keyed the way
+ * this code expects from one that is not (#194): up to this many, spread evenly
+ * through the published rows, so the choice is the same on every launch. About
+ * 130 hashes, a few milliseconds even without a JIT.
+ */
+export const KEY_SAMPLE_SIZE = 32;
+
+/**
+ * The share of sampled rows that may fail to decode before the whole file is
+ * refused (#194). A bank written under another `answerKey` scheme (a changed
+ * hash or separator, served stale by the service worker next to a newer
+ * decoder) fails on every row: the sample sits at 100%. A hand-edit or a merge
+ * slip breaks a few rows out of a thousand, so the sample is nearly always
+ * clean and at worst a small fraction. A half is far from both, so no
+ * realistic bank is close to the line. The few bad rows that pass are dropped
+ * at the draw (`hasDecodableAnswer`), never graded.
+ */
+export const MAX_SAMPLE_FAILURE_SHARE = 0.5;
+
+/** What a read of a bundle found, for the loaders and the tests. */
+export type BankReport = {
+  questions: Question[];
+  /** Rows whose answer key was checked against their options. */
+  sampled: number;
+  /** Of those, how many matched none of the options. */
+  failed: number;
+  /** True when too many sampled rows failed and the file was refused whole. */
+  rejected: boolean;
+};
+
+/**
  * The questions in a bundle that survive the schema, published only. Anything
  * that is not an array of rows yields an empty bank, so a truncated or
- * hand-mangled asset degrades to "no offline play" instead of a crash.
+ * hand-mangled asset degrades to "no offline play" instead of a crash. So does
+ * a file whose answer keys do not decode (`KEY_SAMPLE_SIZE`,
+ * `MAX_SAMPLE_FAILURE_SHARE`).
+ *
+ * Rows stay lazy (`lazyQuestion`): their answers are not resolved here, so a
+ * single undecodable row is not caught at load but when it is drawn, where the
+ * shared draw skips it. Decoding every row up front costs about three times
+ * the whole parse on a phone without a JIT (#155).
  */
 export function parseBankFile(file: unknown): Question[] {
+  return readBankFile(file).questions;
+}
+
+/** `parseBankFile` with the key check's counts, so a caller can say why a bank is empty. */
+export function readBankFile(file: unknown): BankReport {
   const rows = (file as BankFile | null)?.questions;
-  if (!Array.isArray(rows)) return [];
-  const out: Question[] = [];
+  if (!Array.isArray(rows)) return { questions: [], sampled: 0, failed: 0, rejected: false };
+  const kept: BankRowParsed[] = [];
   for (const row of rows) {
     const parsed = bankRowSchema.safeParse(row);
-    if (parsed.success && parsed.data.status === "published") {
-      out.push(lazyQuestion(parsed.data));
-    }
+    if (parsed.success && parsed.data.status === "published") kept.push(parsed.data);
   }
-  return out;
+  // Evenly spread whatever the size: row i of the sample is at i * n / 32, so the
+  // tail of the bank is covered as well as the head. A bank of 32 or fewer is
+  // checked whole.
+  const sampled = Math.min(kept.length, KEY_SAMPLE_SIZE);
+  let failed = 0;
+  for (let i = 0; i < sampled; i++) {
+    if (revealAnswer(kept[Math.floor((i * kept.length) / sampled)]!) === null) failed++;
+  }
+  if (failed > sampled * MAX_SAMPLE_FAILURE_SHARE) {
+    return { questions: [], sampled, failed, rejected: true };
+  }
+  return { questions: kept.map(lazyQuestion), sampled, failed, rejected: false };
 }
 
 /**
  * A stored row's shape, checked without decoding it: the load path's check.
  * The answer and explanation are resolved lazily (`lazyQuestion`), so loading
- * the bank costs a schema pass and no hashing.
+ * the bank costs a schema pass and the key sample (`KEY_SAMPLE_SIZE` rows), not
+ * a hash for every row.
  */
 const bankRowSchema = questionSchema
   .omit({ answer: true, explanation: true, answerAliases: true })
@@ -68,6 +123,8 @@ const bankRowSchema = questionSchema
     answerKey: z.string().regex(/^[0-9a-f]{64}$/),
     explanationEnc: z.string().min(1),
   });
+
+type BankRowParsed = z.infer<typeof bankRowSchema>;
 
 /**
  * Every row decoded and checked in full, answer and explanation included: the
@@ -84,7 +141,7 @@ export function parseBankFileStrict(file: unknown): Question[] {
 /**
  * Plain (not encoded) rows that survive the schema, published only: the
  * generator's read of `content/questions`, and the last step of
- * `parseBankFile` once the encoding is undone.
+ * `parseBankFileStrict` once the encoding is undone.
  */
 export function parsePublishedRows(rows: readonly unknown[]): Question[] {
   const out: Question[] = [];
@@ -113,8 +170,8 @@ export function bankMeta(file: unknown): BankMeta | null {
  * parsed questions when it should, null otherwise.
  *
  * Strict by default (every row decoded). A caller re-checking a bank it already
- * checked strictly, such as the app's launch, can pass `parseBankFile` to skip
- * the decode cost.
+ * checked strictly, such as the app's launch, can pass `parseBankFile`, which
+ * checks the shape and a sample of the answer keys instead of every row.
  */
 export function adoptableBank(
   current: BankMeta,

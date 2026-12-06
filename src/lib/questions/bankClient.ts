@@ -80,7 +80,13 @@ async function fetchBank(): Promise<LoadedBank | null> {
     if (!response.ok) return null;
     const file: unknown = await response.json();
     const meta = bankMeta(file);
-    // Full schema parse, not a shape check; see `parseBankFile`.
+    // Full schema parse, not a shape check; see `parseBankFile`. It also
+    // refuses a bank encoded under another key scheme (a sampled check, #194),
+    // which lands here as "no bank"; a stray undecodable row is kept and
+    // skipped by the draw instead. The service
+    // worker's `isGoodBank` is a shape check only (it cannot import the
+    // codec), so a stale cached bank from before a key change is judged here;
+    // its background refresh has replaced it by the next load.
     const questions = parseBankFile(file);
     if (!meta || questions.length === 0) return null;
     const kept = new Set(questions.map((q) => q.id));

@@ -106,6 +106,11 @@ type Options = {
   answered?: number;
   /** Ids already answered right, as the local progress holds them. */
   done?: string[];
+  /**
+   * Ids whose served row has an answer key that matches none of its options,
+   * as a corrupt bank row would (#194). The rest of the bank stays valid.
+   */
+  brokenKeys?: string[];
   /** Raw outbox rows, for the sync chip and drain specs. */
   outbox?: {
     questionId: string;
@@ -126,7 +131,7 @@ type Options = {
  * just about the wrong questions.
  */
 export async function seed(page: Page, options: Options = {}): Promise<void> {
-  const { questions = DEFAULT_BANK, answered = 0, done = [], outbox = [] } = options;
+  const { questions = DEFAULT_BANK, answered = 0, done = [], brokenKeys = [], outbox = [] } = options;
 
   await page.route(CONVEX_URL_GLOB, async (route) => {
     if (route.request().url().includes("convex")) return route.abort("failed");
@@ -139,7 +144,10 @@ export async function seed(page: Page, options: Options = {}): Promise<void> {
       version: "e2e0000000a1",
       generatedAt: "2026-01-01T00:00:00.000Z",
       count: questions.length,
-      questions: questions.map((row) => encodeQuestion(question(row))),
+      questions: questions.map((row) => {
+        const encoded = encodeQuestion(question(row));
+        return brokenKeys.includes(encoded.id) ? { ...encoded, answerKey: "0".repeat(64) } : encoded;
+      }),
     };
     // On the context, not the page: the service worker precaches and refreshes
     // `/bank.json` itself, and only context routes see its requests. A page

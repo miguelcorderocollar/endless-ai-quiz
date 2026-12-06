@@ -285,6 +285,20 @@ test.describe("draw correctness", () => {
     await expect(page.getByText("bank complete", { exact: true })).toBeVisible();
   });
 
+  test("a bank whose only unfinished question has an undecodable answer ends as complete, not a skeleton (#194)", async ({ page }) => {
+    // Everything else is done and the last row's key matches no option, so the
+    // draw skips it. The page must say "bank complete", not wait on a question.
+    const bank = bankOf(4);
+    await seed(page, {
+      questions: bank,
+      done: bank.slice(0, 3).map((q) => q.id),
+      brokenKeys: [bank[3]!.id],
+    });
+    await page.goto("/");
+    await expect(page.getByText("bank complete", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: /done list/ })).toBeVisible();
+  });
+
   test("corrupt progress, a stale draw cache and a dead filter do not stop the page playing", async ({ page }) => {
     await seed(page);
     await page.addInitScript(() => {
