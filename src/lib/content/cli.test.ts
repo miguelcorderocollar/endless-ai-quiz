@@ -37,8 +37,14 @@ describe("intFlag", () => {
 });
 
 describe("loadBankStrict", () => {
-  it("loads the real bank, which has no file errors", () => {
-    expect(loadBankStrict().questions.length).toBeGreaterThan(0);
+  it("loads a well-formed bank", () => {
+    const dir = mkdtempSync(join(tmpdir(), "quiz-strict-"));
+    try {
+      writeFileSync(join(dir, "ok.json"), "[]");
+      expect(loadBankStrict("fix it.", dir).fileErrors).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("fails with the file's own message, not a stack trace, on a malformed file", () => {

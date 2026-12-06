@@ -46,8 +46,12 @@ Some code still predates that decision; the roadmap issues track the migration.
   can call it. Flags go through `parseCli` (`node:util` `parseArgs`, strict):
   an unknown flag is a usage error, not a silent no-op. `scripts/lib/cli.mts`
   is the only file under `scripts/` that reads `process.argv`.
-- Scripts that read `content/questions` use `loadBankStrict`
-  (`scripts/lib/content.mts`), which fails on a malformed file with its message.
+- `publish`, `seed`, `dupe`, `dupe:score` and `simulate` read `content/questions`
+  through `loadBankStrict` (`scripts/lib/content.mts`), which fails on a
+  malformed file with its message. `validate` and `review` read it leniently,
+  so they can report every file's errors as findings, and `bundle:bank` reads
+  it through `readPublishedBank`. A malformed JSON file still crashes
+  `validate` with a stack trace before its `schema` finding prints (#72).
 
 ## The native app (apps/mobile)
 
