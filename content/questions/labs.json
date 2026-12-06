@@ -2275,7 +2275,7 @@
   },
   {
     "id": "lab-0079",
-    "text": "Anthropic's coordinated vulnerability disclosure policy, last updated in November 2026, aims to publish Critical and High findings from Claude after how many days?",
+    "text": "Anthropic's coordinated vulnerability disclosure policy, as updated in November 2026, aimed to publish Critical and High findings from Claude after how many days?",
     "options": [
       "7 days",
       "30 days",
@@ -2290,7 +2290,7 @@
       "disclosure"
     ],
     "difficulty": 4,
-    "explanation": "As of its November 2026 update, Anthropic targets public disclosure 30 days after notifying the vendor for Critical and High vulnerabilities, 45 days for others, or when a patch ships, whichever comes first. 7 days is the compressed target for actively exploited vulnerabilities.",
+    "explanation": "Under its November 2026 version, Anthropic targeted public disclosure 30 days after notifying the vendor for Critical and High vulnerabilities, 45 days for others, or when a patch ships, whichever comes first. 7 days is the compressed target for actively exploited vulnerabilities.",
     "source": {
       "kind": "url",
       "url": "https://www.anthropic.com/coordinated-vulnerability-disclosure",
