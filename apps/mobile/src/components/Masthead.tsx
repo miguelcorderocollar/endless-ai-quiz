@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     color: colors.paper,
   },
   accent: { color: colors.signal },
-  right: { flexDirection: "row", alignItems: "center", gap: 20 },
+  right: { flexDirection: "row", alignItems: "center", gap: 22 },
   elo: { ...label, color: colors.muted },
   eloValue: { ...textStyle("bodySm"), fontFamily: fonts.mono, color: colors.paper },
   link: { ...label, color: colors.muted },
