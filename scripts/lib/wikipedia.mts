@@ -36,6 +36,11 @@ function writeCache(title: string, entry: CacheEntry) {
   writeFileSync(cachePath(title), JSON.stringify(entry));
 }
 
+/** One lead-section lookup: the resolved title and text, or why there is none. */
+export type WikiIntroResult =
+  | { ok: true; title: string; intro: string }
+  | { ok: false; reason: string };
+
 type WikiApiResponse = {
   query?: {
     redirects?: Array<{ from: string; to: string }>;
@@ -179,7 +184,7 @@ export async function fetchFullText(
 
   const entry: CacheEntry = cached ?? {
     fetchedAt: new Date().toISOString(),
-    title: page.title,
+    title: page?.title ?? title,
     intro: extract.slice(0, 1800),
   };
   entry.text = extract;

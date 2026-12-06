@@ -8,63 +8,25 @@
  *
  * Flags: --status=draft,review (default) | --all | --no-validate
  */
-import { execFileSync } from "child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { createServer } from "http";
 import { join } from "path";
 
+import type { Finding } from "../src/lib/content/finding";
 import { readContentBank } from "../src/lib/content/read";
 import type { Question } from "../src/lib/questions/schema";
-
-const args = process.argv.slice(2);
-const ALL = args.includes("--all");
-const SKIP_VALIDATE = args.includes("--no-validate");
-const SERVE = args.includes("--serve");
-const portArg = args.find((a) => a.startsWith("--port="));
-const PORT = portArg ? parseInt(portArg.slice("--port=".length), 10) : 8901;
-const statusArg = args.find((a) => a.startsWith("--status="));
-const STATUSES = statusArg ? statusArg.slice("--status=".length).split(",") : ["draft", "review"];
+import { intFlag, parseCli, runMain } from "./lib/cli.mts";
+import { validateBank } from "./lib/runChecks.mts";
 
 const OUT_DIR = join(process.cwd(), "review");
 
 type Flag = { level: "error" | "warn" | "info"; rule: string; message: string };
 
-function runValidator(): Map<string, Flag[]> {
+/** The validator's findings as per-question flags. Same `Finding[]` that `npm run validate` prints. */
+function validatorFlags(findings: Finding[]): Map<string, Flag[]> {
   const flags = new Map<string, Flag[]>();
-  if (SKIP_VALIDATE) return flags;
-  let out = "";
-  try {
-    out = execFileSync("npx", ["tsx", "scripts/validate.mts"], {
-      encoding: "utf8",
-      timeout: 300_000,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  } catch (e) {
-    out = ((e as { stdout?: unknown }).stdout as string) ?? "";
-  }
-  let section: "warn" | "error" | null = null;
-  for (const line of out.split("\n")) {
-    if (/^Warnings \(\d+\)/.test(line)) {
-      section = "warn";
-      continue;
-    }
-    if (/^Errors \(\d+\)/.test(line)) {
-      section = "error";
-      continue;
-    }
-    if (/^validate (passed|FAILED)/.test(line)) {
-      section = null;
-      continue;
-    }
-    if (section) {
-      const m = /^ {2}(\S+)\s+(\S+)\s+(.*)$/.exec(line);
-      if (m) {
-        const [, id, rule, message] = m;
-        const list = flags.get(id) ?? [];
-        list.push({ level: section, rule, message });
-        flags.set(id, list);
-      }
-    }
+  for (const { id, level, rule, message } of findings) {
+    flags.set(id, [...(flags.get(id) ?? []), { level, rule, message }]);
   }
   return flags;
 }
@@ -319,12 +281,29 @@ applyFilter();
 </html>`;
 }
 
-async function main() {
-  const { questions } = readContentBank();
+export async function main(argv: string[]): Promise<void> {
+  const { values } = parseCli(
+    "review",
+    {
+      all: { type: "boolean" },
+      "no-validate": { type: "boolean" },
+      serve: { type: "boolean" },
+      port: { type: "string" },
+      status: { type: "string" },
+    },
+    argv,
+  );
+  const ALL = values.all ?? false;
+  const SERVE = values.serve ?? false;
+  const PORT = intFlag("port", values.port, 8901);
+  const STATUSES = values.status ? values.status.split(",") : ["draft", "review"];
+
+  const bank = readContentBank();
+  const { questions } = bank;
   const queue = ALL ? questions : questions.filter((q) => STATUSES.includes(q.status));
   console.log(`review: ${queue.length} questions (status: ${ALL ? "all" : STATUSES.join(",")})`);
 
-  const flagMap = runValidator();
+  const flagMap = values["no-validate"] ? new Map<string, Flag[]>() : validatorFlags((await validateBank({ bank })).findings);
   const dupes = dupeFlags();
   const dupeCount = [...dupes.values()].filter((f) => f.some((x) => x.rule === "near-duplicate")).length;
 
@@ -387,4 +366,4 @@ async function main() {
   }
 }
 
-main();
+await runMain(import.meta, main);

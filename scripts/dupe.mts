@@ -24,7 +24,8 @@ import { createHash } from "crypto";
 import { mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from "fs";
 import { join } from "path";
 
-import { readContentBank } from "../src/lib/content/read";
+import { parseCli, runMain } from "./lib/cli.mts";
+import { loadBankStrict } from "./lib/content.mts";
 
 /**
  * tsx does not load .env the way Next does, and the repo has no dotenv
@@ -32,8 +33,6 @@ import { readContentBank } from "../src/lib/content/read";
  * stage 2 401s, which is exactly the failure that is easy to misread as "the
  * bank has no duplicates".
  */
-loadEnvFile();
-
 function loadEnvFile(): void {
   for (const file of [".env.local", ".env"]) {
     if (!existsSync(file)) continue;
@@ -46,9 +45,6 @@ function loadEnvFile(): void {
     }
   }
 }
-
-const OFFLINE = process.argv.includes("--offline");
-const REFRESH = process.argv.includes("--refresh");
 
 /** Noul probability at or above which a pair is reported. */
 const REPORT_AT = 0.7;
@@ -99,7 +95,7 @@ const LABELLED = join(DATA_DIR, "labelled.json");
 const EMBEDDINGS = join(DATA_DIR, "embeddings.jsonl");
 const REPORT = join(DATA_DIR, "report.md");
 
-const OR = (process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1").replace(/\/$/, "");
+const openRouterBase = () => (process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1").replace(/\/$/, "");
 /** Not under /v1. The v1-prefixed decisions path 404s. */
 const DECISIONS = "https://openrouter.ai/api/alpha/decisions";
 
@@ -153,12 +149,16 @@ function loadEmbeddings(): Map<string, number[]> {
   return out;
 }
 
-async function embedMissing(ids: string[], texts: Map<string, string>): Promise<Map<string, number[]>> {
+async function embedMissing(
+  ids: string[],
+  texts: Map<string, string>,
+  offline: boolean,
+): Promise<Map<string, number[]>> {
   const have = loadEmbeddings();
   const missing = ids.filter((id) => !have.has(id));
   if (missing.length === 0) return have;
 
-  if (OFFLINE) {
+  if (offline) {
     console.log(`offline: ${missing.length} question(s) have no cached vector, skipping them`);
     return have;
   }
@@ -173,7 +173,7 @@ async function embedMissing(ids: string[], texts: Map<string, string>): Promise<
   const BATCH = 64;
   for (let i = 0; i < missing.length; i += BATCH) {
     const chunk = missing.slice(i, i + BATCH);
-    const r = await post<EmbedResponse>(`${OR}/embeddings`, {
+    const r = await post<EmbedResponse>(`${openRouterBase()}/embeddings`, {
       model: EMB_MODEL,
       input: chunk.map((id) => `${id} | ${texts.get(id)}`),
     });
@@ -295,12 +295,13 @@ async function adjudicate(pairs: Pair[], byId: Map<string, { text: string; answe
  * main
  * ------------------------------------------------------------------ */
 
-async function main() {
-  const { questions, fileErrors } = readContentBank();
-  if (fileErrors.length) {
-    for (const f of fileErrors) console.error(`${f.file}: ${f.issues.join("; ")}`);
-    process.exit(1);
-  }
+export async function main(argv: string[]): Promise<void> {
+  const { values } = parseCli("dupe", { offline: { type: "boolean" }, refresh: { type: "boolean" } }, argv);
+  const OFFLINE = values.offline ?? false;
+  const REFRESH = values.refresh ?? false;
+  // tsx does not load .env, and without it stage 1 runs on cached vectors only.
+  loadEnvFile();
+  const { questions } = loadBankStrict();
   const byId = new Map(questions.map((q) => [q.id, { text: q.text, answer: q.answer, category: q.category }]));
   const ids = questions.map((q) => q.id);
   const texts = new Map(questions.map((q) => [q.id, q.text]));
@@ -309,7 +310,7 @@ async function main() {
   console.log(`bank: ${questions.length} questions`);
   console.log(`config: k=${TOP_K} floor=${FLOOR} dims=${DIMS} model=${JEV_MODEL} report>=${REPORT_AT}`);
 
-  const vecs = await embedMissing(ids, texts);
+  const vecs = await embedMissing(ids, texts, OFFLINE);
   const usable = ids.filter((id) => vecs.has(id));
   if (usable.length < 2) {
     console.log("not enough vectors to compare");
@@ -399,4 +400,4 @@ async function main() {
   }
 }
 
-await main();
+await runMain(import.meta, main);
