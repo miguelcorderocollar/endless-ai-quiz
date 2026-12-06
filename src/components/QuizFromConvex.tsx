@@ -76,7 +76,7 @@ function toQuestion(q: DrawRow): Question {
  * then revalidate in the background and merge fresh rows. Only a true first
  * run with an empty cache blocks on the network.
  */
-export function QuizFromConvex() {
+export function QuizFromConvex({ bankSize = null }: { bankSize?: number | null }) {
   const client = useConvex();
   const { isAuthenticated } = useConvexAuth();
   const serverCompleted = useQuery(
@@ -224,14 +224,13 @@ export function QuizFromConvex() {
   // The filter is fixed per mount: picking categories navigates client-side
   // back to `/`, which remounts with the fresh filter (no full reload).
 
-  if (bank === null || (initial === null && bank.length > 0)) return <QuizSkeleton />;
+  if (bank === null || (initial === null && bank.length > 0)) return <QuizSkeleton bankSize={bankSize} />;
 
   if (bank.length === 0) {
     const completed = readProgress().completed.length;
     // First run with no connection: the draw failed and there is no cached or
-    // bundled snapshot. The standard copy below assumes an unpublished backend
-    // ("run npx convex dev"), which is what a developer needs to hear — but a
-    // player on a plane needs to hear that the app itself is fine.
+    // bundled snapshot. A player on a plane needs to hear that the app itself
+    // is fine, which the generic frame below would not say.
     if (offline && completed === 0) {
       return (
         <Shell>
@@ -250,12 +249,12 @@ export function QuizFromConvex() {
       <Shell>
         <main className="flex flex-1 flex-col pt-14">
           <p className="label text-muted">
-            {completed > 0 ? "bank complete" : "empty bank"}
+            {completed > 0 ? "bank complete" : "no questions"}
           </p>
           <h1 className="mt-3 font-display text-3xl">
             {completed > 0
               ? "Every question, answered right"
-              : "Nothing published yet"}
+              : "No questions to show right now"}
           </h1>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
             {completed > 0 ? (
@@ -266,17 +265,27 @@ export function QuizFromConvex() {
                 see your done list →
               </Link>
             ) : (
-              <>
-                Run <span className="font-mono">npx convex dev</span> and then{" "}
-                <span className="font-mono">npx tsx scripts/publish.mts</span> to sync
-                the validated bank.
-              </>
+              "We could not load any questions. Check your connection and reload to try again."
             )}
           </p>
+          {completed === 0 && process.env.NODE_ENV === "development" ? (
+            // Developers only: a production player cannot act on this.
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+              Dev: run <span className="font-mono">npx convex dev</span>, then{" "}
+              <span className="font-mono">npx tsx scripts/publish.mts</span> to sync the
+              validated bank.
+            </p>
+          ) : null}
         </main>
       </Shell>
     );
   }
 
-  return <Quiz bank={bank} initial={initial!} onNeedMore={topUp} categories={categories} />;
+  return <Quiz
+      bank={bank}
+      initial={initial!}
+      onNeedMore={topUp}
+      categories={categories}
+      bankSize={bankSize}
+    />;
 }

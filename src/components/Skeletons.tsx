@@ -8,6 +8,7 @@ import {
   getProgressSnapshot,
   subscribeProgress,
 } from "@/lib/progress";
+import { FirstRunIntro } from "./FirstRunIntro";
 import { SyncStatus } from "./SyncStatus";
 import { UpdatePrompt } from "./UpdatePrompt";
 
@@ -94,11 +95,28 @@ export function Shell({
 }
 
 /** First paint of `/`: same frame as Quiz (masthead + question + options). */
-export function QuizSkeleton() {
+export function QuizSkeleton({ bankSize = null }: { bankSize?: number | null }) {
+  // First run: the loading frame already says what this is (the same intro the
+  // first question carries, in the same place). Returning players get the
+  // plain words instead. Server snapshot is first-run, so a returning player's
+  // frame swaps to "Loading questions…" at hydration, not to a blank.
+  const progress = useSyncExternalStore(
+    subscribeProgress,
+    getProgressSnapshot,
+    getProgressServerSnapshot,
+  );
+  const firstRun = progress.answered === 0;
   return (
     <Shell>
       <main className="flex flex-1 flex-col pt-4" role="status" aria-busy="true">
-        <span className="sr-only">Loading questions…</span>
+        {firstRun ? (
+          <>
+            <span className="sr-only">Loading questions…</span>
+            <FirstRunIntro bankSize={bankSize} />
+          </>
+        ) : (
+          <p className="label mt-2 mb-1 text-muted">Loading questions…</p>
+        )}
         <div className="stagger pt-3" aria-hidden="true">
           <div className="mt-3 flex flex-col gap-3">
             <span className="block h-9 w-full bg-paper/[0.07] motion-safe:animate-pulse" />

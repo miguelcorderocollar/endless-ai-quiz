@@ -27,7 +27,8 @@
     "review": "tsx scripts/review.mts",
     "review:serve": "tsx scripts/review.mts --serve",
     "bundle:bank": "tsx scripts/bundle-bank.mts",
-    "assets:grain": "tsx scripts/grain.mts"
+    "assets:grain": "tsx scripts/grain.mts",
+    "assets:og": "tsx scripts/og-image.mts"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",

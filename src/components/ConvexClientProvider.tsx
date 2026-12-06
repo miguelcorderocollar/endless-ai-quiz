@@ -30,13 +30,20 @@ export function ConvexClientProvider({ children }: { children: React.ReactNode }
     return (
       <Shell>
         <main className="flex flex-1 flex-col pt-14">
-          <p className="label text-muted">backend not configured</p>
-          <h1 className="mt-3 font-display text-3xl">No Convex URL</h1>
+          <p className="label text-muted">unavailable</p>
+          <h1 className="mt-3 font-display text-3xl">Endless AI is not available</h1>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-            Set <span className="font-mono">NEXT_PUBLIC_CONVEX_URL</span> by running{" "}
-            <span className="font-mono">npx convex dev</span>, then reload. See{" "}
-            <span className="font-mono">docs/deployment.md</span>.
+            This copy of the app is missing part of its setup. Try again in a little
+            while.
           </p>
+          {process.env.NODE_ENV === "development" ? (
+            // Developers only: a production player cannot act on this.
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+              Dev: set <span className="font-mono">NEXT_PUBLIC_CONVEX_URL</span> by running{" "}
+              <span className="font-mono">npx convex dev</span>, then reload. See{" "}
+              <span className="font-mono">docs/deployment.md</span>.
+            </p>
+          ) : null}
         </main>
       </Shell>
     );

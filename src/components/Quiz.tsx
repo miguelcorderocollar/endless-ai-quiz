@@ -19,6 +19,7 @@ import type { Question } from "@/lib/questions/schema";
 import { useConvexAuth, useMutation } from "convex/react";
 
 import { api } from "../../convex/_generated/api";
+import { FirstRunIntro } from "./FirstRunIntro";
 import { InstallBanner } from "./InstallPrompt";
 import { SyncStatus } from "./SyncStatus";
 import { UpdatePrompt } from "./UpdatePrompt";
@@ -28,6 +29,7 @@ import {
   newEventId,
   shouldReconcile,
 } from "@/lib/answers/outbox";
+import { formatDelta, hasSeenEloExplained, markEloExplained } from "@/lib/firstRun";
 import { resolvePick } from "@/lib/questions/resolvePick";
 import { loadFallbackBank } from "@/lib/questions/fallback";
 import { getNetworkSnapshot, subscribeNetwork } from "@/lib/pwa/network";
@@ -50,12 +52,15 @@ export function Quiz({
   initial,
   onNeedMore,
   categories,
+  bankSize = null,
 }: {
   bank: Question[];
   initial: Question;
   onNeedMore: (seen: Set<string>) => Promise<Question[]>;
   /** Fun-mode filter (#12): stream stays inside these, Elo untouched. */
   categories: Set<Question["category"]>;
+  /** Published question count for the first-visit intro; null drops the count. */
+  bankSize?: number | null;
 }) {
   const progress = useSyncExternalStore(
     subscribeProgress,
@@ -109,6 +114,10 @@ export function Quiz({
   const pending = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [answerError, setAnswerError] = useState<string | null>(null);
+  // Elo change of the answer on screen, and whether this is the one reveal
+  // that explains what Elo is. Both are local to the reveal: a restored or
+  // later reveal shows neither.
+  const [eloChange, setEloChange] = useState<{ delta: number; explain: boolean } | null>(null);
   const recordAnswer = useMutation(api.answers.answer);
   const nextRef = useRef<HTMLButtonElement | null>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -132,6 +141,7 @@ export function Quiz({
 
   const nextQuestion = useCallback(() => {
     setAnswerError(null);
+    setEloChange(null);
     const next = drawNext(bank, { seen, categories, rating: progress.rating }, Math.random);
     if (!next) {
       // Current page exhausted: ask the server for more unseen questions.
@@ -195,10 +205,14 @@ export function Quiz({
 
       setPicked(option);
       setPhase("revealed");
+      // Explained once, to someone who has not played yet. A player who already
+      // has answers (before this shipped, or on a returning device) has met Elo.
+      const explain = progress.answered === 0 && !hasSeenEloExplained();
+      if (explain) markEloExplained();
+      const updated = applyAnswer(progress, { question: current, correct, now: Date.now() });
+      setEloChange({ delta: updated.rating - progress.rating, explain });
 
-      updateProgress(
-        applyAnswer(progress, { question: current, correct, now: Date.now() }),
-      );
+      updateProgress(updated);
 
       // Server is truth for Elo and owns the event log. Optimistic local
       // update above keeps feedback instant; reconcile to the server rating
@@ -334,6 +348,7 @@ export function Quiz({
         <main className="flex flex-1 flex-col pt-4">
           {current ? (
             <>
+              {progress.answered === 0 ? <FirstRunIntro bankSize={bankSize} /> : null}
               <div key={current.id} className="stagger pt-3">
                 <h1 className="mt-3 font-display text-[1.75rem] leading-[1.25] text-balance sm:text-4xl">
                   {current.text}
@@ -394,6 +409,7 @@ export function Quiz({
                   key={`reveal-${current.id}`}
                   question={current}
                   correct={picked !== null && grade(current, picked).correct}
+                  eloChange={eloChange}
                   onNext={nextQuestion}
                   nextRef={nextRef}
                 />
@@ -456,11 +472,13 @@ function Masthead({ progress }: { progress: SavedProgress }) {
 function Reveal({
   question,
   correct,
+  eloChange,
   onNext,
   nextRef,
 }: {
   question: Question;
   correct: boolean;
+  eloChange: { delta: number; explain: boolean } | null;
   onNext: () => void;
   nextRef: Ref<HTMLButtonElement>;
 }) {
@@ -471,6 +489,17 @@ function Reveal({
     <div className="rise mt-7 border-t border-ink-line pt-5">
       <p className="label text-signal">{correct ? "correct" : "not quite"}</p>
       <p className="mt-3 text-[0.95rem] leading-relaxed text-paper/85">{question.explanation}</p>
+
+      {eloChange?.explain ? (
+        <div className="mt-4" data-testid="elo-explainer">
+          <p className="label text-paper">
+            elo <span className="ml-1.5 font-mono text-sm">{formatDelta(eloChange.delta)}</span>
+          </p>
+          <p className="mt-1 text-sm leading-snug text-muted">
+            Your Elo rating. Everyone starts at 1000; harder questions move it more.
+          </p>
+        </div>
+      ) : null}
 
       <div className="mt-5 flex flex-wrap items-center gap-5">
         <button
