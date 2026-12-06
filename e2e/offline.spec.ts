@@ -69,36 +69,75 @@ test.describe("offline", () => {
     await context.setOffline(false);
   });
 
-  test("a broken bank deploy never replaces the cached one", async ({ page, context }) => {
-    // Online, but `/bank.json` answers with an error page. The worker serves its
-    // cached copy and refuses to store the bad response, so the next reload
-    // still gets a real bank.
-    await seed(page, { questions: null });
-    await page.goto("/");
-    await installApp(page);
-    const good = await page.evaluate(async () => (await fetch("/bank.json")).json());
+  const brokenDeploys: {
+    name: string;
+    respond: (good: { questions: unknown[]; count: number }) => {
+      status: number;
+      contentType: string;
+      body: string;
+    };
+  }[] = [
+    {
+      name: "an error page",
+      respond: () => ({ status: 500, contentType: "text/html", body: "<html>oops</html>" }),
+    },
+    {
+      // Well-formed, newer-looking and non-empty, but cut short: `count` still
+      // names the full bank, so the worker must refuse it (#167).
+      name: "a truncated bank",
+      respond: (good) => ({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ...good,
+          version: "truncated",
+          questions: good.questions.slice(0, 1),
+        }),
+      }),
+    },
+  ];
 
-    await context.route("**/bank.json", (route) =>
-      route.fulfill({ status: 500, contentType: "text/html", body: "<html>oops</html>" }),
-    );
-    await page.reload();
+  for (const broken of brokenDeploys) {
+    test(`a broken bank deploy (${broken.name}) never replaces the cached one`, async ({
+      page,
+      context,
+    }) => {
+      // Online, but `/bank.json` answers with a bad bank. The worker serves its
+      // cached copy and refuses to store the bad response, so the next reload
+      // still gets a real bank.
+      await seed(page, { questions: null });
+      await page.goto("/");
+      await installApp(page);
+      const good = await page.evaluate(async () => (await fetch("/bank.json")).json());
 
-    for (let i = 0; i < 2; i++) {
-      const served = await page.evaluate(async () => {
-        const response = await fetch("/bank.json");
-        return { status: response.status, body: await response.json() };
+      let hits = 0;
+      await context.route("**/bank.json", (route) => {
+        hits++;
+        return route.fulfill(broken.respond(good));
       });
-      expect(served.status).toBe(200);
-      expect(served.body.version).toBe(good.version);
-    }
-    await context.unroute("**/bank.json");
+      await page.reload();
 
-    // And the copy the worker kept is still a playable bank.
-    await context.setOffline(true);
-    await page.reload();
-    await expectPlaying(page);
-    await context.setOffline(false);
-  });
+      for (let i = 0; i < 2; i++) {
+        const served = await page.evaluate(async () => {
+          const response = await fetch("/bank.json");
+          return { status: response.status, body: await response.json() };
+        });
+        expect(served.status).toBe(200);
+        expect(served.body.version).toBe(good.version);
+      }
+      // Each served read triggered a background refresh. The bad response must
+      // actually have been delivered, or this test proves nothing: without the
+      // route the real bank would be cached and the assertions would still pass.
+      await expect.poll(() => hits).toBeGreaterThanOrEqual(2);
+      await context.unroute("**/bank.json");
+
+      // And the copy the worker kept is still a playable bank.
+      await context.setOffline(true);
+      await page.reload();
+      await expectPlaying(page);
+      await context.setOffline(false);
+    });
+  }
 
   test("the profile does not hang on a skeleton without a connection", async ({
     page,
