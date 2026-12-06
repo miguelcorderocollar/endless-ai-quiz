@@ -6,8 +6,9 @@
  * Session scoped on purpose. A reload or a trip to the profile and back keeps
  * the order; a new tab or a later visit draws a fresh one, which is what stops
  * the right answer from sitting in the same slot on every replay. One slot,
- * keyed by question id: the run never shows a question twice, so the id changing
- * is what retires the old seed.
+ * keyed by question id: within a run a question is never shown twice, so the id
+ * changing is what retires the old seed. A new run in the same tab that happens
+ * to open on that same question reuses its order, which is harmless.
  *
  * The storage is injected like `random` is in the core, so this stays testable
  * and nothing here reads a global.

@@ -131,6 +131,9 @@ export function Quiz({
   // for the session, so a re-render, the reveal (which swaps in the graded
   // question) and a reload all show the same A-D. Display only: every pick is
   // graded by its text. Keys and buttons both read this, never `current.options`.
+  // Client-only: `seedFor` touches sessionStorage during render, which is fine
+  // because this component only renders behind `"use client"` after mount. If it
+  // is ever server-rendered with a question, move the seed into effect state.
   const shown = useMemo(
     () =>
       current
