@@ -44,7 +44,7 @@ import {
   subscribeProgress,
   updateProgress,
 } from "@/lib/progress";
-import { applyAnswer, drawPage as drawFromBank, grade, nextQuestion } from "@shared/lib/quiz/core";
+import { applyAnswer, drawPage as drawFromBank, filterBank, grade, nextQuestion } from "@shared/lib/quiz/core";
 import {
   type CategoryKey,
   type Question,
@@ -217,7 +217,7 @@ export default function QuizScreen() {
         if (cancelled) return;
         setQueue([
           ...queueRef.current,
-          ...fresh.filter((q) => !seenRef.current.has(q.id)),
+          ...filterBank(fresh, { seen: seenRef.current, categories: new Set() }),
         ]);
       } catch {
         // A failed top-up is not fatal: the buffer is still playable, and the

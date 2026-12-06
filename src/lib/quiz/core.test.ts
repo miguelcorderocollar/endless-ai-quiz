@@ -7,6 +7,7 @@ import {
   applyAnswer,
   drawPage,
   drawPageOf,
+  filterBank,
   firstQuestion,
   grade,
   nextQuestion,
@@ -49,6 +50,16 @@ const ctx = (over: Partial<Parameters<typeof nextQuestion>[1]> = {}) => ({
 });
 
 describe("draw exclusion", () => {
+  it("filterBank drops seen ids and keeps only the chosen categories", () => {
+    const b = bank(10);
+    const seen = new Set([b[0]!.id, b[1]!.id]);
+    const all = filterBank(b, { seen, categories: new Set() });
+    expect(all.map((q) => q.id)).toEqual(b.slice(2).map((q) => q.id));
+    const one = filterBank(b, { seen, categories: new Set([CATEGORY_KEYS[0]!]) });
+    expect(one.length).toBeGreaterThan(0);
+    expect(one.every((q) => q.category === CATEGORY_KEYS[0] && !seen.has(q.id))).toBe(true);
+  });
+
   it("nextQuestion never returns a seen id, across a whole run", () => {
     const b = bank(20);
     const seen = new Set<string>();

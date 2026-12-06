@@ -45,6 +45,19 @@ function eligible<T extends Drawable>(
 }
 
 /**
+ * The questions a run may still draw: not in `seen`, and in `categories` unless
+ * that set is empty. Every draw goes through this, and callers that hold a
+ * bank or a page outside the core (offline fallback, top-ups) use it too, so
+ * the eligibility rule exists once.
+ */
+export function filterBank(
+  bank: readonly Question[],
+  ctx: Pick<DrawContext, "seen" | "categories">,
+): Question[] {
+  return eligible(bank, (q) => q.id, ctx);
+}
+
+/**
  * The next question for a run, or null when the bank is spent for this filter.
  * Excludes `seen`, honours the category filter and Elo-matches to `rating`
  * (see `pickNext` for the weighting and the exploration floor).
@@ -81,7 +94,8 @@ export function firstQuestion(
 
 /**
  * A page of up to `count` questions, without replacement, with the same filter
- * and Elo matching as `nextQuestion`. This is the server's `questions:draw` and
+ * and Elo weighting as `nextQuestion`, but without its exploration floor:
+ * `nextQuestion` ignores the rating on a share of picks, `drawPage` never does. This is the server's `questions:draw` and
  * the phone's offline draw: one function, so online and offline cannot diverge.
  * A null rating samples uniformly.
  */
