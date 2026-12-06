@@ -182,7 +182,8 @@ async function handleAsset(request) {
  * - A cached copy is answered at once, so a launch never waits on the network
  *   and a reload with the network cut still plays.
  * - In the same request the network copy is fetched and, only if it parses as
- *   a bank (a `version`, a `generatedAt` and a non-empty `questions` array),
+ *   a bank (a `version`, a `generatedAt`, and a non-empty `questions` array whose
+ *   length equals its `count`),
  *   replaces the cached one. A half-deployed or error page never overwrites the
  *   last good bank. The page keeps the bank it loaded for the whole session, so
  *   the newer version is what the next launch plays.
@@ -197,7 +198,9 @@ async function isGoodBank(response) {
       typeof bank.version === "string" &&
       typeof bank.generatedAt === "string" &&
       Array.isArray(bank.questions) &&
-      bank.questions.length > 0
+      bank.questions.length > 0 &&
+      // A truncated but well-formed bank would otherwise shrink the cache.
+      bank.count === bank.questions.length
     );
   } catch {
     return false;
