@@ -25,6 +25,7 @@ describe("validate main", () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     rmSync(dir, { recursive: true, force: true });
   });
   const write = (name: string, qs: unknown[]) => writeFileSync(join(dir, name), JSON.stringify(qs));
@@ -74,7 +75,7 @@ describe("validate main", () => {
       write("a.json", [question()]);
       await main(["--dir", dir, "--allow-unchecked"], tripped);
       expect(out.join("\n")).toMatch(/::warning::validate left 1 check\(s\) unchecked/);
-      vi.unstubAllEnvs();
+      vi.stubEnv("GITHUB_ACTIONS", ""); // CI sets it for real, so "unset" must be stated, not assumed
       out.length = 0;
       await main(["--dir", dir, "--allow-unchecked"], tripped);
       expect(out.join("\n")).not.toContain("::warning::");
