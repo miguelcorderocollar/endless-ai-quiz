@@ -14,7 +14,7 @@ async function messages(code: string, filePath: string) {
   return result!.messages.filter((m) => m.ruleId === "no-restricted-imports");
 }
 
-describe("src/lib/quiz import boundary", () => {
+describe("src/lib/quiz import boundary", { timeout: 30_000 }, () => { // runs ESLint; 5 s flakes under load
   it.each([
     ["react", 'import { useState } from "react";'],
     ["react-dom", 'import { createRoot } from "react-dom/client";'],

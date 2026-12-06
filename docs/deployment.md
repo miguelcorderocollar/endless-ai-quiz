@@ -213,6 +213,7 @@ fact. Add it to the identities table when it actually ships:
 | --- | --- |
 | Expo dev build | `EXPO_PUBLIC_CONVEX_URL` in `apps/mobile/.env` (gitignored) |
 | Play release | inlined at build time by Metro — **there is no runtime override** |
+| Remote bank (optional, #105) | `EXPO_PUBLIC_BANK_URL`, the production web's `/bank.json`; unset means the bundled bank only |
 
 `EXPO_PUBLIC_*` is a string-substituted constant, not a read at launch. Once an
 APK is built, the Convex deployment is part of the binary, and shipping a

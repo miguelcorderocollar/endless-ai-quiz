@@ -37,6 +37,11 @@ and something has to catch the staleness. The offline draw uses `weightedSample`
 the same function `questions:draw` calls, so the fallback page is not a different
 set of questions with different rules.
 
+The file is versioned and encoded like the web's (#105): no plain `answer`,
+an `answerKey` per row. When `EXPO_PUBLIC_BANK_URL` points at the web's
+`/bank.json`, the app fetches it while online and, if it is a newer version
+and every row validates (`adoptableBank`), plays it from the next launch.
+
 **The grain.** `assets/images/grain.png` is the `body::after` film grain from
 `globals.css`, baked. The web version is an `feTurbulence` data URI and
 `react-native-svg` implements no filters, so it had to be regenerated rather than

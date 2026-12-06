@@ -103,7 +103,9 @@ Now:
 
 - Git (`content/questions/*.json`) stays the source of truth. The build emits
   `bank.json`, served from the edge and versioned by content hash. The app
-  ships a copy and fetches a newer one when online.
+  ships a copy and fetches a newer one when online. Rows store
+  `answerKey = sha256(id + "\0" + answer)` and a base64 explanation instead of the
+  plain values, and drop `answerAliases` (#105); see section 8 for why that is friction, not security.
 - The Convex `questions` table stays, but only so the server can re-grade
   submitted answers, and for admin and publishing.
 - Clients draw with the shared `weightedSample`, grade locally and show the
