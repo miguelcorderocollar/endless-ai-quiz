@@ -10,6 +10,7 @@ import {
   filterBank,
   firstQuestion,
   grade,
+  isGradable,
   nextQuestion,
   presentOptions,
   presentationSeed,
@@ -283,5 +284,41 @@ describe("applyAnswer", () => {
     const frozen = Object.freeze({ ...base, completed: Object.freeze([]) as unknown as string[], recent: Object.freeze([]) as unknown as SavedProgress["recent"] });
     expect(() => applyAnswer(frozen, { question: q, correct: true, now: NOW })).not.toThrow();
     expect(frozen.answered).toBe(0);
+  });
+});
+
+describe("isGradable and the draws (#194)", () => {
+  const stray = question({ id: "tst-9999", answer: "" });
+  const mismatched = question({ id: "tst-9998", answer: "not an option" });
+  const mixed = [...bank(10), stray, mismatched];
+
+  it("is true only when the answer is one of the options", () => {
+    expect(isGradable(question({ id: "tst-0001" }))).toBe(true);
+    expect(isGradable(stray)).toBe(false);
+    expect(isGradable(mismatched)).toBe(false);
+  });
+
+  it("nextQuestion, firstQuestion and drawPage never return an ungradable question", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const random = seededRandom(seed);
+      expect(isGradable(nextQuestion(mixed, ctx(), random)!)).toBe(true);
+      expect(isGradable(firstQuestion(mixed, random)!)).toBe(true);
+      const page = drawPage(mixed, ctx(), 12, random);
+      expect(page).toHaveLength(10);
+      expect(page.every(isGradable)).toBe(true);
+    }
+  });
+
+  it("returns null and an empty page when only ungradable questions are left", () => {
+    expect(nextQuestion([stray, mismatched], ctx(), Math.random)).toBeNull();
+    expect(drawPage([stray, mismatched], ctx(), 5, Math.random)).toEqual([]);
+  });
+
+  it("a clean bank draws exactly as before: same picks for the same seed", () => {
+    // The guard adds no `random` calls when nothing is skipped.
+    const clean = bank(40);
+    const a = drawPage(clean, ctx(), 10, seededRandom(7)).map((q) => q.id);
+    const b = drawPageOf(clean, (q) => q.id, ctx(), 10, seededRandom(7)).map((q) => q.id);
+    expect(a).toEqual(b);
   });
 });

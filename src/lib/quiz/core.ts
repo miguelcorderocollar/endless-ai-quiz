@@ -58,6 +58,18 @@ export function filterBank(
   return eligible(bank, (q) => q.id, ctx);
 }
 
+/**
+ * Whether a question can be graded: its answer is one of its options. A banked
+ * question reads its answer lazily from `answerKey` (#105, #155), and a row whose
+ * key matches no option reads "" and would mark every pick wrong with nothing
+ * highlighted (#194). Every draw below skips such a question, so none reaches
+ * `grade()`. The check reads `answer`, so it decodes only the questions a draw
+ * actually picks, never the whole pool.
+ */
+export function isGradable(question: Pick<Question, "answer" | "options">): boolean {
+  return question.answer !== "" && question.options.includes(question.answer);
+}
+
 /** Share of `nextQuestion` picks that ignore the rating (uniform), against filter bubbles. */
 const EXPLORATION = 0.15;
 
@@ -72,14 +84,24 @@ export function nextQuestion(
   ctx: DrawContext,
   random: () => number,
 ): Question | null {
-  const pool = filterBank(bank, ctx);
-  if (pool.length === 0) return null;
-  const rating = ctx.rating;
-  if (rating === null || random() < EXPLORATION) {
-    return pool[Math.floor(random() * pool.length)] ?? null;
+  // A pick that cannot be graded is set aside and the draw repeats on what is
+  // left. With a clean bank this is one pass and the same `random` calls.
+  const skipped = new Set(ctx.seen);
+  for (;;) {
+    const pool = filterBank(bank, { ...ctx, seen: skipped });
+    if (pool.length === 0) return null;
+    const rating = ctx.rating;
+    let pick: Question | null;
+    if (rating === null || random() < EXPLORATION) {
+      pick = pool[Math.floor(random() * pool.length)] ?? null;
+    } else {
+      const weights = pool.map((q) => matchWeight(q.difficulty, rating));
+      pick = weightedSample(pool, weights, 1, random)[0] ?? null;
+    }
+    if (pick === null) return null;
+    if (isGradable(pick)) return pick;
+    skipped.add(pick.id);
   }
-  const weights = pool.map((q) => matchWeight(q.difficulty, rating));
-  return weightedSample(pool, weights, 1, random)[0] ?? null;
 }
 
 /**
@@ -111,7 +133,19 @@ export function drawPage(
   count: number,
   random: () => number,
 ): Question[] {
-  return drawPageOf(bank, (q) => q.id, ctx, count, random);
+  // Questions that cannot be graded are set aside and replaced from what is
+  // left (see `isGradable`). With a clean bank this is one `drawPageOf` call.
+  const out: Question[] = [];
+  const skipped = new Set(ctx.seen);
+  while (out.length < count) {
+    const got = drawPageOf(bank, (q) => q.id, { ...ctx, seen: skipped }, count - out.length, random);
+    if (got.length === 0) break;
+    for (const q of got) {
+      skipped.add(q.id);
+      if (isGradable(q)) out.push(q);
+    }
+  }
+  return out;
 }
 
 /** `drawPage` over rows that are not `Question` (Convex documents key on `questionId`). */

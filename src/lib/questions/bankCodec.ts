@@ -111,27 +111,13 @@ export function decodeRow(row: unknown): unknown {
  * A `Question` over a stored row whose `answer` and `explanation` are resolved
  * on first read and then kept (#105). Decoding the whole bank up front costs
  * one hash per option and one base64 decode per row, which is a visible pause
- * on a phone without a JIT; a run only ever reads a handful of explanations.
+ * on a phone without a JIT; a run only ever reads a handful of them. A row whose
+ * key matches no option reads `answer` as "" and grades every pick wrong, so the
+ * shared draw (`isGradable`, `src/lib/quiz/core.ts`) never hands one out (#194).
  * Spreading or serialising the object reads the getters, so it still looks like
  * a plain question to every caller.
- *
- * A row whose key matches no option reads `answer` as "" and grades every pick
- * wrong. `parseBankFile` never lets one through (#194); this builder does not
- * check, so call it only on a row that has been.
  */
 export function lazyQuestion(row: BankRow): Question {
-  return buildQuestion(row, () => revealAnswer(row) ?? "");
-}
-
-/**
- * Same as `lazyQuestion` for a row whose answer is already known, so the check
- * that proved it decodes (`parseBankFile`) is the only hashing the row costs.
- */
-export function decodedQuestion(row: BankRow, answer: string): Question {
-  return buildQuestion(row, () => answer);
-}
-
-function buildQuestion(row: BankRow, answer: () => string): Question {
   const question = { ...row, answerAliases: [] } as Record<string, unknown>;
   delete question.answerKey;
   delete question.explanationEnc;
@@ -146,7 +132,7 @@ function buildQuestion(row: BankRow, answer: () => string): Question {
       },
     });
   };
-  memo("answer", answer);
+  memo("answer", () => revealAnswer(row) ?? "");
   memo("explanation", () => decodeText(row.explanationEnc) ?? "");
   return question as unknown as Question;
 }

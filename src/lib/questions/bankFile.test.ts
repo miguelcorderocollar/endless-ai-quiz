@@ -3,11 +3,14 @@ import { describe, expect, it } from "vitest";
 import { answerKeyFor, encodeQuestion } from "@/lib/questions/bankCodec";
 import {
   adoptableBank,
-  MAX_UNDECODABLE_SHARE,
+  KEY_SAMPLE_SIZE,
+  MAX_SAMPLE_FAILURE_SHARE,
   parseBankFile,
   parseBankFileStrict,
   readBankFile,
 } from "@/lib/questions/bankFile";
+import { drawPage, firstQuestion, grade, nextQuestion, seededRandom } from "@/lib/quiz/core";
+import { playableBank } from "@/lib/quiz/localDraw";
 import { type Question, questionSchema } from "@/lib/questions/schema";
 
 /**
@@ -45,7 +48,7 @@ const enc = (rows: object[]) => ({
 });
 
 /** `n` distinct good rows. */
-const more = (n: number) => Array.from({ length: n }, (_, i) => ({ ...good, id: `con-${9500 + i}` }));
+const more = (n: number) => Array.from({ length: n }, (_, i) => ({ ...good, id: `con-${1000 + i}` }));
 
 describe("parseBankFile", () => {
   it("returns published rows that parse", () => {
@@ -80,26 +83,18 @@ describe("parseBankFile", () => {
     expect(lazy).toEqual(["con-9001", "con-9007"]);
   });
 
-  it("drops a row whose answer is not one of its options, strict or lazy (#194)", () => {
+  it("strict parse drops a row whose answer is not one of its options", () => {
     // The schema is only a shape; it never checked the answer against the
-    // options. With the answer stored as a key (#105) the reader has to find
-    // the option it hashes to. A row it cannot find would read "" and grade
-    // every pick wrong with nothing highlighted, so it never reaches `grade()`.
+    // options. With the answer stored as a key (#105) the strict decoder has
+    // to find the option it hashes to, so a row that cannot be graded is
+    // refused by the gates (adoption, the committed asset). The lazy load path
+    // resolves an answer only when read (#155): it refuses a bank whose sampled
+    // keys fail, and keeps a stray row for the draw to skip ("an undecodable
+    // row" below).
     const stray = { ...good, id: "con-9011", answer: "None of these" };
-    const file = enc([...more(30), stray]);
-    expect(parseBankFileStrict(file)).toHaveLength(30);
-    const lazy = parseBankFile(file);
-    expect(lazy).toHaveLength(30);
-    expect(lazy.some((q) => q.id === "con-9011")).toBe(false);
-    expect(lazy.every((q) => q.options.includes(q.answer))).toBe(true);
-    // Alone, it is a bank of one that cannot grade, so there is nothing to play.
-    expect(parseBankFile(enc([stray]))).toEqual([]);
-  });
-
-  it("counts the rows it drops and says when it refused the file", () => {
-    const stray = { ...good, id: "con-9011", answer: "None of these" };
-    expect(readBankFile(enc([...more(30), stray]))).toMatchObject({ undecodable: 1, rejected: false });
-    expect(readBankFile(enc([good, stray]))).toMatchObject({ undecodable: 1, rejected: true });
+    expect(parseBankFileStrict(enc([stray]))).toEqual([]);
+    expect(parseBankFileStrict(enc([...more(30), stray]))).toHaveLength(30);
+    expect(parseBankFile(enc([...more(30), stray]))).toHaveLength(31);
   });
 
   it("drops a plain row: the bank file is always encoded", () => {
@@ -125,21 +120,29 @@ describe("parseBankFile", () => {
 describe("a bank encoded under a different key scheme (#194)", () => {
   /** Rows as another scheme would write them: same shape, keys that match no option. */
   const otherScheme = (n: number) =>
-    Array.from({ length: n }, (_, i) => {
-      const id = `con-${9100 + i}`;
-      const row = encodeQuestion({ ...good, id });
-      return { ...row, answerKey: answerKeyFor(id + "|other-separator", good.answer) };
-    });
-  /** A bank of `n` good rows, `bad` of which are undecodable. */
-  const bank = (n: number, bad: number) => {
-    const rows = Array.from({ length: n }, (_, i) => encodeQuestion({ ...good, id: `con-${9100 + i}` }));
-    return { questions: rows.map((r, i) => (i < bad ? { ...r, answerKey: "0".repeat(64) } : r)) };
-  };
+    more(n).map((q) => ({
+      ...encodeQuestion(q),
+      answerKey: answerKeyFor(q.id + "|other-separator", q.answer),
+    }));
+  /** A bank of `n` good rows, `bad` of them (the first ones) with a key that matches nothing. */
+  const withBad = (n: number, bad: number) => ({
+    questions: more(n).map((q, i) => {
+      const row = encodeQuestion(q);
+      return i < bad ? { ...row, answerKey: "0".repeat(64) } : row;
+    }),
+  });
 
   it("is rejected as a whole, not played", () => {
-    const file = { questions: otherScheme(40) };
-    expect(parseBankFile(file)).toEqual([]);
-    expect(readBankFile(file)).toMatchObject({ undecodable: 40, rejected: true });
+    for (const n of [1, 5, 40, 1000]) {
+      const file = { questions: otherScheme(n) };
+      expect(parseBankFile(file)).toEqual([]);
+      expect(readBankFile(file)).toMatchObject({ failed: Math.min(n, KEY_SAMPLE_SIZE), rejected: true });
+    }
+  });
+
+  it("checks a bounded sample, not every row, so loading stays lazy", () => {
+    expect(readBankFile({ questions: otherScheme(1000) }).sampled).toBe(KEY_SAMPLE_SIZE);
+    expect(readBankFile({ questions: otherScheme(5) }).sampled).toBe(5);
   });
 
   it("is refused by the adoption gates too, so it is neither stored nor swapped in", () => {
@@ -154,14 +157,57 @@ describe("a bank encoded under a different key scheme (#194)", () => {
     expect(adoptableBank(current, file, parseBankFile)).toBeNull();
   });
 
-  it("is told apart from a few bad rows by the threshold", () => {
-    expect(MAX_UNDECODABLE_SHARE).toBe(0.05);
-    // 2 of 40 is exactly 5%: not over it, so the two rows go and the rest play.
-    expect(parseBankFile(bank(40, 2))).toHaveLength(38);
-    // 3 of 40 is 7.5%: over, so the whole file goes.
-    expect(parseBankFile(bank(40, 3))).toEqual([]);
-    // A single row that fails is a whole bank of one failing.
-    expect(parseBankFile(bank(1, 1))).toEqual([]);
+  it("is told apart from a few bad rows: one or two bad rows still load", () => {
+    expect(MAX_SAMPLE_FAILURE_SHARE).toBe(0.5);
+    expect(parseBankFile(withBad(40, 1))).toHaveLength(40);
+    expect(parseBankFile(withBad(40, 2))).toHaveLength(40);
+    expect(parseBankFile(withBad(1000, 2))).toHaveLength(1000);
+    // A bank of two with one bad row is half, which is not over half.
+    expect(parseBankFile(withBad(2, 1))).toHaveLength(2);
+  });
+});
+
+describe("an undecodable row (#194)", () => {
+  // The row is kept by the lazy load (no hashing at launch, #155) and must
+  // never reach `grade()`: every draw skips it.
+  const stray = { ...good, id: "con-9011", answer: "None of these" };
+  const file = enc([...more(30), stray]);
+  const bank = parseBankFile(file);
+
+  it("loads, with an empty answer that would grade every pick wrong", () => {
+    const loaded = bank.find((q) => q.id === "con-9011");
+    expect(loaded?.answer).toBe("");
+    expect(grade(loaded!, loaded!.options[0]!).correct).toBe(false);
+  });
+
+  it("is never drawn, by any of the three draws, whatever the seed", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const random = seededRandom(seed);
+      const ctx = { seen: new Set<string>(), categories: new Set<string>(), rating: seed % 2 ? null : 1000 };
+      expect(nextQuestion(bank, ctx, random)?.id).not.toBe("con-9011");
+      expect(firstQuestion(bank, random)?.id).not.toBe("con-9011");
+      const page = drawPage(bank, ctx, 31, random);
+      expect(page).toHaveLength(30);
+      expect(page.map((q) => q.id)).not.toContain("con-9011");
+    }
+  });
+
+  it("leaves nothing to play when it is the only row left, instead of grading it", () => {
+    const left = playableBank(bank, {
+      done: bank.filter((q) => q.id !== "con-9011").map((q) => q.id),
+      categories: new Set(),
+    });
+    expect(left.map((q) => q.id)).toEqual(["con-9011"]);
+    expect(firstQuestion(left, Math.random)).toBeNull();
+  });
+
+  it("does not make the draw decode the rest of the bank", () => {
+    // Only the drawn question is decoded: the answer of an untouched row is
+    // still a lazy getter after a draw.
+    const fresh = parseBankFile(enc(more(50)));
+    const picked = nextQuestion(fresh, { seen: new Set(), categories: new Set(), rating: null }, seededRandom(3));
+    const desc = (q: (typeof fresh)[number]) => Object.getOwnPropertyDescriptor(q, "answer")!;
+    expect(fresh.filter((q) => !("get" in desc(q))).map((q) => q.id)).toEqual([picked!.id]);
   });
 });
 
