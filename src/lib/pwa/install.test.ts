@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EARLY_PROMPT_KEY, EARLY_PROMPT_SCRIPT } from "./earlyPrompt";
+
 /**
  * The install store's platform branches.
  *
@@ -27,11 +29,14 @@ function stub(options: {
   platform?: string;
   maxTouchPoints?: number;
   dismissed?: boolean;
+  /** A `beforeinstallprompt` that fired before the store started. */
+  earlyPrompt?: Event;
 }) {
   const storage = new Map<string, string>();
   if (options.dismissed) storage.set("endless-ai:install-dismissed:v1", "1");
 
-  const win: FakeWindow = {
+  const win: FakeWindow & { __earlyInstallPrompt?: Event } = {
+    __earlyInstallPrompt: options.earlyPrompt,
     addEventListener: (type, listener) => {
       listeners.set(type, listener);
     },
@@ -286,5 +291,104 @@ describe("useSyncExternalStore contract", () => {
     expect(Object.isFrozen(snapshot)).toBe(true);
     expect(getInstallServerSnapshot()).toBe(snapshot);
     expect(snapshot).toMatchObject({ installed: false, dismissed: false });
+  });
+});
+
+describe("an install prompt that fired before the store started", () => {
+  const prompt = () =>
+    Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+      prompt: vi.fn(() => Promise.resolve()),
+      userChoice: Promise.resolve({ outcome: "accepted" as const }),
+    });
+
+  it("is picked up on start, so the button is offered", async () => {
+    stub({ maxTouchPoints: 5, earlyPrompt: prompt() });
+    const { getInstallSnapshot, startInstallListener } = await load();
+
+    startInstallListener();
+
+    expect(getInstallSnapshot()).toMatchObject({
+      canPrompt: true,
+      needsManualInstructions: false,
+    });
+  });
+
+  it("opens the very prompt that was caught", async () => {
+    const early = prompt();
+    stub({ maxTouchPoints: 5, earlyPrompt: early });
+    const { promptInstall, startInstallListener } = await load();
+    startInstallListener();
+
+    await expect(promptInstall()).resolves.toBe(true);
+
+    expect(early.prompt).toHaveBeenCalledTimes(1);
+  });
+
+  it("is ignored once the app is installed", async () => {
+    stub({ standalone: true, earlyPrompt: prompt() });
+    const { getInstallSnapshot, startInstallListener } = await load();
+
+    startInstallListener();
+
+    expect(getInstallSnapshot().canPrompt).toBe(false);
+  });
+
+  it("is what the inline head script stores, and it suppresses Chrome's banner", () => {
+    const handlers = new Map<string, (event: Event) => void>();
+    const win: Record<string, unknown> = {
+      addEventListener: (type: string, handler: (event: Event) => void) => void handlers.set(type, handler),
+    };
+    new Function("window", EARLY_PROMPT_SCRIPT)(win);
+
+    let prevented = false;
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    event.preventDefault = () => void (prevented = true);
+    handlers.get("beforeinstallprompt")!(event);
+
+    expect(prevented).toBe(true);
+    expect(win[EARLY_PROMPT_KEY]).toBe(event);
+  });
+});
+
+describe("detectInstallGuide", () => {
+  const ua = {
+    iphoneSafari: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1",
+    iphoneChrome: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1",
+    iphoneEdge: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 EdgiOS/130.0 Mobile/15E148 Safari/605.1.15",
+    androidChrome: "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36",
+    androidFirefox: "Mozilla/5.0 (Android 15; Mobile; rv:132.0) Gecko/132.0 Firefox/132.0",
+    samsung: "Mozilla/5.0 (Linux; Android 15; SAMSUNG SM-S931B) AppleWebKit/537.36 SamsungBrowser/26.0 Chrome/122.0 Mobile Safari/537.36",
+    macSafari: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15",
+    macChrome: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130.0 Safari/537.36",
+    macEdge: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130.0 Safari/537.36 Edg/130.0",
+    linuxFirefox: "Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0",
+    linuxChrome: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36",
+  };
+
+  it.each([
+    ["Safari on iPhone", ua.iphoneSafari, "iPhone", 5, "ios"],
+    ["Chrome on iPhone", ua.iphoneChrome, "iPhone", 5, "ios"],
+    ["Edge on iPhone", ua.iphoneEdge, "iPhone", 5, "ios"],
+    ["iPadOS, which reports a Mac", ua.macSafari, "MacIntel", 5, "ios"],
+    ["Samsung Internet", ua.samsung, "Linux armv8l", 5, "samsung"],
+    ["Firefox on Android", ua.androidFirefox, "Linux armv8l", 5, "firefox-android"],
+    ["Chrome on Android", ua.androidChrome, "Linux armv8l", 5, "menu"],
+    ["Safari on a Mac", ua.macSafari, "MacIntel", 0, "safari-desktop"],
+    ["Chrome on a Mac", ua.macChrome, "MacIntel", 0, "menu"],
+    ["Edge on a Mac", ua.macEdge, "MacIntel", 0, "menu"],
+    ["Firefox on desktop", ua.linuxFirefox, "Linux x86_64", 0, "unsupported"],
+    ["Chrome on Linux", ua.linuxChrome, "Linux x86_64", 0, "menu"],
+  ] as const)("%s", async (_name, userAgent, platform, touch, expected) => {
+    const { detectInstallGuide } = await load();
+    expect(detectInstallGuide(userAgent, platform, touch)).toBe(expected);
+  });
+
+  it("lands in the store snapshot", async () => {
+    stub({ userAgent: ua.androidFirefox, maxTouchPoints: 5 });
+    const { getInstallSnapshot, startInstallListener } = await load();
+
+    startInstallListener();
+
+    expect(getInstallSnapshot().guide).toBe("firefox-android");
   });
 });

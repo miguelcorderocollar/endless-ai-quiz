@@ -1,11 +1,18 @@
 /**
- * Online/offline as an external store, same shape as the install store.
+ * Online/offline as an external store, for `useSyncExternalStore`.
  *
  * `navigator.onLine` is the coarse signal the app needs: the quiz distinguishes
  * "send it now" from "queue it", and the masthead tells the player which one
  * is happening. It cannot tell a captive portal from the real internet, which
- * is exactly why the outbox drains on failure rather than on the value here —
- * this flag steers the UI and the fast paths, never the source of truth.
+ * is exactly why this flag steers the UI and the fast paths, never the source
+ * of truth.
+ *
+ * There is no module state. The snapshot is a pure read of `navigator.onLine`
+ * (one of two frozen objects, so `Object.is` is stable between reads), which
+ * means a cold offline boot reads the right value on its first render, and
+ * the listeners are added by `subscribe`, where React expects side effects,
+ * rather than by `getSnapshot`, which it may call during render any number of
+ * times.
  */
 
 type NetworkState = { online: boolean };
@@ -13,45 +20,21 @@ type NetworkState = { online: boolean };
 const ONLINE: NetworkState = Object.freeze({ online: true });
 const OFFLINE: NetworkState = Object.freeze({ online: false });
 
-let current: NetworkState = ONLINE;
-let started = false;
-
-const listeners = new Set<() => void>();
-
 export function subscribeNetwork(listener: () => void): () => void {
-  listeners.add(listener);
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("online", listener);
+  window.addEventListener("offline", listener);
   return () => {
-    listeners.delete(listener);
+    window.removeEventListener("online", listener);
+    window.removeEventListener("offline", listener);
   };
 }
 
 export function getNetworkSnapshot(): NetworkState {
-  // Read the real value on first contact, not just in the effect: a cold
-  // offline boot would otherwise draw once as online — and a parked Convex
-  // query never comes back to correct it. Idempotent; duplicate listener
-  // registration is a no-op by DOM contract, and `sync` only notifies on
-  // change, so repeated reads during render are free.
-  if (typeof window !== "undefined" && !started) startNetworkListener();
-  return current;
+  if (typeof navigator === "undefined") return ONLINE;
+  return navigator.onLine ? ONLINE : OFFLINE;
 }
 
 export function getNetworkServerSnapshot(): NetworkState {
   return ONLINE;
-}
-
-/** Idempotent; safe from any component that renders on every route. */
-export function startNetworkListener(): void {
-  if (started || typeof window === "undefined") return;
-  started = true;
-
-  const sync = () => {
-    const next = navigator.onLine ? ONLINE : OFFLINE;
-    if (next === current) return;
-    current = next;
-    for (const listener of listeners) listener();
-  };
-
-  sync();
-  window.addEventListener("online", sync);
-  window.addEventListener("offline", sync);
 }

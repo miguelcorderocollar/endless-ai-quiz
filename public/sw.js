@@ -29,8 +29,23 @@
  *   with, so serving it while online is how you get a white screen after a
  *   deploy. Network-first means you only ever read stale HTML when you are
  *   actually offline, and the chunks it names are the chunks in the cache.
- * - Static assets (content-hashed chunks, images, fonts): cache-first. The
- *   hash in the filename is the cache key, so a hit is always correct.
+ * - Static assets under `/_next/static/` (content-hashed chunks and fonts) and
+ *   `/icons/`: cache-first. The hash in the filename is the cache key, so a hit
+ *   is always correct. Nothing else is cache-first, however it is named: a
+ *   `robots.txt`, a `.well-known/*` file or a future JSON route is mutable and
+ *   would be served stale forever (#70).
+ *
+ * Both caches are bounded. Navigations are keyed by pathname, so `/?utm_x=1`
+ * and `/` are one entry. The asset cache is pruned on `activate` to what the
+ * fresh shell references, and capped at `MAX_ASSET_ENTRIES` between activations,
+ * because a deploy that does not touch this file never re-runs `activate`.
+ *
+ * Known limits, accepted: cache keys include the query string, so if the host
+ * ever appends one to asset URLs (Vercel skew protection's `?dpl=`), those
+ * requests miss the entries stored without it and go to the network. Lazy
+ * chunks (loaded by webpack's runtime, named in no HTML or CSS) are cached when
+ * first used, and an activation without a `VERSION` bump can prune one the
+ * shell does not mention; it is fetched again on demand.
  *
  * `VERSION` is the cache key. `sw.js` is served from `public/`, so Next does
  * not fingerprint it and a deploy will not retire the old caches on its own.
@@ -39,7 +54,7 @@
  * close and simply repopulates.
  */
 
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL_CACHE = `endless-ai:shell:${VERSION}`;
 const ASSET_CACHE = `endless-ai:assets:${VERSION}`;
 const CURRENT_CACHES = [SHELL_CACHE, ASSET_CACHE];
@@ -64,6 +79,13 @@ const PRECACHE = [...ROUTES, "/manifest.webmanifest", BANK_URL];
 
 /** How long a cold navigation waits on the network before trying the cache. */
 const NAV_TIMEOUT_MS = 3000;
+
+/**
+ * A ceiling on the asset cache between activations. The current build
+ * references a few dozen chunks; once a deploy that leaves this file alone has
+ * swapped most of them, the oldest entries (the stale build's) go first.
+ */
+const MAX_ASSET_ENTRIES = 300;
 
 /** Only reached on a first-ever visit with no network and no cache. */
 const OFFLINE_HTML = `<!doctype html>
@@ -91,29 +113,24 @@ const OFFLINE_HTML = `<!doctype html>
 </body>
 </html>`;
 
-/** Extension and prefix match for URLs safe to serve cache-first. */
-const STATIC_PREFIXES = ["/_next/static/", "/_next/image", "/icons/"];
-const STATIC_EXTENSIONS = [
-  ".png",
-  ".svg",
-  ".ico",
-  ".jpg",
-  ".jpeg",
-  ".webp",
-  ".avif",
-  ".woff",
-  ".woff2",
-  ".ttf",
-  ".webmanifest",
-  // `/bank.json` is already precached by name (see PRECACHE), so this only
-  // matters for fetches that miss the shell cache — belt and braces.
-  ".json",
-  ".txt",
-];
+/**
+ * The only URLs served cache-first: content-hashed build output, and the icon
+ * set. Everything else, `.json` and `.txt` included, is left to the network.
+ */
+const CACHE_FIRST_PREFIXES = ["/_next/static/", "/icons/"];
 
 function isStaticAsset(url) {
-  if (STATIC_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return true;
-  return STATIC_EXTENSIONS.some((ext) => url.pathname.endsWith(ext));
+  return CACHE_FIRST_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
+}
+
+/**
+ * The shell cache key for a URL: origin and pathname, no query and no hash.
+ * `/?utm_source=x`, an auth callback or a `?_rsc=` variant must not each get an
+ * entry of their own, and a navigation to one of them falls back to the same
+ * cached document as the bare route.
+ */
+function shellKey(url) {
+  return url.origin + url.pathname;
 }
 
 /**
@@ -144,35 +161,125 @@ function offlineResponse() {
  * wrong-but-working shell beats a correct dead end, and every route is
  * prerendered so `/` at least boots.
  */
-async function cachedDocument(request) {
+async function cachedDocument(key) {
   const cache = await caches.open(SHELL_CACHE);
-  return (await cache.match(request)) ?? (await cache.match("/")) ?? offlineResponse();
+  return (await cache.match(key)) ?? (await cache.match("/")) ?? offlineResponse();
 }
 
-async function handleDocument(request) {
+/**
+ * Network-first for a shell file (a document, or the manifest), cached under
+ * its pathname. A redirected response is not stored: serving one to a
+ * navigation request is an error, and the redirect target has its own entry.
+ */
+async function handleDocument(request, url) {
+  const key = shellKey(url);
   const cache = await caches.open(SHELL_CACHE);
   try {
     const response = await fetchWithTimeout(request, NAV_TIMEOUT_MS);
-    if (response.ok) {
-      await cache.put(request, response.clone());
+    if (response.ok && !response.redirected) {
+      await cache.put(key, response.clone());
     }
     return response;
   } catch {
-    return cachedDocument(request);
+    // Only a navigation may fall back to a different document. A manifest
+    // request answered with HTML would be parsed as a broken manifest.
+    if (request.mode === "navigate") return cachedDocument(key);
+    return (await cache.match(key)) ?? Response.error();
   }
 }
 
-async function handleAsset(request) {
+async function handleAsset(event) {
+  const request = event.request;
   // Global lookup, not the asset cache alone: precached entries live in the
   // shell cache (`/bank.json` among them), and a hit there is as good as one
   // here. Only same-origin static assets ever reach this function, so the
   // global search cannot surface anything it should not.
   const hit = await caches.match(request);
   if (hit) return hit;
-  const cache = await caches.open(ASSET_CACHE);
   const response = await fetch(request);
-  if (response.ok) await cache.put(request, response.clone());
+  if (response.ok) {
+    // The page gets its asset at once. Storing it and trimming the cache (which
+    // reads three documents and a stylesheet once the cap is hit) happen after,
+    // and a failure in either must never turn a good fetch into a network error.
+    const copy = response.clone();
+    event.waitUntil(
+      (async () => {
+        const cache = await caches.open(ASSET_CACHE);
+        await cache.put(request, copy);
+        await trimAssetCache(cache);
+      })().catch(() => {}),
+    );
+  }
   return response;
+}
+
+/**
+ * Drops the oldest entries (`keys()` is insertion order) beyond the cap, but
+ * never one the current build still needs. A chunk whose hash survives a
+ * deploy (the framework runtime, fonts, the icons) is stored once and so is
+ * always the oldest entry; evicting it would leave the cached HTML pointing at
+ * a file that is gone, a blank screen on the next offline launch. Only entries
+ * nothing references count against the cap.
+ */
+async function trimAssetCache(cache) {
+  const keys = await cache.keys();
+  const excess = keys.length - MAX_ASSET_ENTRIES;
+  if (excess <= 0) return;
+  const needed = await referencedPaths(cache);
+  const evictable = keys.filter((key) => {
+    const { pathname } = new URL(key.url);
+    return !needed.has(pathname) && !pathname.startsWith("/icons/");
+  });
+  await Promise.all(evictable.slice(0, excess).map((key) => cache.delete(key)));
+}
+
+const STATIC_REFERENCE = /\/_next\/static\/[A-Za-z0-9._~%/-]+/g;
+const CSS_URL = /url\(\s*["']?([^"')\s]+)["']?\s*\)/g;
+
+/**
+ * Every `/_next/static/` path the current shell needs: what the precached
+ * documents reference, plus what the cached stylesheets reference in turn
+ * (`next/font` ships its font files only through `url(...)` in the CSS).
+ */
+async function referencedPaths(assets) {
+  const shell = await caches.open(SHELL_CACHE);
+  const paths = new Set();
+  for (const route of ROUTES) {
+    const html = await shell.match(route);
+    if (!html) continue;
+    for (const match of (await html.text()).matchAll(STATIC_REFERENCE)) paths.add(match[0]);
+  }
+  for (const path of [...paths].filter((p) => p.endsWith(".css"))) {
+    const css = await assets.match(new Request(path));
+    if (!css) continue;
+    for (const match of (await css.text()).matchAll(CSS_URL)) {
+      try {
+        const { pathname } = new URL(match[1], self.location.origin + path);
+        if (pathname.startsWith("/_next/static/")) paths.add(pathname);
+      } catch {
+        /* an odd `url(...)` is not a reference we can honour; skip it */
+      }
+    }
+  }
+  return paths;
+}
+
+/**
+ * Deletes the build output no current shell references: the chunks of every
+ * deploy since the last `VERSION` bump. Only `/_next/static/` entries are
+ * candidates; the icons are fixed names, not build output.
+ */
+async function pruneAssetCache(cache) {
+  const needed = await referencedPaths(cache);
+  const keys = await cache.keys();
+  await Promise.all(
+    keys
+      .filter((key) => {
+        const { pathname } = new URL(key.url);
+        return pathname.startsWith("/_next/static/") && !needed.has(pathname);
+      })
+      .map((key) => cache.delete(key)),
+  );
 }
 
 /**
@@ -237,7 +344,8 @@ async function handleBankJson(event) {
  * Without this there is a one-visit hole. The worker installs and precaches
  * the routes, then claims the page it was registered from — but that page
  * fetched its chunks *before* it was controlled, so those requests never passed
- * through the cache. Go offline on the next launch and the HTML loads from
+ * through the cache. (This runs before the claim, so the first controlled page
+ * cannot race the warm-up and prune.) Go offline on the next launch and the HTML loads from
  * cache while every script 404s, which is worse than having no worker at all.
  *
  * So the activation step reads each shell we just precached, pulls out the
@@ -245,6 +353,9 @@ async function handleBankJson(event) {
  * `next/font` preloads, which are also under that prefix), and fetches them
  * into the asset cache itself. Every route, because each prerendered document
  * pulls in its own page chunk.
+ *
+ * Returns false when there was nothing to read (an install that cached no
+ * HTML), so the caller never prunes against an empty reference list.
  */
 async function warmAssetCache() {
   const shell = await caches.open(SHELL_CACHE);
@@ -254,17 +365,25 @@ async function warmAssetCache() {
   for (const route of ROUTES) {
     const html = await shell.match(route);
     if (!html) continue;
-    for (const match of (await html.text()).matchAll(/\/_next\/static\/[A-Za-z0-9._~%/-]+/g)) {
+    for (const match of (await html.text()).matchAll(STATIC_REFERENCE)) {
       urls.add(match[0]);
     }
   }
-  if (urls.size === 0) return;
+  if (urls.size === 0) return false;
 
   await Promise.all(
     [...urls].map(async (path) => {
       const request = new Request(path, { credentials: "same-origin" });
       if (await assets.match(request)) return;
       try {
+        // Any cache first (the previous version's, still present while this
+        // runs): a hashed chunk is the same bytes wherever it is stored, and
+        // an upgrade applied offline has no network to fall back on.
+        const stored = await caches.match(request);
+        if (stored) {
+          await assets.put(request, stored);
+          return;
+        }
         const response = await fetch(request);
         if (response.ok) await assets.put(request, response);
       } catch {
@@ -272,6 +391,43 @@ async function warmAssetCache() {
       }
     }),
   );
+  return true;
+}
+
+/**
+ * An upgrade must not lose what the old shell cache holds and the new one
+ * lacks, because `activate` is about to delete the old one. `install` precaches
+ * with a plain `add` per URL, so one flaky 5xx leaves a route out of the new
+ * shell; a route is copied across when missing. The bank is stricter: `add`
+ * keeps any 200, so a half-deployed bank can sit in the new shell, and the old
+ * bank replaces it unless the new one passes `isGoodBank`.
+ */
+async function carryShellForward(names) {
+  const shell = await caches.open(SHELL_CACHE);
+  const previous = names.filter(
+    (name) => name.startsWith("endless-ai:shell:") && name !== SHELL_CACHE,
+  );
+  for (const url of PRECACHE) {
+    const current = await shell.match(url);
+    const wanted = url === BANK_URL ? (r) => isGoodBank(r) : () => true;
+    if (current && (await wanted(current))) continue;
+    for (const name of previous) {
+      const old = await (await caches.open(name)).match(url);
+      if (old && (await wanted(old))) {
+        await shell.put(url, old);
+        break;
+      }
+    }
+  }
+}
+
+/** One step's failure must not skip the rest; the caller reads `ok`. */
+async function attempt(step) {
+  try {
+    return { ok: true, value: await step() };
+  } catch {
+    return { ok: false, value: undefined };
+  }
 }
 
 self.addEventListener("install", (event) => {
@@ -279,6 +435,11 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(SHELL_CACHE);
       await Promise.all(PRECACHE.map((url) => cache.add(url).catch(() => {})));
+      // Warm now, while there is a network: an upgrade can be applied later with
+      // none (a reload tapped on the update prompt, offline), and the new
+      // shell's chunks must be in the cache by then. Activation repeats it for
+      // whatever is still missing.
+      await attempt(warmAssetCache);
       // No skipWaiting. Letting the waiting worker sit until the last old tab
       // closes means a deploy swaps the whole shell at once. Taking over
       // mid-session would leave a page running the previous bundle while its
@@ -291,13 +452,29 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
-      await Promise.all(
-        names
-          .filter((name) => name.startsWith("endless-ai:") && !CURRENT_CACHES.includes(name))
-          .map((name) => caches.delete(name)),
-      );
-      await self.clients.claim();
-      await warmAssetCache();
+      // Every step runs even when another fails. Failing safe means the old
+      // caches are kept: they are deleted only once the new shell is complete
+      // (carried forward, chunks warmed), because a player who applies an
+      // update offline must not be left with cached HTML and no chunks. A kept
+      // cache is harmless; the next successful activation removes it.
+      const carried = await attempt(() => carryShellForward(names));
+      const warmed = await attempt(warmAssetCache);
+      if (warmed.ok && warmed.value) {
+        await attempt(async () => pruneAssetCache(await caches.open(ASSET_CACHE)));
+      }
+      if (carried.ok && warmed.ok && warmed.value) {
+        await attempt(() =>
+          Promise.all(
+            names
+              .filter((name) => name.startsWith("endless-ai:") && !CURRENT_CACHES.includes(name))
+              .map((name) => caches.delete(name)),
+          ),
+        );
+      }
+      // Claim last: once the page is controlled its own requests start landing
+      // in the asset cache, and a prune running beside them could delete a
+      // chunk that was just stored.
+      await attempt(() => self.clients.claim());
     })(),
   );
 });
@@ -311,8 +488,8 @@ self.addEventListener("fetch", (event) => {
   // Convex, the auth domain, anything third-party: not ours to serve stale.
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === "navigate") {
-    event.respondWith(handleDocument(request));
+  if (request.mode === "navigate" || url.pathname === "/manifest.webmanifest") {
+    event.respondWith(handleDocument(request, url));
     return;
   }
   if (url.pathname === BANK_URL) {
@@ -320,7 +497,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (isStaticAsset(url)) {
-    event.respondWith(handleAsset(request));
+    event.respondWith(handleAsset(event));
   }
   // Anything else falls through to the browser's default handling: network,
   // no cache, no interference.

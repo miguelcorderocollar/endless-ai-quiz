@@ -57,6 +57,44 @@ test.describe("pwa", () => {
     );
   });
 
+  test("describes itself for Android's install sheet", async ({ request }) => {
+    const manifest = await (await request.get("/manifest.webmanifest")).json();
+
+    expect(manifest.display_override).toEqual(["standalone", "minimal-ui"]);
+    // An explicit `any` icon set, apart from the maskable one (the two must
+    // not share an entry, or the launcher crops the plain icon).
+    const icons = manifest.icons as { src: string; purpose?: string }[];
+    expect(icons.filter((i) => i.purpose === "any").map((i) => i.src)).toEqual([
+      "/icons/icon-192.png",
+      "/icons/icon-512.png",
+    ]);
+    expect(icons.filter((i) => i.purpose === "maskable")).toHaveLength(1);
+
+    // Both form factors, every file served, sized as declared.
+    const shots = manifest.screenshots as { src: string; sizes: string; form_factor: string }[];
+    expect(new Set(shots.map((shot) => shot.form_factor))).toEqual(new Set(["narrow", "wide"]));
+    for (const shot of shots) {
+      const response = await request.get(shot.src);
+      expect(response.status(), shot.src).toBe(200);
+      expect(response.headers()["content-type"]).toBe("image/webp");
+      // Lossy WebP: 14-bit little-endian width and height after the VP8 frame tag.
+      const webp = await response.body();
+      expect(webp.toString("ascii", 8, 15), shot.src).toBe("WEBPVP8");
+      const size = `${webp.readUInt16LE(26) & 0x3fff}x${webp.readUInt16LE(28) & 0x3fff}`;
+      expect(size, shot.src).toBe(shot.sizes);
+    }
+  });
+
+  test("has one apple-touch-icon, and it is a real file", async ({ page, request }) => {
+    await page.goto("/");
+    const hrefs = await page
+      .locator('link[rel="apple-touch-icon"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+
+    expect(hrefs).toEqual(["/icons/apple-touch-icon.png"]);
+    expect((await request.get(hrefs[0]!)).status()).toBe(200);
+  });
+
   test("registers a service worker that takes control and precaches the shell", async ({ page }) => {
     await seed(page);
     await page.goto("/");
@@ -76,8 +114,8 @@ test.describe("pwa", () => {
     const state = await page.evaluate(async () => {
       const registration = await navigator.serviceWorker.getRegistration();
       const names = await caches.keys();
-      const shell = await caches.open("endless-ai:shell:v5");
-      const assets = await caches.open("endless-ai:assets:v5");
+      const shell = await caches.open("endless-ai:shell:v6");
+      const assets = await caches.open("endless-ai:assets:v6");
       return {
         active: registration?.active?.state ?? null,
         names: names.sort(),
@@ -87,7 +125,7 @@ test.describe("pwa", () => {
     });
 
     expect(state.active).toBe("activated");
-    expect(state.names).toEqual(["endless-ai:assets:v5", "endless-ai:shell:v5"]);
+    expect(state.names).toEqual(["endless-ai:assets:v6", "endless-ai:shell:v6"]);
     expect(state.shell).toEqual(
       expect.arrayContaining(["/", "/categories", "/profile", "/manifest.webmanifest"]),
     );
@@ -96,12 +134,72 @@ test.describe("pwa", () => {
     expect(state.assets).toBeGreaterThan(5);
   });
 
+  test("keeps one shell entry per route, whatever the query string", async ({ page }) => {
+    await seed(page);
+    await page.goto("/?utm_source=e2e&fbclid=1");
+    await installApp(page);
+    await page.goto("/categories?ref=e2e");
+    await page.goto("/?utm_source=again");
+
+    const keys = await page.evaluate(async () => {
+      const shell = await caches.open("endless-ai:shell:v6");
+      return (await shell.keys()).map((r) => new URL(r.url).pathname + new URL(r.url).search);
+    });
+
+    expect(keys.filter((key) => key.includes("?"))).toEqual([]);
+    expect(keys.filter((key) => key === "/")).toHaveLength(1);
+    expect(keys).toContain("/categories");
+  });
+
+  test("caches build output, icons and the shell, and no other file type", async ({ page }) => {
+    await seed(page);
+    await page.goto("/");
+    await installApp(page);
+
+    const cached = await page.evaluate(async () => {
+      const out: Record<string, string[]> = {};
+      for (const name of await caches.keys()) {
+        out[name] = (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname);
+      }
+      return out;
+    });
+
+    for (const path of cached["endless-ai:assets:v6"] ?? []) {
+      expect(path.startsWith("/_next/static/") || path.startsWith("/icons/"), path).toBe(true);
+    }
+    // The shell cache is the routes, the manifest and the bank: the one `.json` it may hold.
+    expect((cached["endless-ai:shell:v6"] ?? []).filter((p) => /\.(json|txt)$/.test(p))).toEqual([
+      "/bank.json",
+    ]);
+  });
+
+  test("checks for a new worker when the tab comes back into view", async ({ page }) => {
+    await seed(page);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __updateChecks: number };
+      w.__updateChecks = 0;
+      const update = ServiceWorkerRegistration.prototype.update;
+      ServiceWorkerRegistration.prototype.update = function () {
+        w.__updateChecks += 1;
+        return update.call(this);
+      };
+    });
+    await page.goto("/");
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    const checks = () =>
+      page.evaluate(() => (window as unknown as { __updateChecks: number }).__updateChecks);
+    const before = await checks();
+
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+    await expect.poll(checks).toBeGreaterThan(before);
+  });
+
   test("plays offline from a cold boot", async ({ page, context }) => {
     await seed(page);
     await page.goto("/");
-    // Control is not the same as installed: `warmAssetCache()` runs after
-    // `clients.claim()`, so cutting the network the moment control flips hands
-    // back a document whose scripts were never cached.
+    // Control is not the same as installed: wait for the chunks to be cached,
+    // or cutting the network hands back a document whose scripts never were.
     await installApp(page);
 
     await context.setOffline(true);
@@ -121,9 +219,8 @@ test.describe("pwa", () => {
   test("navigates to other routes while offline", async ({ page, context }) => {
     await seed(page);
     await page.goto("/");
-    // Control is not the same as installed: `warmAssetCache()` runs after
-    // `clients.claim()`, so cutting the network the moment control flips hands
-    // back a document whose scripts were never cached.
+    // Control is not the same as installed: wait for the chunks to be cached,
+    // or cutting the network hands back a document whose scripts never were.
     await installApp(page);
 
     await context.setOffline(true);
@@ -147,9 +244,8 @@ test.describe("pwa", () => {
   }) => {
     await seed(page);
     await page.goto("/");
-    // Control is not the same as installed: `warmAssetCache()` runs after
-    // `clients.claim()`, so cutting the network the moment control flips hands
-    // back a document whose scripts were never cached.
+    // Control is not the same as installed: wait for the chunks to be cached,
+    // or cutting the network hands back a document whose scripts never were.
     await installApp(page);
 
     await context.setOffline(true);
@@ -232,3 +328,82 @@ test.describe("install prompt", () => {
     await expect(installButton(page)).toBeVisible();
   });
 });
+
+test.describe("an install prompt that fires before the app has hydrated", () => {
+  test("is not lost: the profile still offers the button", async ({ page }) => {
+    await seed(page);
+    // Hold the app's scripts back. The document, with the inline head script
+    // that catches the event, is already parsed; React is not running yet.
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      await gate;
+      await route.fallback();
+    });
+
+    await page.goto("/profile", { waitUntil: "commit" });
+    await expect(page.locator("main")).toBeAttached();
+    await offerInstall(page);
+    release();
+
+    await expect(installButton(page)).toBeVisible();
+  });
+});
+
+/**
+ * What the manual route says, per browser. Chromium plays every one of them, so
+ * a real `beforeinstallprompt` is blocked to leave the manual copy on screen.
+ */
+const guides = [
+  {
+    name: "Firefox on Android",
+    userAgent: "Mozilla/5.0 (Android 15; Mobile; rv:132.0) Gecko/132.0 Firefox/132.0",
+    touch: true,
+    copy: /Open the ⋮ menu and choose Install\./,
+  },
+  {
+    name: "Samsung Internet",
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 15; SAMSUNG SM-S931B) AppleWebKit/537.36 SamsungBrowser/26.0 Chrome/122.0 Mobile Safari/537.36",
+    touch: true,
+    copy: /Add page to, then Home screen\./,
+  },
+  {
+    name: "Chrome on iPhone",
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1",
+    touch: true,
+    copy: /Share \(in the address bar or the browser menu\), then Add to Home Screen\./,
+  },
+  {
+    name: "Safari on a Mac",
+    userAgent:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15",
+    touch: false,
+    copy: /In the File menu, choose Add to Dock\./,
+  },
+  {
+    name: "Firefox on desktop",
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0",
+    touch: false,
+    copy: /This browser cannot install web apps/,
+  },
+];
+
+for (const guide of guides) {
+  test.describe(`install instructions: ${guide.name}`, () => {
+    test.use({ userAgent: guide.userAgent, hasTouch: guide.touch });
+
+    test("the profile teaches this browser's own route", async ({ page }) => {
+      await seed(page);
+      await page.addInitScript(() => {
+        window.addEventListener("beforeinstallprompt", (e) => e.stopImmediatePropagation(), true);
+      });
+      await page.goto("/profile");
+
+      await expect(page.getByText("app", { exact: true })).toBeVisible();
+      await expect(page.getByText(guide.copy)).toBeVisible();
+      await expect(installButton(page)).toHaveCount(0);
+    });
+  });
+}
