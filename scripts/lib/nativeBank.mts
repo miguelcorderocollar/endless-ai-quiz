@@ -1,8 +1,8 @@
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 
-import { buildBankBundle, nativeBankBundlePath } from "../../src/lib/questions/bankBundle";
-import { parseBankFile } from "../../src/lib/questions/bankFile";
+import { nativeBankBundlePath, readPublishedBank } from "../../src/lib/questions/bankBundle";
+import { bankMeta, parseBankFile } from "../../src/lib/questions/bankFile";
 
 /**
  * Checks the native app's committed bank asset against `content/questions`.
@@ -33,12 +33,19 @@ export function checkNativeBank(projectRoot: string): string | null {
     return `${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`;
   }
 
-  const expected = buildBankBundle(join(projectRoot, "content", "questions"));
+  const expected = readPublishedBank(join(projectRoot, "content", "questions"));
+  const meta = bankMeta(committed);
+  if (!meta || meta.version !== expected.version) {
+    return `${path} has a stale or missing version/generatedAt. Run \`npm run bundle:bank\`.`;
+  }
+  if (JSON.stringify(committed).includes('"answer"')) {
+    return `${path} carries a plain answer field. Run \`npm run bundle:bank\`.`;
+  }
   const committedQuestions = parseBankFile(committed);
-  if (committedQuestions.length !== expected.count) {
+  if (committedQuestions.length !== expected.questions.length) {
     return (
       `${path} holds ${committedQuestions.length} usable questions, ` +
-      `content/questions has ${expected.count}. Run \`npm run bundle:bank\`.`
+      `content/questions has ${expected.questions.length}. Run \`npm run bundle:bank\`.`
     );
   }
   if (JSON.stringify(committedQuestions) !== JSON.stringify(expected.questions)) {

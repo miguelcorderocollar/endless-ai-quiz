@@ -14,6 +14,7 @@
  * AsyncStorage, the Convex outbox) is each app's business; the core takes and
  * returns plain values.
  */
+import { type Keyed, revealAnswer } from "../questions/bankCodec";
 import { type CategoryKey, type Question } from "../questions/schema";
 import { RECENT_CAP, type SavedProgress } from "../progress";
 import { scoreAnswer } from "./elo";
@@ -136,12 +137,19 @@ export type Grade = {
  * Grades a pick against the question's own answer, locally and at once
  * (invariant 5). The server re-grades every submitted pick (invariant 4) by
  * calling this same function against its copy.
+ *
+ * Takes either a plain `answer` (Convex, decoded rows) or a bank row's
+ * `answerKey` (#105), so a client can grade straight from `bank.json` without
+ * the answer ever sitting in plain text. A keyed row whose key matches no
+ * option grades every pick wrong and reveals an empty answer.
  */
 export function grade(
-  question: Pick<Question, "answer">,
+  question: Pick<Question, "answer"> | Keyed,
   picked: string,
 ): Grade {
-  return { correct: picked === question.answer, answer: question.answer };
+  const answer =
+    "answerKey" in question ? (revealAnswer(question) ?? "") : question.answer;
+  return { correct: answer !== "" && picked === answer, answer };
 }
 
 export type PresentedOptions = {

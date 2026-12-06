@@ -1,3 +1,4 @@
+import { type BankRow, decodeRow } from "./bankCodec";
 import { questionSchema, type Question } from "./schema";
 
 /**
@@ -15,11 +16,20 @@ import { questionSchema, type Question } from "./schema";
  * skipping beats throwing.
  */
 
+/**
+ * What `bank.json` holds (#105). `version` is a content hash, so it says
+ * whether two banks differ but not which is newer; `generatedAt` (ISO time)
+ * orders them. Rows are encoded (`bankCodec.ts`): no plain answer.
+ */
 export type BankBundle = {
   version: string;
+  generatedAt: string;
   count: number;
-  questions: Question[];
+  questions: BankRow[];
 };
+
+/** The parts of a bundle that identify it, for the adoption rule. */
+export type BankMeta = { version: string; generatedAt: string };
 
 export type BankFile = {
   version?: unknown;
@@ -35,6 +45,15 @@ export type BankFile = {
 export function parseBankFile(file: unknown): Question[] {
   const rows = (file as BankFile | null)?.questions;
   if (!Array.isArray(rows)) return [];
+  return parsePublishedRows(rows.map(decodeRow));
+}
+
+/**
+ * Plain (not encoded) rows that survive the schema, published only: the
+ * generator's read of `content/questions`, and the last step of
+ * `parseBankFile` once the encoding is undone.
+ */
+export function parsePublishedRows(rows: readonly unknown[]): Question[] {
   const out: Question[] = [];
   for (const row of rows) {
     const parsed = questionSchema.safeParse(row);
@@ -43,4 +62,30 @@ export function parseBankFile(file: unknown): Question[] {
     }
   }
   return out;
+}
+
+/** The version and timestamp of a bundle, or null when it carries neither. */
+export function bankMeta(file: unknown): BankMeta | null {
+  const f = file as { version?: unknown; generatedAt?: unknown } | null;
+  if (!f || typeof f.version !== "string" || typeof f.generatedAt !== "string") return null;
+  if (Number.isNaN(Date.parse(f.generatedAt))) return null;
+  return { version: f.version, generatedAt: f.generatedAt };
+}
+
+/**
+ * Whether a fetched bank should replace the one in use (the app's remote
+ * refresh, #105). Only when it is a different version, generated later, and
+ * every row it claims survives the schema: a truncated or half-corrupt file is
+ * refused whole, so a bad deploy cannot shrink anyone's bank. Returns the
+ * parsed questions when it should, null otherwise.
+ */
+export function adoptableBank(current: BankMeta, candidate: unknown): Question[] | null {
+  const meta = bankMeta(candidate);
+  if (!meta || meta.version === current.version) return null;
+  if (Date.parse(meta.generatedAt) <= Date.parse(current.generatedAt)) return null;
+  const rows = (candidate as BankFile).questions;
+  const questions = parseBankFile(candidate);
+  if (!Array.isArray(rows) || questions.length === 0 || questions.length !== rows.length) return null;
+  if ((candidate as BankFile).count !== questions.length) return null;
+  return questions;
 }

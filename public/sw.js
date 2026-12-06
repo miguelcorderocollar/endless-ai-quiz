@@ -1,5 +1,5 @@
 /**
- * Service worker: the app shell, nothing else.
+ * Service worker: the app shell and the versioned bank, nothing else.
  *
  * The quiz is already offline-tolerant without us. `bankCache.ts` persists the
  * drawn page and the published list to localStorage, and `QuizFromConvex`
@@ -7,6 +7,9 @@
  * network is gone. So the only missing piece to make an installed app launch
  * on a plane is the HTML plus the JS chunks it points at. That is exactly what
  * this file caches, and nothing else.
+ *
+ * The one piece of content it does cache is the versioned bank (`/bank.json`,
+ * #105), and only the last copy that parsed as a bank; see `handleBankJson`.
  *
  * What this deliberately does NOT touch, because caching it would corrupt the
  * app rather than help it:
@@ -36,7 +39,7 @@
  * close and simply repopulates.
  */
 
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL_CACHE = `endless-ai:shell:${VERSION}`;
 const ASSET_CACHE = `endless-ai:assets:${VERSION}`;
 const CURRENT_CACHES = [SHELL_CACHE, ASSET_CACHE];
@@ -52,10 +55,12 @@ const CURRENT_CACHES = [SHELL_CACHE, ASSET_CACHE];
  * offline shell at all.
  */
 const ROUTES = ["/", "/categories", "/profile"];
-// `/bank.json` is the offline fallback bank (#17): a stable-URL snapshot of
-// the validated content, generated on every build. It is precached by name,
-// which is the whole reason it is a file instead of hashed chunks.
-const PRECACHE = [...ROUTES, "/manifest.webmanifest", "/bank.json"];
+// `/bank.json` is the versioned question bank (#17, #105): a stable-URL
+// snapshot of the validated content, generated on every build and keyed by a
+// content hash. It is precached by name, which is the whole reason it is a
+// file instead of hashed chunks.
+const BANK_URL = "/bank.json";
+const PRECACHE = [...ROUTES, "/manifest.webmanifest", BANK_URL];
 
 /** How long a cold navigation waits on the network before trying the cache. */
 const NAV_TIMEOUT_MS = 3000;
@@ -171,24 +176,51 @@ async function handleAsset(request) {
 }
 
 /**
- * The bundled bank is the one asset whose content changes without the shell
- * changing: a content-only deploy leaves `sw.js` byte-identical, so no
- * reinstall happens and a cache-first read would serve the old bank
- * indefinitely — on exactly the path that serves content directly (offline
- * first run). Network-first with cache fallback: online players always get
- * the fresh bank, offline players get the last precached one, and a device
- * that never cached it gets a network error the client already handles as an
- * empty bank.
+ * The versioned bank (#105). Its content changes without the shell changing,
+ * so it gets its own rule: stale-while-revalidate, keeping only a good bank.
+ *
+ * - A cached copy is answered at once, so a launch never waits on the network
+ *   and a reload with the network cut still plays.
+ * - In the same request the network copy is fetched and, only if it parses as
+ *   a bank (a `version`, a `generatedAt` and a non-empty `questions` array),
+ *   replaces the cached one. A half-deployed or error page never overwrites the
+ *   last good bank. The page keeps the bank it loaded for the whole session, so
+ *   the newer version is what the next launch plays.
+ * - With nothing cached, the network answer is returned as is, and a device
+ *   that never cached it gets a network error the client handles as no bank.
  */
-async function handleBankJson(request) {
-  const cache = await caches.open(SHELL_CACHE);
+async function isGoodBank(response) {
+  if (!response.ok) return false;
   try {
-    const response = await fetchWithTimeout(request, NAV_TIMEOUT_MS);
-    if (response.ok) await cache.put(request, response.clone());
-    return response;
+    const bank = await response.clone().json();
+    return (
+      typeof bank.version === "string" &&
+      typeof bank.generatedAt === "string" &&
+      Array.isArray(bank.questions) &&
+      bank.questions.length > 0
+    );
   } catch {
-    const hit = await cache.match(request);
-    if (hit) return hit;
+    return false;
+  }
+}
+
+async function refreshBank(cache, request) {
+  const response = await fetchWithTimeout(request, NAV_TIMEOUT_MS);
+  if (await isGoodBank(response)) await cache.put(BANK_URL, response.clone());
+  return response;
+}
+
+async function handleBankJson(event) {
+  const cache = await caches.open(SHELL_CACHE);
+  const hit = await cache.match(BANK_URL);
+  const refresh = refreshBank(cache, event.request);
+  if (hit) {
+    event.waitUntil(refresh.catch(() => {}));
+    return hit;
+  }
+  try {
+    return await refresh;
+  } catch {
     return Response.error();
   }
 }
@@ -277,8 +309,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(handleDocument(request));
     return;
   }
-  if (url.pathname === "/bank.json") {
-    event.respondWith(handleBankJson(request));
+  if (url.pathname === BANK_URL) {
+    event.respondWith(handleBankJson(event));
     return;
   }
   if (isStaticAsset(url)) {

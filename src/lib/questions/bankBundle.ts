@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { type BankBundle, parseBankFile } from "./bankFile";
+import { encodeQuestion } from "./bankCodec";
+import { type BankBundle, parsePublishedRows } from "./bankFile";
 import type { Question } from "./schema";
 
 /**
@@ -22,7 +23,21 @@ import type { Question } from "./schema";
  * `writeNativeBankBundle` emits the same bytes for the Expo app, where the
  * bundle is committed instead — see the note on that function.
  */
-export function buildBankBundle(dir: string): BankBundle {
+export function buildBankBundle(
+  dir: string,
+  generatedAt: string = new Date().toISOString(),
+): BankBundle {
+  const { version, questions } = readPublishedBank(dir);
+  return {
+    version,
+    generatedAt,
+    count: questions.length,
+    questions: questions.map(encodeQuestion),
+  };
+}
+
+/** The published questions in plain form, plus the content hash. */
+export function readPublishedBank(dir: string): { version: string; questions: Question[] } {
   const hash = createHash("sha256");
   const questions: Question[] = [];
   for (const name of readdirSync(dir)
@@ -35,13 +50,9 @@ export function buildBankBundle(dir: string): BankBundle {
     // The same schema and the same rule as every other reader of the bank: a
     // row that does not parse is a content bug the pipeline should have caught,
     // and it is dropped rather than shipped.
-    questions.push(...parseBankFile({ questions: rows }));
+    questions.push(...parsePublishedRows(rows));
   }
-  return {
-    version: hash.digest("hex").slice(0, 12),
-    count: questions.length,
-    questions,
-  };
+  return { version: hash.digest("hex").slice(0, 12), questions };
 }
 
 /** Writes the bundle where Next serves it verbatim. */
@@ -73,8 +84,25 @@ export function nativeBankBundlePath(projectRoot: string): string {
 }
 
 export function writeNativeBankBundle(projectRoot: string): { path: string; count: number } {
-  const bundle = buildBankBundle(join(projectRoot, "content", "questions"));
   const outPath = nativeBankBundlePath(projectRoot);
+  // Keep the committed timestamp while the content is unchanged, so a re-run
+  // with nothing new writes identical bytes instead of a noisy diff.
+  let previous: { version?: unknown; generatedAt?: unknown } | null;
+  try {
+    previous = JSON.parse(readFileSync(outPath, "utf8")) as {
+      version?: unknown;
+      generatedAt?: unknown;
+    };
+  } catch {
+    previous = null;
+  }
+  const dir = join(projectRoot, "content", "questions");
+  const { version } = readPublishedBank(dir);
+  const keep =
+    previous?.version === version && typeof previous.generatedAt === "string"
+      ? previous.generatedAt
+      : undefined;
+  const bundle = buildBankBundle(dir, keep);
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(bundle));
   return { path: outPath, count: bundle.count };

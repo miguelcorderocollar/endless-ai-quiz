@@ -36,6 +36,39 @@ test.describe("offline", () => {
     await context.setOffline(false);
   });
 
+  test("with the network cut, a reload plays from the last cached bank", async ({
+    page,
+    context,
+  }) => {
+    // #105: the worker answers `/bank.json` from its last good copy, so a
+    // reload with no network still plays, and the bank it serves is the
+    // versioned, answer-free file.
+    await seed(page, { questions: null });
+    await page.goto("/");
+    await installApp(page);
+
+    await context.setOffline(true);
+    await page.reload();
+    await expectPlaying(page);
+
+    const bank = await page.evaluate(async () => {
+      const response = await fetch("/bank.json");
+      return { ok: response.ok, text: await response.text() };
+    });
+    expect(bank.ok).toBe(true);
+    const parsed = JSON.parse(bank.text);
+    expect(parsed.version).toMatch(/^[0-9a-f]{12}$/);
+    expect(Date.parse(parsed.generatedAt)).not.toBeNaN();
+    expect(bank.text).not.toContain('"answer"');
+
+    await page.reload();
+    await expectPlaying(page);
+    await page.locator("main ul li button").nth(0).click();
+    await expect(page.getByText(/^(correct|not quite)$/)).toBeVisible();
+
+    await context.setOffline(false);
+  });
+
   test("the profile does not hang on a skeleton without a connection", async ({
     page,
     context,
@@ -73,7 +106,7 @@ test.describe("offline", () => {
     await installApp(page);
 
     const shell = await page.evaluate(async () => {
-      const cache = await caches.open("endless-ai:shell:v3");
+      const cache = await caches.open("endless-ai:shell:v4");
       return (await cache.keys()).map((request) => new URL(request.url).pathname);
     });
     expect(shell).toContain("/bank.json");
