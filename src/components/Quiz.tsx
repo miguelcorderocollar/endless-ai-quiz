@@ -62,15 +62,12 @@ export function Quiz({
   initial,
   onNeedMore,
   categories,
-  bankSize = null,
 }: {
   bank: Question[];
   initial: Question;
   onNeedMore: (seen: Set<string>) => Promise<Question[]>;
   /** Fun-mode filter (#12): stream stays inside these, Elo untouched. */
   categories: Set<Question["category"]>;
-  /** Published question count for the first-visit intro; null drops the count. */
-  bankSize?: number | null;
 }) {
   const progress = useSyncExternalStore(
     subscribeProgress,
@@ -373,7 +370,7 @@ export function Quiz({
         <main className="flex flex-1 flex-col pt-4">
           {current ? (
             <>
-              {progress.answered === 0 ? <FirstRunIntro bankSize={bankSize} /> : null}
+              {progress.answered === 0 ? <FirstRunIntro /> : null}
               <div key={current.id} className="stagger pt-3">
                 <h1 className="mt-3 font-display text-[1.75rem] leading-[1.25] text-balance sm:text-4xl">
                   {current.text}
@@ -517,10 +514,14 @@ function Reveal({
 
       {eloChange?.explain ? (
         <div className="mt-4" data-testid="elo-explainer">
-          <p className="label text-paper">
-            elo <span className="ml-1.5 font-mono text-sm">{formatDelta(eloChange.delta)}</span>
-          </p>
-          <p className="mt-1 text-sm leading-snug text-muted">
+          {/* A change that rounds to zero is not worth a number: "±0" beside
+              "harder questions move it more" reads as a bug. */}
+          {eloChange.delta !== 0 ? (
+            <p className="label mb-1 text-paper">
+              elo <span className="ml-1.5 font-mono text-sm">{formatDelta(eloChange.delta)}</span>
+            </p>
+          ) : null}
+          <p className="text-sm leading-snug text-muted">
             Your Elo rating. Everyone starts at 1000; harder questions move it more.
           </p>
         </div>

@@ -3,10 +3,12 @@ import { join } from "node:path";
 
 import { chromium } from "@playwright/test";
 
+import { PRODUCTION_HOST } from "../src/lib/site.ts";
+
 /**
- * Renders the link-preview card (#151): `src/app/opengraph-image.png` and its
- * twin `twitter-image.png`, 1200x630. Next serves both from the file
- * convention and puts the absolute URL in `og:image` / `twitter:image`.
+ * Renders the link-preview card (#151): `src/app/opengraph-image.png`, 1200x630.
+ * Next serves it from the file convention and puts the absolute URL in
+ * `og:image`, and in `twitter:image` too (no separate twitter file needed).
  *
  * Committed, not generated per build, for the reason the grain is: the card
  * wants Instrument Serif and IBM Plex, which `next/og` would have to fetch at
@@ -52,7 +54,7 @@ const html = `<!doctype html>
     <div class="opt"><kbd>C</kbd>Yoshua Bengio</div>
     <div class="opt right"><kbd>D</kbd>Ian Goodfellow</div>
   </div>
-  <div class="foot"><span>No login. No timer.</span><span>endless-ai-quiz.vercel.app</span></div>
+  <div class="foot"><span>No login. No timer.</span><span>${PRODUCTION_HOST}</span></div>
 </div></body></html>`;
 
 const browser = await chromium.launch();
@@ -61,10 +63,8 @@ try {
   await page.setContent(html, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   const png = await page.screenshot({ type: "png" });
-  for (const name of ["opengraph-image.png", "twitter-image.png"]) {
-    writeFileSync(join(projectRoot, "src", "app", name), png);
-    console.log(`Wrote 1200x630 src/app/${name} (${Math.round(png.length / 1024)}kB)`);
-  }
+  writeFileSync(join(projectRoot, "src", "app", "opengraph-image.png"), png);
+  console.log(`Wrote 1200x630 src/app/opengraph-image.png (${Math.round(png.length / 1024)}kB)`);
 } finally {
   await browser.close();
 }

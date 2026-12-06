@@ -4,6 +4,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans, Instrument_Serif } from "next/font/google
 import { ConvexClientProvider } from "@/components/ConvexClientProvider";
 import { OutboxFlusher } from "@/components/SyncStatus";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { PRODUCTION_HOST } from "@/lib/site";
 import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({
@@ -33,7 +34,6 @@ const isDev = process.env.NODE_ENV === "development";
 
 /** The deployment's own origin, so link-preview image URLs are absolute and a
  * preview deployment's card points at its own image, not production's. */
-const PRODUCTION_HOST = "endless-ai-quiz.vercel.app";
 function siteUrl(): string {
   const { VERCEL_ENV, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_URL, PORT } = process.env;
   if (VERCEL_ENV === "production") {

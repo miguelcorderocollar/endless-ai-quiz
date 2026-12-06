@@ -10,9 +10,8 @@ describe("formatCount", () => {
 });
 
 describe("formatDelta", () => {
-  it("signs a gain, a loss and a draw", () => {
+  it("signs a gain and a loss", () => {
     expect(formatDelta(12)).toBe("+12");
     expect(formatDelta(-18)).toBe("−18");
-    expect(formatDelta(0)).toBe("±0");
   });
 });

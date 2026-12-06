@@ -76,7 +76,7 @@ function toQuestion(q: DrawRow): Question {
  * then revalidate in the background and merge fresh rows. Only a true first
  * run with an empty cache blocks on the network.
  */
-export function QuizFromConvex({ bankSize = null }: { bankSize?: number | null }) {
+export function QuizFromConvex() {
   const client = useConvex();
   const { isAuthenticated } = useConvexAuth();
   const serverCompleted = useQuery(
@@ -224,7 +224,7 @@ export function QuizFromConvex({ bankSize = null }: { bankSize?: number | null }
   // The filter is fixed per mount: picking categories navigates client-side
   // back to `/`, which remounts with the fresh filter (no full reload).
 
-  if (bank === null || (initial === null && bank.length > 0)) return <QuizSkeleton bankSize={bankSize} />;
+  if (bank === null || (initial === null && bank.length > 0)) return <QuizSkeleton />;
 
   if (bank.length === 0) {
     const completed = readProgress().completed.length;
@@ -281,11 +281,5 @@ export function QuizFromConvex({ bankSize = null }: { bankSize?: number | null }
     );
   }
 
-  return <Quiz
-      bank={bank}
-      initial={initial!}
-      onNeedMore={topUp}
-      categories={categories}
-      bankSize={bankSize}
-    />;
+  return <Quiz bank={bank} initial={initial!} onNeedMore={topUp} categories={categories} />;
 }

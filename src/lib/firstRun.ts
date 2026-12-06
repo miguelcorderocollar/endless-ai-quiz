@@ -33,9 +33,7 @@ export function formatCount(count: number): string {
   return count.toLocaleString("en-US");
 }
 
-/** Signed Elo change for display: "+12", "−18" (a real minus sign), "±0". */
+/** Signed Elo change for display: "+12", "\u221218" (a real minus sign). Zero is not shown. */
 export function formatDelta(delta: number): string {
-  if (delta > 0) return `+${delta}`;
-  if (delta < 0) return `−${Math.abs(delta)}`;
-  return "±0";
+  return delta < 0 ? `\u2212${Math.abs(delta)}` : `+${delta}`;
 }

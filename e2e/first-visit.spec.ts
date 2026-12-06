@@ -81,6 +81,22 @@ test.describe("first run", () => {
     await expect(page.getByTestId("first-run-intro")).toContainText(INTRO);
   });
 
+  test("a returning player never sees the first-run intro, not even for a frame", async ({
+    page,
+  }) => {
+    await seed(page, { answered: 5 });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __sawIntro?: boolean };
+      const look = () => {
+        if (document.querySelector('[data-testid="first-run-intro"]')) w.__sawIntro = true;
+      };
+      new MutationObserver(look).observe(document, { subtree: true, childList: true });
+    });
+    await page.goto("/");
+    await expectPlaying(page);
+    expect(await page.evaluate(() => (window as unknown as { __sawIntro?: boolean }).__sawIntro)).toBeFalsy();
+  });
+
   test("a returning player's loading frame says it is loading", async ({ page }) => {
     await seed(page, { questions: null, answered: 5 });
     await page.goto("/");
