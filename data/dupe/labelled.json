@@ -1045,6 +1045,41 @@
    "verdict": "duplicate",
    "resolution": "fixed",
    "note": "Publish pass: same Sky/Johansson incident asked both ways, each gives the other away. eth-0047 (draft) deleted, eth-0019 (published) kept."
+  },
+  {
+   "a": "pap-0008",
+   "b": "pap-0078",
+   "noul": 0.56,
+   "verdict": "distinct",
+   "note": "ResNet winning ILSVRC 2015 vs which paper first claimed to beat the 5.1% human error figure (Delving Deep into Rectifiers). Same year and dataset, different fact."
+  },
+  {
+   "a": "pap-0075",
+   "b": "tec-0035",
+   "noul": 0.41,
+   "verdict": "related",
+   "note": "SwiGLU definition vs Shazeer GLU paper crediting divine benevolence. Different fact."
+  },
+  {
+   "a": "pap-0074",
+   "b": "tec-0034",
+   "noul": 0.22,
+   "verdict": "related",
+   "note": "What RoPE solves vs how RoPE injects position (rotation of queries and keys versus sinusoidal, learned-bias and ALiBi alternatives)."
+  },
+  {
+   "a": "con-0073",
+   "b": "tec-0046",
+   "noul": 0.26,
+   "verdict": "related",
+   "note": "What speculative decoding does vs the guarantee it gives (output distribution identical to the large model). Different fact, same topic."
+  },
+  {
+   "a": "con-0077",
+   "b": "tec-0016",
+   "noul": 0.2,
+   "verdict": "related",
+   "note": "GQA with one group equals MQA vs what GQA changes in general. Related, not the same question; kept both."
   }
  ]
 }

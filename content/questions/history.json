@@ -2015,5 +2015,232 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "hst-0086",
+    "text": "Which researcher proposed the neocognitron, the hierarchical network that inspired convolutional neural networks?",
+    "options": [
+      "Kunihiko Fukushima",
+      "Yann LeCun",
+      "Shun'ichi Amari",
+      "Teuvo Kohonen"
+    ],
+    "answer": "Kunihiko Fukushima",
+    "category": "history",
+    "tags": [
+      "cnn",
+      "neural-networks"
+    ],
+    "difficulty": 4,
+    "explanation": "Fukushima proposed the neocognitron in 1979, with layers that detect local features and tolerate shifts in position. LeCun's backpropagation-trained convolutional networks of the late 1980s followed the same structure, but trained it end to end.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Neocognitron",
+      "label": "Neocognitron on Wikipedia"
+    },
+    "answerAliases": [
+      "Fukushima"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hst-0087",
+    "text": "In 1989 Yann LeCun's group at Bell Labs applied a backprop-trained convolutional network to reading what?",
+    "options": [
+      "Handwritten amounts printed on bank cheques",
+      "Licence plates on cars passing a toll booth",
+      "Handwritten digits on scanned census forms",
+      "Handwritten ZIP codes from the US Postal Service"
+    ],
+    "answer": "Handwritten ZIP codes from the US Postal Service",
+    "category": "history",
+    "tags": [
+      "lenet",
+      "cnn"
+    ],
+    "difficulty": 4,
+    "explanation": "The first practical success was ZIP code digits for the US Postal Service. Cheque reading came later: LeNet-5 and its descendants were deployed in bank back offices from 1996, which is the usual wrong answer.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "LeNet",
+      "label": "LeNet on Wikipedia"
+    },
+    "answerAliases": [
+      "zip code",
+      "US Postal Service"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hst-0088",
+    "text": "Which vehicle won the 2005 DARPA Grand Challenge, after no robot finished the course in 2004?",
+    "options": [
+      "Sandstorm",
+      "Stanley",
+      "H1ghlander",
+      "Boss"
+    ],
+    "answer": "Stanley",
+    "category": "history",
+    "tags": [
+      "self-driving",
+      "darpa"
+    ],
+    "difficulty": 4,
+    "explanation": "Stanford's Stanley finished the desert course first. Carnegie Mellon's Sandstorm and H1ghlander took second and third, and CMU's Boss then won the 2007 Urban Challenge, which is why the CMU names are such tempting answers.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "DARPA Grand Challenge (2005)",
+      "label": "DARPA Grand Challenge (2005) on Wikipedia"
+    },
+    "answerAliases": [
+      "Stanley"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hst-0089",
+    "text": "Which Carnegie Mellon poker AI beat four top professionals at heads-up no-limit Texas hold'em in January 2017?",
+    "options": [
+      "DeepStack",
+      "Pluribus",
+      "Libratus",
+      "Cepheus"
+    ],
+    "answer": "Libratus",
+    "category": "history",
+    "tags": [
+      "poker",
+      "game-ai"
+    ],
+    "difficulty": 4,
+    "explanation": "Tuomas Sandholm and Noam Brown's Libratus played 120,000 hands over 20 days against four pros. Pluribus, their later bot, took on six-player poker in 2019, and Cepheus essentially solved the limit version of the game in 2015.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Libratus",
+      "label": "Libratus on Wikipedia"
+    },
+    "answerAliases": [
+      "Libratus"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hst-0090",
+    "text": "Gerald Tesauro's TD-Gammon reached near-expert backgammon by learning in which way?",
+    "options": [
+      "Supervised learning on positions scored by human experts",
+      "Minimax search with a hand-written evaluation function",
+      "Monte Carlo tree search over many random playouts per move",
+      "Temporal-difference learning from games against itself"
+    ],
+    "answer": "Temporal-difference learning from games against itself",
+    "category": "history",
+    "tags": [
+      "reinforcement-learning",
+      "backgammon"
+    ],
+    "difficulty": 4,
+    "explanation": "TD-Gammon, built at IBM in the 1990s, trained a neural net with TD-Lambda from self-play, starting close to knowledge-free. His earlier Neurogammon learned from expert-supplied evaluations, and the contrast is the point: self-play with a reward signal got further.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "TD-Gammon",
+      "label": "TD-Gammon on Wikipedia"
+    },
+    "answerAliases": [
+      "temporal-difference learning",
+      "TD-Lambda"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hst-0091",
+    "text": "Siri began as a spin-out from SRI, and an offshoot of which DARPA-funded project?",
+    "options": [
+      "Shakey",
+      "CALO",
+      "Cyc",
+      "SHRDLU"
+    ],
+    "answer": "CALO",
+    "category": "history",
+    "tags": [
+      "siri",
+      "assistants"
+    ],
+    "difficulty": 4,
+    "explanation": "CALO, short for Cognitive Assistant that Learns and Organizes, was a large DARPA-funded SRI effort on a personal assistant. Shakey, the SRI robot of the 1960s, is the tempting wrong answer because it also came from SRI.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Siri",
+      "label": "Siri on Wikipedia"
+    },
+    "answerAliases": [
+      "CALO"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hst-0092",
+    "text": "In 2007 Jonathan Schaeffer's team at the University of Alberta announced that checkers is solved, a draw with perfect play. Which program did it?",
+    "options": [
+      "Cepheus",
+      "TD-Gammon",
+      "Chinook",
+      "Deep Thought"
+    ],
+    "answer": "Chinook",
+    "category": "history",
+    "tags": [
+      "checkers",
+      "game-ai"
+    ],
+    "difficulty": 4,
+    "explanation": "Chinook had already become the first program to win a world championship against humans, in 1994. Schaeffer then retired it from competition to solve the game outright, and the proof appeared in Science in 2007. Cepheus, from the same Alberta group, did the equivalent for limit poker in 2015.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Chinook (computer program)",
+      "label": "Chinook (computer program) on Wikipedia"
+    },
+    "answerAliases": [
+      "Chinook"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hst-0093",
+    "text": "Which team won the Netflix Prize grand prize in September 2009?",
+    "options": [
+      "BellKor's Pragmatic Chaos",
+      "The Ensemble",
+      "Dinosaur Planet",
+      "Gravity"
+    ],
+    "answer": "BellKor's Pragmatic Chaos",
+    "category": "history",
+    "tags": [
+      "netflix-prize",
+      "recommender-systems"
+    ],
+    "difficulty": 4,
+    "explanation": "BellKor's Pragmatic Chaos beat Netflix's own Cinematch algorithm by 10.06% on the hidden test set, the 10% bar required for the $1,000,000. The Ensemble, formed from merged teams, posted a 10.09% quiz-set result the day before the deadline, but prizes were judged on the test set.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Netflix Prize",
+      "label": "Netflix Prize on Wikipedia"
+    },
+    "answerAliases": [
+      "BellKor",
+      "Pragmatic Chaos"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
   }
 ]
