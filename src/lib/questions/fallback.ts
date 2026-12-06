@@ -38,7 +38,19 @@ export type LoadedBank = {
   rows: BankRow[];
 };
 
+/** How long a bank fetch (headers and body) may take before it counts as unreachable. */
+export const BANK_TIMEOUT_MS = 5_000;
+
 let cached: LoadedBank | null = null;
+let inflight: Promise<LoadedBank | null> | null = null;
+
+/**
+ * The bank if it has already loaded this page load, else null. Synchronous, so
+ * grading a pick never waits on a fetch (#91); `loadBank()` warms it.
+ */
+export function loadedBank(): LoadedBank | null {
+  return cached;
+}
 
 /**
  * The versioned bank (#105), fetched once per page load and kept for the rest
@@ -49,10 +61,22 @@ let cached: LoadedBank | null = null;
  * first and refreshes that copy in the background, so a newer version is what
  * the next launch sees, and with the network cut a reload still plays.
  */
-export async function loadBank(): Promise<LoadedBank | null> {
-  if (cached) return cached;
+export function loadBank(): Promise<LoadedBank | null> {
+  if (cached) return Promise.resolve(cached);
+  // One fetch at a time: the draw and the bank load start together (#91) and
+  // both ask for it.
+  inflight ??= fetchBank().finally(() => { inflight = null; });
+  return inflight;
+}
+
+async function fetchBank(): Promise<LoadedBank | null> {
   try {
-    const response = await fetch(BANK_JSON_URL, { cache: "no-cache" });
+    // Bounded: a half-dead connection must end in "no bank" (a skip, a named
+    // frame), not in a pick or a first paint that waits for minutes (#91).
+    const response = await fetch(BANK_JSON_URL, {
+      cache: "no-cache",
+      signal: AbortSignal.timeout(BANK_TIMEOUT_MS),
+    });
     if (!response.ok) return null;
     const file: unknown = await response.json();
     const meta = bankMeta(file);

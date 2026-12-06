@@ -1,7 +1,7 @@
 # Endless AI
 
 An endless general-knowledge quiz, but the topic is AI. Four options, no timer, keep
-going until you quit, see where you land on the leaderboard.
+going until you quit, and watch your rating climb.
 
 This is a direct homage to [Endless Quiz](https://apps.apple.com/us/app/endless-quiz/id1251898178)
 by Christopher Masser. Same loop, same simplicity, same Learn button, different subject

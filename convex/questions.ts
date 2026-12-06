@@ -54,8 +54,8 @@ export const list = query({
  * `ratingHint` Elo-matches the page (#32): the client's local rating biases
  * the draw toward on-level questions. Safe to accept from the client —
  * selection is not scoreable (easy questions at high Elo gain ~nothing, hard
- * ones risk losses), and the client re-weights its pick anyway. Absent for
- * guests: uniform draw, the old behavior.
+ * ones risk losses), and the client re-weights its pick anyway. Optional: when
+ * absent the draw is uniform.
  *
  * Scaling note (#34): the full published collect is fine to ~1-2k questions.
  * Past that, swap the collect for aggregate-backed random access and keep

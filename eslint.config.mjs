@@ -9,7 +9,7 @@ const eslintConfig = [
     // package with its own tsconfig and its own `expo lint`; running the Next
     // rules over React Native sources reports noise, not defects. Its type
     // safety is covered by `npm run typecheck` inside apps/mobile.
-    ignores: [".next/**", "node_modules/**", "scripts/.cache/**", "apps/**", "playwright-report/**", "test-results/**"],
+    ignores: [".next/**", "node_modules/**", "scripts/.cache/**", "apps/**", "convex/_generated/**", "review/**", "playwright-report/**", "test-results/**"],
   },
   {
     // The shared game core (#104, architecture invariant 6). `src/lib/quiz/**`
