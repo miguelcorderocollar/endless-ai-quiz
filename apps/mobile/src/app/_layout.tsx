@@ -17,6 +17,8 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 
+import { hydrateBank, refreshRemoteBank } from "@/lib/localBank";
+
 import { assertDeployable, convexClient } from "@/lib/backend";
 import { startNetworkListener } from "@/lib/network";
 import { hydrateOutbox } from "@/lib/outbox";
@@ -80,7 +82,12 @@ export default function RootLayout() {
       hydrateOutbox(),
       hydrateCaches(),
       hydrateStatsCaches(),
-    ]).then(() => setHydrated(true));
+      hydrateBank(),
+    ]).then(() => {
+      setHydrated(true);
+      // A newer web bank is stored for the next launch, never swapped in now.
+      void refreshRemoteBank();
+    });
   }, []);
 
   assertDeployable();

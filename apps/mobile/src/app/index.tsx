@@ -29,7 +29,7 @@ import { Masthead } from "@/components/Masthead";
 import { Rise, staggerDelay, usePrefersReducedMotion } from "@/components/rise";
 import { asCategoryKeys, toQuestions } from "@/lib/bank";
 import { convexClient } from "@/lib/backend";
-import { drawLocal } from "@/lib/localBank";
+import { localBank } from "@/lib/localBank";
 import {
   drainOutbox,
   enqueueAnswer,
@@ -45,15 +45,21 @@ import {
   subscribeProgress,
   updateProgress,
 } from "@/lib/progress";
-import { pickNext } from "@shared/lib/quiz/engine";
-import { scoreAnswer } from "@shared/lib/quiz/elo";
+import {
+  applyAnswer,
+  drawPage as drawFromBank,
+  filterBank,
+  grade,
+  nextQuestion,
+  presentOptions,
+  presentationSeed,
+} from "@shared/lib/quiz/core";
 import {
   type CategoryKey,
   type Question,
   sourceHref,
   sourceLabel,
 } from "@shared/lib/questions/schema";
-import { RECENT_CAP } from "@shared/lib/progress";
 import { action, BOTTOM_INSET, colors, GUTTER, label, questionStyle, textStyle } from "@/theme";
 
 type Phase = "question" | "revealed";
@@ -84,6 +90,9 @@ export default function QuizScreen() {
   const [queueLen, setQueueLen] = useState(0);
 
   const [current, setCurrent] = useState<Question | null>(null);
+  // Seed for the option order of `current` (#54), drawn each time a question is
+  // shown, so a re-render and the reveal keep the order and a replay does not.
+  const [optionSeed, setOptionSeed] = useState(0);
   const [phase, setPhase] = useState<Phase>("question");
   const [picked, setPicked] = useState<string | null>(null);
   const [exhausted, setExhausted] = useState(false);
@@ -113,7 +122,7 @@ export default function QuizScreen() {
    * second.
    *
    * The fallback is not a degraded mode that has to be labelled: it is the same
-   * filter, the same Elo-matched weighting (`weightedSample`, the function the
+   * filter, the same Elo-matched weighting (`drawPage` from the shared core, the function the
    * server's own draw calls) and the same schema-validated rows, so the only
    * difference is whether the question came over the wire. Before the bank was
    * bundled, a cold offline launch had nothing to show at all — which is the
@@ -123,12 +132,12 @@ export default function QuizScreen() {
     async (opts: { seen: Set<string>; filter: string[]; rating: number }) => {
       const keys = new Set<CategoryKey>(asCategoryKeys(opts.filter));
       const local = () =>
-        drawLocal({
-          seen: opts.seen,
-          categories: keys,
-          ratingHint: opts.rating,
-          count: PAGE,
-        });
+        drawFromBank(
+          localBank(),
+          { seen: opts.seen, categories: keys, rating: opts.rating },
+          PAGE,
+          Math.random,
+        );
       if (!client) return local();
       try {
         // `excludeIds` is the server's no-repeat list; it keeps only the last
@@ -154,6 +163,7 @@ export default function QuizScreen() {
     (question: Question) => {
       seenRef.current.add(question.id);
       setCurrent(question);
+      setOptionSeed(presentationSeed(Math.random));
       setPicked(null);
       setPhase("question");
       setQueue(queueRef.current.filter((q) => q.id !== question.id));
@@ -186,12 +196,10 @@ export default function QuizScreen() {
           rating: progress.rating,
         });
         setQueue(fresh);
-        const first = pickNext(
+        const first = nextQuestion(
           fresh,
-          seenRef.current,
-          categories,
+          { seen: seenRef.current, categories, rating: progress.rating },
           Math.random,
-          progress.rating,
         );
         if (first) show(first);
         else setExhausted(true);
@@ -223,7 +231,7 @@ export default function QuizScreen() {
         if (cancelled) return;
         setQueue([
           ...queueRef.current,
-          ...fresh.filter((q) => !seenRef.current.has(q.id)),
+          ...filterBank(fresh, { seen: seenRef.current, categories: new Set() }),
         ]);
       } catch {
         // A failed top-up is not fatal: the buffer is still playable, and the
@@ -239,12 +247,7 @@ export default function QuizScreen() {
   const answer = useCallback(
     (option: string) => {
       if (phase !== "question" || !current) return;
-      const correct = option === current.answer;
-      const { rating } = scoreAnswer(
-        progress.rating,
-        current.difficulty,
-        correct,
-      );
+      const { correct } = grade(current, option);
 
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {
         /* haptics are a nicety, and a device without a vibrator rejects */
@@ -253,25 +256,12 @@ export default function QuizScreen() {
       setPicked(option);
       setPhase("revealed");
 
-      updateProgress({
-        ...progress,
-        rating,
-        answered: progress.answered + 1,
-        correct: progress.correct + (correct ? 1 : 0),
-        // No local streak: the server owns it, and the web leaves it alone for
-        // the same reason. A guest's streak reads whatever the last reconcile
-        // left behind, on both apps — scoring it locally here made two phones
-        // disagree about a number only the server can compute.
-        completed:
-          correct && !progress.completed.includes(current.id)
-            ? [...progress.completed, current.id]
-            : progress.completed,
-        recent: [
-          ...progress.recent,
-          { id: current.id, correct, at: Date.now() },
-        ].slice(-RECENT_CAP),
-        lastPlayed: new Date().toISOString().slice(0, 10),
-      });
+      // No local streak: the server owns it, and the web leaves it alone for
+      // the same reason (`applyAnswer` does not touch it either). A guest's
+      // streak reads whatever the last reconcile left behind, on both apps.
+      updateProgress(
+        applyAnswer(progress, { question: current, correct, now: Date.now() }),
+      );
 
       // Signed in: the server is truth for Elo and owns the event log (#3/#4).
       // The local update above already happened so feedback is instant.
@@ -307,12 +297,10 @@ export default function QuizScreen() {
   const advance = useCallback(async () => {
     if (phase !== "revealed") return;
 
-    const fromBuffer = pickNext(
+    const fromBuffer = nextQuestion(
       queueRef.current,
-      seenRef.current,
-      categories,
+      { seen: seenRef.current, categories, rating: progress.rating },
       Math.random,
-      progress.rating,
     );
     if (fromBuffer) {
       show(fromBuffer);
@@ -327,12 +315,10 @@ export default function QuizScreen() {
         rating: progress.rating,
       });
       const combined = [...queueRef.current, ...fresh];
-      const next = pickNext(
+      const next = nextQuestion(
         combined,
-        seenRef.current,
-        categories,
+        { seen: seenRef.current, categories, rating: progress.rating },
         Math.random,
-        progress.rating,
       );
       if (!next) {
         setQueue([]);
@@ -355,6 +341,10 @@ export default function QuizScreen() {
     }
   }, [categories, drawPage, filter, phase, progress.rating, show]);
 
+  const shownOptions = useMemo(
+    () => (current ? presentOptions(current, optionSeed).options : []),
+    [current, optionSeed],
+  );
   const href = current ? sourceHref(current.source) : null;
   const sourceText = current ? sourceLabel(current.source) : null;
   const motion = !reduceMotion;
@@ -381,13 +371,13 @@ export default function QuizScreen() {
             </Rise>
 
             <View style={styles.options}>
-              {current.options.map((option, index) => (
+              {shownOptions.map((option, index) => (
                 <Rise key={option} delay={staggerDelay(index)} enabled={motion}>
                   <Option
                     letter={LETTERS[index]!}
                     label={option}
                     picked={picked === option}
-                    answer={option === current.answer}
+                    answer={grade(current, option).correct}
                     revealed={phase === "revealed"}
                     disabled={phase === "revealed"}
                     onPress={() => answer(option)}
@@ -400,7 +390,7 @@ export default function QuizScreen() {
               <Reveal
                 key={`reveal-${current.id}`}
                 motion={motion}
-                correct={picked === current.answer}
+                correct={picked !== null && grade(current, picked).correct}
                 explanation={current.explanation}
                 href={href}
                 sourceText={sourceText}

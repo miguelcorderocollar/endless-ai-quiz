@@ -8,7 +8,7 @@ import { Text } from "@/components/Text";
 
 import { GearIcon } from "@/components/icons";
 import { SyncStatus } from "@/components/SyncStatus";
-import { colors, fonts, label, textStyle } from "@/theme";
+import { colors, fonts, label, textStyle, hitSlopFor } from "@/theme";
 
 /**
  * The quiz masthead from `src/components/Quiz.tsx`: the wordmark home, the sync
@@ -26,7 +26,7 @@ export function Masthead({ rating }: { rating: number }) {
     <View style={styles.bar}>
       <Pressable
         onPress={() => router.push("/")}
-        hitSlop={12}
+        hitSlop={hitSlopFor(130, 32)}
         accessibilityRole="button"
         accessibilityLabel="Endless AI Quiz, back to the quiz"
         style={styles.wordmark}
@@ -43,7 +43,7 @@ export function Masthead({ rating }: { rating: number }) {
         </Text>
         <Pressable
           onPress={() => router.push("/categories")}
-          hitSlop={12}
+          hitSlop={hitSlopFor(30, 16)}
           accessibilityRole="button"
           accessibilityLabel="Categories"
         >
@@ -51,7 +51,7 @@ export function Masthead({ rating }: { rating: number }) {
         </Pressable>
         <Pressable
           onPress={() => router.push("/profile")}
-          hitSlop={12}
+          hitSlop={hitSlopFor(17, 21)}
           accessibilityRole="button"
           accessibilityLabel="Profile and stats"
           style={styles.gearHit}
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     color: colors.paper,
   },
   accent: { color: colors.signal },
-  right: { flexDirection: "row", alignItems: "center", gap: 16 },
+  right: { flexDirection: "row", alignItems: "center", gap: 20 },
   elo: { ...label, color: colors.muted },
   eloValue: { ...textStyle("bodySm"), fontFamily: fonts.mono, color: colors.paper },
   link: { ...label, color: colors.muted },

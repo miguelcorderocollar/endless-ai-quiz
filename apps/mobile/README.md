@@ -9,7 +9,7 @@ of it.
 | Shared, imported from `../../src` | Reimplemented here |
 | --- | --- |
 | `src/lib/quiz/elo.ts` — ratings, tiers, `scoreAnswer` | Storage: `src/lib/progress.ts`, `src/lib/outbox.ts`, `src/lib/profileCache.ts` (AsyncStorage, mirroring the web's localStorage modules — same keys, same shapes, new read/write code; `parseProgress` and the recent-buffer sanitising are restated, not shared, so a rule change there has to land in both) |
-| `src/lib/quiz/engine.ts` — `pickNext`, `weightedSample`, `matchWeight` | Views: the four screens in `src/app` and the components in `src/components` |
+| `src/lib/quiz/core.ts` — `nextQuestion`, `drawPage`, `grade`, `presentOptions`, `applyAnswer` (the game core, #104), over `engine.ts`'s sampler | Views: the four screens in `src/app` and the components in `src/components` |
 | `src/lib/quiz/categoryAccuracy.ts` — the per-category accuracy bars | |
 | `src/lib/questions/schema.ts` — `CATEGORIES`, `questionSchema`, source links | Backend calls: `src/lib/api.ts` (see below) |
 | `src/lib/questions/bankFile.ts` — the bundled-bank reader | |
@@ -36,6 +36,11 @@ a Metro bundle is built by Gradle, so nothing in the Next build can refresh it
 and something has to catch the staleness. The offline draw uses `weightedSample`,
 the same function `questions:draw` calls, so the fallback page is not a different
 set of questions with different rules.
+
+The file is versioned and encoded like the web's (#105): no plain `answer`,
+an `answerKey` per row. When `EXPO_PUBLIC_BANK_URL` points at the web's
+`/bank.json`, the app fetches it while online and, if it is a newer version
+and every row validates (`adoptableBank`), plays it from the next launch.
 
 **The grain.** `assets/images/grain.png` is the `body::after` film grain from
 `globals.css`, baked. The web version is an `feTurbulence` data URI and

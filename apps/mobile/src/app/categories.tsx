@@ -27,7 +27,7 @@ import {
 import { accuracyByCategory } from "@shared/lib/quiz/categoryAccuracy";
 import { CATEGORIES, type CategoryKey } from "@shared/lib/questions/schema";
 import { SyncStatus } from "@/components/SyncStatus";
-import { action, BOTTOM_INSET, colors, GUTTER, label, textStyle } from "@/theme";
+import { action, BOTTOM_INSET, colors, GUTTER, label, textStyle, hitSlopFor } from "@/theme";
 
 /**
  * The fun-mode filter (#12), and the web's `/categories` page: the same list, the
@@ -106,7 +106,7 @@ export default function CategoriesScreen() {
               accessibilityRole="button"
               accessibilityLabel="Back to the quiz"
               onPress={() => router.back()}
-              hitSlop={12}
+              hitSlop={hitSlopFor(38, 16)}
             >
               <Text style={styles.close}>close</Text>
             </Pressable>
@@ -212,7 +212,7 @@ export default function CategoriesScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Clear selection"
                 onPress={clear}
-                hitSlop={8}
+                hitSlop={hitSlopFor(35, 16)}
               >
                 <Text style={[label, styles.clear]}>clear</Text>
               </Pressable>

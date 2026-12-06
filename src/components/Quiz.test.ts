@@ -69,6 +69,13 @@ beforeEach(() => {
     removeItem: (key: string) => { storage.delete(key); },
     clear: () => storage.clear(),
   } });
+  const session = new Map<string, string>();
+  Object.defineProperty(window, "sessionStorage", { configurable: true, value: {
+    getItem: (key: string) => session.get(key) ?? null,
+    setItem: (key: string, value: string) => { session.set(key, value); },
+    removeItem: (key: string) => { session.delete(key); },
+    clear: () => session.clear(),
+  } });
   updateProgress({ ...EMPTY_PROGRESS });
   mocks.fallback.mockResolvedValue([]);
   host = document.createElement("div");
@@ -157,5 +164,70 @@ describe("online web draw and reveal", () => {
     expect(host.querySelector("h1")?.textContent).toBe(next.text);
     expect(readProgress().answered).toBe(0);
     expect(mocks.reveal).not.toHaveBeenCalled();
+  });
+});
+
+describe("option order (#54)", () => {
+  const STORED = ["Alpha", "Bravo", "Charlie", "Delta"] as [string, string, string, string];
+  const question = (): Question => ({
+    id: `con-${++sequence}`, text: "Which one?", options: STORED, answer: "Charlie",
+    explanation: "Because.", source: { kind: "none" }, category: "concepts",
+    difficulty: 2, tags: [], answerAliases: [], status: "published", addedAt: "2026-01-01",
+  });
+  const labels = () =>
+    [...host.querySelectorAll("main ul button")].map((b) => b.querySelector("span")!.textContent);
+  const mount = (q: Question) =>
+    act(async () => { root.render(createElement(Quiz, {
+      bank: [q], initial: q, categories: new Set<Question["category"]>(), onNeedMore: async () => [],
+    })); });
+  const press = (key: string) =>
+    act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key })); });
+
+  it("shows a permutation of the stored options and keeps it through the reveal", async () => {
+    const q = question();
+    await mount(q);
+    const before = labels();
+    expect([...before].sort()).toEqual([...STORED].sort());
+    await click(before.find((label) => label !== "Charlie")!);
+    expect(host.textContent).toContain("not quite");
+    expect(labels()).toEqual(before);
+  });
+
+  it("restores the same order after a reload (a fresh mount, same session)", async () => {
+    const q = question();
+    await mount(q);
+    const first = labels();
+    await act(async () => { root.unmount(); });
+    root = createRoot(host);
+    await mount(q);
+    expect(labels()).toEqual(first);
+  });
+
+  it("varies the order between sessions", async () => {
+    const orders = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      window.sessionStorage.clear();
+      await mount(question());
+      orders.add(labels().join("|"));
+      await act(async () => { root.unmount(); });
+      root = createRoot(host);
+    }
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
+  it("maps 1-4 and A-D to the displayed order and grades by text", async () => {
+    for (const [key, slot] of [["1", 0], ["2", 1], ["c", 2], ["D", 3]] as const) {
+      window.sessionStorage.clear();
+      mocks.reveal.mockReset();
+      const q = question();
+      await mount(q);
+      const shown = labels();
+      await press(key);
+      expect(host.textContent).toContain(shown[slot] === "Charlie" ? "correct" : "not quite");
+      const letters = [...host.querySelectorAll("main ul button kbd")].map((k) => k.textContent);
+      expect(letters).toEqual(["A", "B", "C", "D"]);
+      await act(async () => { root.unmount(); });
+      root = createRoot(host);
+    }
   });
 });

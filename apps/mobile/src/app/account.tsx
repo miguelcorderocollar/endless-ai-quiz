@@ -15,7 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { forgetProfile } from "@/lib/account";
 import { convexClient } from "@/lib/backend";
-import { action, BOTTOM_INSET, colors, GUTTER, label, textStyle } from "@/theme";
+import { action, BOTTOM_INSET, colors, GUTTER, label, textStyle, hitSlopFor } from "@/theme";
 
 type Flow = "signIn" | "signUp";
 
@@ -122,7 +122,7 @@ export default function AccountScreen() {
             accessibilityRole="button"
             accessibilityLabel="Close"
             onPress={() => router.back()}
-            hitSlop={12}
+            hitSlop={hitSlopFor(38, 16)}
           >
             <Text style={styles.muted}>close</Text>
           </Pressable>
@@ -209,7 +209,7 @@ export default function AccountScreen() {
                   setFlow(flow === "signIn" ? "signUp" : "signIn");
                   setError(null);
                 }}
-                hitSlop={8}
+                hitSlop={hitSlopFor(150, 16)}
               >
                 <Text style={styles.link}>
                   {flow === "signIn"
@@ -230,7 +230,7 @@ export default function AccountScreen() {
                     void signOut();
                     router.dismissTo("/");
                   }}
-                  hitSlop={8}
+                  hitSlop={hitSlopFor(70, 16)}
                 >
                   <Text style={[styles.link, styles.faint]}>forget me</Text>
                 </Pressable>

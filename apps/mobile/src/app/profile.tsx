@@ -68,7 +68,7 @@ import {
   writePopulation,
 } from "@/lib/statsCache";
 import type { Question } from "@shared/lib/questions/schema";
-import { action, BOTTOM_INSET, colors, GUTTER, label, textStyle } from "@/theme";
+import { action, BOTTOM_INSET, colors, GUTTER, label, textStyle, hitSlopFor } from "@/theme";
 
 type Tab = "you" | "all";
 
@@ -324,7 +324,7 @@ export default function ProfileScreen() {
                 onPress={() =>
                   router.canGoBack() ? router.back() : router.replace("/")
                 }
-                hitSlop={12}
+                hitSlop={hitSlopFor(38, 16)}
               >
                 <Text style={styles.close}>close</Text>
               </Pressable>
@@ -366,7 +366,7 @@ export default function ProfileScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Edit display name"
                     onPress={() => setPopup("name")}
-                    hitSlop={12}
+                    hitSlop={hitSlopFor(16, 16)}
                   >
                     <PencilIcon stroke={colors.muted} />
                   </Pressable>
@@ -374,7 +374,7 @@ export default function ProfileScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Reset progress"
                     onPress={() => setPopup("reset")}
-                    hitSlop={12}
+                    hitSlop={hitSlopFor(16, 16)}
                   >
                     <ResetIcon stroke={colors.fail} />
                   </Pressable>
@@ -382,7 +382,7 @@ export default function ProfileScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Sign out"
                     onPress={signOutAndLeave}
-                    hitSlop={12}
+                    hitSlop={hitSlopFor(16, 16)}
                   >
                     <SignOutIcon stroke={colors.muted} />
                   </Pressable>
@@ -674,7 +674,7 @@ function ResetConfirm({
           accessibilityRole="button"
           accessibilityLabel="Cancel"
           onPress={onCancel}
-          hitSlop={8}
+          hitSlop={hitSlopFor(44, 16)}
         >
           <Text style={[label, styles.cancel]}>cancel</Text>
         </Pressable>
@@ -852,7 +852,9 @@ const styles = StyleSheet.create({
   formActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    // 16dp icons with a 44dp reach each: centres 44dp apart so the hit boxes
+    // meet instead of overlapping.
+    gap: 28,
     flexWrap: "wrap",
   },
 

@@ -9,7 +9,7 @@ import {
 import { Text } from "@/components/Text";
 
 import { Rise } from "@/components/rise";
-import { colors, GUTTER, label, textStyle } from "@/theme";
+import { colors, GUTTER, label, textStyle, hitSlopFor } from "@/theme";
 
 /**
  * The native `Popup` (`src/components/Popup.tsx`): dimmed overlay, centred
@@ -63,7 +63,7 @@ export function Popup({
               accessibilityRole="button"
               accessibilityLabel="close"
               onPress={onClose}
-              hitSlop={14}
+              hitSlop={hitSlopFor(10, 18)}
             >
               <Text style={[label, styles.close]}>×</Text>
             </Pressable>

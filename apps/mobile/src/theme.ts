@@ -1,4 +1,4 @@
-import type { TextStyle } from "react-native";
+import type { Insets, TextStyle } from "react-native";
 
 import {
   BOTTOM_INSET,
@@ -74,6 +74,18 @@ export const action = textStyle("action");
 /** The question's step: phone size under the breakpoint, wide size from it. */
 export function questionStyle(windowWidth: number): TextStyle {
   return textStyle(windowWidth >= QUESTION_BREAKPOINT ? "questionWide" : "question");
+}
+
+/**
+ * `hitSlop` that grows a box of `width` x `height` dp to at least `TARGET` in
+ * each direction, so an icon or a text link keeps its visual size and still has
+ * a 44dp reach, as the web's `hit` utility does. Pass the box's real size, or
+ * for a word its approximate width: an axis that is already 44 gets none.
+ */
+export function hitSlopFor(width: number, height: number): Insets {
+  const x = Math.max(0, (TARGET - width) / 2);
+  const y = Math.max(0, (TARGET - height) / 2);
+  return { top: y, bottom: y, left: x, right: x };
 }
 
 /** `rise` from globals.css, as a reusable Animated value. 0.4s, same curve. */

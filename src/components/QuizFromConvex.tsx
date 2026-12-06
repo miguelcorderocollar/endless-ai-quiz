@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { api } from "../../convex/_generated/api";
 import type { Question } from "@/lib/questions/schema";
 import { loadFallbackBank } from "@/lib/questions/fallback";
+import { filterBank, firstQuestion } from "@/lib/quiz/core";
 import { readDrawCache, writeDrawCache } from "@/lib/quiz/bankCache";
 import { readFilter } from "@/lib/quiz/filter";
 import { readProgress } from "@/lib/progress";
@@ -109,7 +110,7 @@ export function QuizFromConvex() {
     if (cached && cached.length > 0) {
       hadCache.current = true;
       setBank(cached);
-      setInitial(cached[Math.floor(Math.random() * cached.length)] ?? null);
+      setInitial(firstQuestion(cached, Math.random));
     }
   }, [filter]);
 
@@ -159,9 +160,7 @@ export function QuizFromConvex() {
           });
         } else {
           setBank(questions);
-          setInitial(
-            questions[Math.floor(Math.random() * questions.length)] ?? null,
-          );
+          setInitial(firstQuestion(questions, Math.random));
         }
       })
       .catch(() => {
@@ -174,17 +173,17 @@ export function QuizFromConvex() {
         // paints instantly and revalidates like any other cached draw.
         void loadFallbackBank().then((fallback) => {
           if (cancelled) return;
-          const playable =
-            filter.length === 0
-              ? fallback
-              : fallback.filter((q) => filter.includes(q.category));
+          const playable = filterBank(fallback, {
+            seen: new Set(),
+            categories: new Set(filter),
+          });
           if (playable.length === 0) {
             setBank([]);
             return;
           }
           writeDrawCache(filter, playable.slice(0, 60));
           setBank(playable);
-          setInitial(playable[Math.floor(Math.random() * playable.length)] ?? null);
+          setInitial(firstQuestion(playable, Math.random));
         });
       });
     return () => {

@@ -1,10 +1,26 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { drawLocal, localBank, localBankSize } from "./localBank";
+const store = vi.hoisted(() => new Map<string, string>());
+vi.mock("@react-native-async-storage/async-storage", () => ({
+  default: {
+    getItem: (key: string) => Promise.resolve(store.get(key) ?? null),
+    setItem: (key: string, value: string) => {
+      store.set(key, value);
+      return Promise.resolve();
+    },
+    removeItem: (key: string) => {
+      store.delete(key);
+      return Promise.resolve();
+    },
+  },
+}));
+
+import bundled from "../../assets/bank.json";
+import { bankVersion, hydrateBank, localBank, localBankSize, refreshRemoteBank } from "./localBank";
 import { CATEGORY_KEYS } from "@shared/lib/questions/schema";
 
 /**
- * The bank that ships inside the APK, and the offline draw it feeds.
+ * The bank that ships inside the APK.
  *
  * The generated asset is committed, so these are the tests that would notice if
  * it were committed in a broken state — a half-written file, a bundle of
@@ -12,9 +28,8 @@ import { CATEGORY_KEYS } from "@shared/lib/questions/schema";
  * staleness against `content/questions`; `npm run validate` does that, and fails
  * the build rather than this suite.
  *
- * The offline draw is checked for the three rules the server also obeys, because
- * a fallback that quietly diverges is worse than no fallback: the player would
- * see different questions online and offline with nothing to explain why.
+ * The draw rules (no repeats, category filter, Elo matching) are tested once, in
+ * `src/lib/quiz/core.test.ts`, because the draw itself lives there (#104).
  */
 describe("localBank", () => {
   it("parses every row through the shared schema", () => {
@@ -37,55 +52,48 @@ describe("localBank", () => {
   });
 });
 
-describe("drawLocal", () => {
-  it("never returns something already seen", () => {
-    const seen = new Set(localBank().slice(0, 50).map((q) => q.id));
-    const page = drawLocal({
-      seen,
-      categories: new Set(),
-      ratingHint: 1000,
-      count: 20,
-    });
-    expect(page).toHaveLength(20);
-    expect(page.some((q) => seen.has(q.id))).toBe(false);
+describe("remote bank (#105)", () => {
+  beforeEach(() => {
+    store.clear();
+    vi.unstubAllGlobals();
   });
 
-  it("honours the category filter, the way the server draw does", () => {
-    const page = drawLocal({
-      seen: new Set(),
-      categories: new Set(["history"]),
-      ratingHint: 1000,
-      count: 50,
-    });
-    expect(page.length).toBeGreaterThan(0);
-    expect(page.every((q) => q.category === "history")).toBe(true);
+  const remote = (over: Record<string, unknown>) =>
+    JSON.stringify({ ...(bundled as object), ...over });
+
+  function serve(body: string) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(body, { status: 200 }))),
+    );
+  }
+
+  it("stores a newer remote bank and plays it from the next launch, not this one", async () => {
+    const before = localBank();
+    const newer = remote({ version: "ffffffffffff", generatedAt: "2999-01-01T00:00:00.000Z" });
+    serve(newer);
+
+    expect(await refreshRemoteBank("https://example.invalid/bank.json")).toBe(true);
+    // Same launch: unchanged.
+    expect(localBank()).toBe(before);
+
+    // Next launch.
+    await hydrateBank();
+    expect(bankVersion().version).toBe("ffffffffffff");
+    expect(localBank().length).toBe(before.length);
   });
 
-  it("returns nothing rather than repeating itself when the bank is spent", () => {
-    const seen = new Set(localBank().map((q) => q.id));
-    expect(
-      drawLocal({ seen, categories: new Set(), ratingHint: 1000, count: 20 }),
-    ).toEqual([]);
+  it("ignores a remote bank that is not newer or not valid", async () => {
+    serve(remote({ version: "eeeeeeeeeeee", generatedAt: "2000-01-01T00:00:00.000Z" }));
+    expect(await refreshRemoteBank("https://example.invalid/bank.json")).toBe(false);
+    serve(remote({ version: "dddddddddddd", generatedAt: "2999-01-01T00:00:00.000Z", count: 3 }));
+    expect(await refreshRemoteBank("https://example.invalid/bank.json")).toBe(false);
+    serve("<html>not json</html>");
+    expect(await refreshRemoteBank("https://example.invalid/bank.json")).toBe(false);
+    expect(store.size).toBe(0);
   });
 
-  it("biases toward the player's rating, so a low-Elo run is not all hard", () => {
-    const easy = drawLocal({
-      seen: new Set(),
-      categories: new Set(),
-      ratingHint: 700,
-      count: 40,
-    });
-    const hard = drawLocal({
-      seen: new Set(),
-      categories: new Set(),
-      ratingHint: 2200,
-      count: 40,
-    });
-    const mean = (rows: typeof easy) =>
-      rows.reduce((sum, q) => sum + q.difficulty, 0) / Math.max(1, rows.length);
-    // Same sampler as `questions:draw`, so the same behaviour: a high rating
-    // pulls harder questions. Sampled, not asserted exactly — the point is the
-    // direction and a margin, not a fixed draw.
-    expect(mean(hard)).toBeGreaterThan(mean(easy));
+  it("does nothing without a configured URL", async () => {
+    expect(await refreshRemoteBank(undefined)).toBe(false);
   });
 });
