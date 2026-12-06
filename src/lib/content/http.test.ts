@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { type HttpResponse, createHttpClient, isRetryable, mapLimit, retryAfterMs } from "../../../scripts/lib/http.mts";
-import { request } from "../../../scripts/lib/wikipedia.mts";
+import { BREAKER_LIMIT, makeRequest } from "../../../scripts/lib/wikipedia.mts";
 
 const res = (status: number, body = "", headers: Record<string, string> = {}): HttpResponse => ({
   ok: status >= 200 && status < 300,
@@ -71,12 +71,13 @@ describe("createHttpClient", () => {
     }
   });
 
-  it("honours Retry-After, capped at maxDelayMs", async () => {
+  it("treats Retry-After as a floor: jittered up by at most a quarter, never down, capped at maxDelayMs", async () => {
     const c = clock();
-    const fetch = vi.fn().mockResolvedValueOnce(res(429, "", { "retry-after": "5" })).mockResolvedValueOnce(res(429, "", { "retry-after": "600" })).mockResolvedValue(res(200));
-    const client = createHttpClient({ fetch, ...c, minIntervalMs: 0, maxDelayMs: 20_000, random: () => 1 });
+    const fetch = vi.fn().mockResolvedValueOnce(res(429, "", { "retry-after": "5" })).mockResolvedValueOnce(res(429, "", { "retry-after": "5" })).mockResolvedValueOnce(res(429, "", { "retry-after": "600" })).mockResolvedValue(res(200));
+    let r = 0;
+    const client = createHttpClient({ fetch, ...c, minIntervalMs: 0, maxDelayMs: 20_000, random: () => [0, 1, 1][r++]! });
     await client.request("https://a.test/x");
-    expect(c.sleeps).toEqual([5000, 20_000]);
+    expect(c.sleeps).toEqual([5000, 6250, 20_000]);
   });
 
   it("retries a network error and rethrows it once the tries run out", async () => {
@@ -180,22 +181,42 @@ describe("mapLimit", () => {
 describe("wikipedia request", () => {
   const client = (...responses: HttpResponse[]) => ({ request: vi.fn().mockImplementation(async () => responses.shift() ?? res(500)) });
   const json = (o: unknown) => res(200, JSON.stringify(o));
+  const url = "https://x.test/";
 
   it("returns the parsed body", async () => {
-    expect(await request("https://x.test/", { client: client(json({ query: {} })), sleep: async () => {} })).toEqual({ query: {} });
+    expect(await makeRequest({ client: client(json({ query: {} })), sleep: async () => {} })(url)).toEqual({ query: {} });
   });
 
-  it("retries an API-level rate limit and a non-JSON error page, then succeeds", async () => {
-    const c = client(json({ error: { code: "ratelimited" } }), res(200, "<html>busy</html>"), json({ query: { pages: [] } }));
+  it("retries an API-level rate limit and a non-JSON 200, then succeeds", async () => {
+    const c = client(json({ error: { code: "ratelimited" } }), json({ query: { pages: [] } }));
     const sleep = vi.fn(async () => {});
-    expect(await request("https://x.test/", { client: c, sleep })).toEqual({ query: { pages: [] } });
-    expect(c.request).toHaveBeenCalledTimes(3);
-    expect(sleep).toHaveBeenCalledTimes(2);
+    expect(await makeRequest({ client: c, sleep })(url)).toEqual({ query: { pages: [] } });
+    expect(c.request).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledOnce();
+    const html = client(res(200, "<html>busy</html>"), json({ query: {} }));
+    expect(await makeRequest({ client: html, sleep })(url)).toEqual({ query: {} });
   });
 
-  it("returns null once every try failed, so callers can call it transient rather than missing", async () => {
-    const c = { request: vi.fn().mockRejectedValue(new Error("down")) };
-    expect(await request("https://x.test/", { client: c, tries: 3, sleep: async () => {} })).toBeNull();
-    expect(c.request).toHaveBeenCalledTimes(3);
+  it("returns null, not a missing page, when the client gave up on an HTTP error or a network error", async () => {
+    const limited = client(res(429));
+    expect(await makeRequest({ client: limited, sleep: async () => {} })(url)).toBeNull();
+    expect(limited.request).toHaveBeenCalledOnce(); // the client already retried; no second round
+    const down = { request: vi.fn().mockRejectedValue(new Error("down")) };
+    expect(await makeRequest({ client: down, sleep: async () => {} })(url)).toBeNull();
+  });
+
+  it("stops calling Wikipedia after BREAKER_LIMIT failures in a row, so a rate limit costs seconds, not hours", async () => {
+    const down = { request: vi.fn().mockResolvedValue(res(429)) };
+    const request = makeRequest({ client: down, sleep: async () => {} });
+    for (let i = 0; i < BREAKER_LIMIT + 5; i++) expect(await request(url)).toBeNull();
+    expect(down.request).toHaveBeenCalledTimes(BREAKER_LIMIT);
+  });
+
+  it("a success resets the breaker count", async () => {
+    const c = client(res(429), res(429), json({ query: {} }), res(429), res(429), json({ query: {} }));
+    const request = makeRequest({ client: c, sleep: async () => {} });
+    const results = [];
+    for (let i = 0; i < 6; i++) results.push(await request(url));
+    expect(results.map((r) => r !== null)).toEqual([false, false, true, false, false, true]);
   });
 });

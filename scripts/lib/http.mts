@@ -18,7 +18,11 @@ export type HttpOptions = {
   random?: () => number;
   /** Extra tries after the first. */
   retries?: number;
-  /** Backoff before retry n is `baseDelayMs * 2^n`, capped at `maxDelayMs`, then jittered. */
+  /**
+   * Backoff before retry n is `baseDelayMs * 2^n`, capped at `maxDelayMs`, then
+   * jittered down by up to half. A server's `Retry-After` is a floor, so it is
+   * jittered up (by at most a quarter) and never down.
+   */
   baseDelayMs?: number;
   maxDelayMs?: number;
   /** Least gap between two request starts to the same host. */
@@ -47,7 +51,7 @@ export function createHttpClient(opts: HttpOptions = {}): HttpClient {
     random = Math.random,
     retries = 3,
     baseDelayMs = 1000,
-    maxDelayMs = 30_000,
+    maxDelayMs = 60_000,
     minIntervalMs = 250,
     timeoutMs = 15_000,
   } = opts;
@@ -62,8 +66,8 @@ export function createHttpClient(opts: HttpOptions = {}): HttpClient {
   }
 
   const backoff = (attempt: number, hinted: number | null) => {
-    const ceiling = Math.min(maxDelayMs, hinted ?? baseDelayMs * 2 ** attempt);
-    return Math.round(ceiling * (0.5 + random() / 2));
+    if (hinted !== null) return Math.round(Math.min(maxDelayMs, hinted * (1 + random() / 4)));
+    return Math.round(Math.min(maxDelayMs, baseDelayMs * 2 ** attempt) * (0.5 + random() / 2));
   };
 
   async function request(url: string, init: RequestInit = {}): Promise<HttpResponse> {

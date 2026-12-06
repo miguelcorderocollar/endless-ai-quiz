@@ -48,7 +48,7 @@ export type WikiIntroResult =
   | { ok: false; reason: string; transient?: boolean };
 
 /** The default client: Wikipedia asks for serial use, so a little more than one request a second would be rude. */
-const wikiClient = createHttpClient({ minIntervalMs: 300, retries: 4, baseDelayMs: 1500 });
+const wikiClient = createHttpClient({ minIntervalMs: 300, retries: 2, baseDelayMs: 1500 });
 
 type WikiApiResponse = {
   query?: {
@@ -61,33 +61,61 @@ type WikiApiResponse = {
 /** API-level errors that mean "later" even though the HTTP status was 200. */
 const BUSY_CODES = new Set(["ratelimited", "maxlag", "readonly"]);
 
+/** After this many failed calls in a row, Wikipedia is treated as down for the rest of the run. */
+export const BREAKER_LIMIT = 2;
+
 /**
- * One API call. `null` means every try failed (network, 429, 5xx, or an API
- * "busy" error), which callers report as transient, never as a missing article.
+ * Builds the API caller. It returns `null` when the call failed (network, 429,
+ * 5xx after the client's own retries, or an API "busy" error): callers report
+ * that as transient, never as a missing article.
+ *
+ * It also trips a breaker: once `BREAKER_LIMIT` calls fail back to back (a rate
+ * limit that outlasts every retry, or an outage), further calls return `null`
+ * at once. Otherwise a run against a host that is saying "come back in a
+ * minute" spends minutes of backoff on each of hundreds of questions, and the
+ * answer is the same: they are all `unchecked`.
  */
-export async function request(
-  url: string,
-  { client = wikiClient, tries = 3, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) }: {
-    client?: HttpClient;
-    tries?: number;
-    sleep?: (ms: number) => Promise<void>;
-  } = {},
-): Promise<WikiApiResponse> {
-  for (let attempt = 0; attempt < tries; attempt++) {
-    try {
-      const res = await client.request(url, { headers: { "User-Agent": USER_AGENT } });
-      const body = await res.text();
-      if (res.ok && body.trimStart().startsWith("{")) {
-        const data = JSON.parse(body) as NonNullable<WikiApiResponse> & { error?: { code?: string } };
-        if (!BUSY_CODES.has(data.error?.code ?? "")) return data;
+export function makeRequest({
+  client = wikiClient,
+  tries = 2,
+  sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+}: {
+  client?: HttpClient;
+  tries?: number;
+  sleep?: (ms: number) => Promise<void>;
+} = {}) {
+  let failedInARow = 0;
+  const fail = () => {
+    failedInARow++;
+    return null;
+  };
+
+  return async function request(url: string): Promise<WikiApiResponse> {
+    if (failedInARow >= BREAKER_LIMIT) return null;
+    // The client retries HTTP-level trouble itself; this loop is for a 200 whose
+    // body says "busy" or is not JSON, which it cannot see.
+    for (let attempt = 0; attempt < tries; attempt++) {
+      try {
+        const res = await client.request(url, { headers: { "User-Agent": USER_AGENT } });
+        if (!res.ok) return fail();
+        const body = await res.text();
+        if (body.trimStart().startsWith("{")) {
+          const data = JSON.parse(body) as NonNullable<WikiApiResponse> & { error?: { code?: string } };
+          if (!BUSY_CODES.has(data.error?.code ?? "")) {
+            failedInARow = 0;
+            return data;
+          }
+        }
+      } catch {
+        return fail();
       }
-    } catch {
-      /* the client already retried the network; try the whole call again */
+      if (attempt < tries - 1) await sleep(1000 * 2 ** attempt * (0.5 + Math.random() / 2));
     }
-    if (attempt < tries - 1) await sleep(1000 * 2 ** attempt * (0.5 + Math.random() / 2));
-  }
-  return null;
+    return fail();
+  };
 }
+
+const request = makeRequest();
 
 const DISAMBIGUATION = /^(disambiguation|list of|index of|outline of|timeline of|glossary of)/i;
 const DISAMBIGUATION_BODY = /^[^.!?]{0,120}\bmay refer to\b/i;
