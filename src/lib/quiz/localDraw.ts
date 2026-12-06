@@ -37,3 +37,17 @@ export function playableBank(
   if (keepId !== null) seen.delete(keepId);
   return filterBank(bank, { seen, categories });
 }
+
+/**
+ * Whether the bank holds any question at all inside `categories`, done or not.
+ * It tells the two empty draws apart: no playable question because every one in
+ * the filter is done (complete), or because the filter matches none (an empty
+ * category). Decided from the bank rather than the done list, which can sit in
+ * other categories or on the server.
+ */
+export function bankHasQuestions(
+  bank: readonly Question[],
+  categories: ReadonlySet<string>,
+): boolean {
+  return filterBank(bank, { seen: new Set(), categories }).length > 0;
+}

@@ -96,8 +96,9 @@ function question(row: SeedQuestion): Question {
 type Options = {
   /**
    * The bank to serve as `/bank.json`. `null` serves nothing of its own, so the
-   * page gets the bank the build generated: the first-run and offline specs
-   * rely on that. Defaults to one question so specs are deterministic —
+   * page gets the bank the build generated; only the spec that pins that file
+   * (`offline.spec.ts`, "the worker precaches the bundled bank") may use it.
+   * Defaults to one question so specs are deterministic —
    * `PlayQuiz` opens on a random playable question, and two seeded questions
    * make half the runs flip.
    */
@@ -135,7 +136,7 @@ export async function seed(page: Page, options: Options = {}): Promise<void> {
 
   if (questions !== null) {
     const bank = {
-      version: "e2e",
+      version: "e2e0000000a1",
       generatedAt: "2026-01-01T00:00:00.000Z",
       count: questions.length,
       questions: questions.map((row) => encodeQuestion(question(row))),

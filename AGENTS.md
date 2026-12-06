@@ -113,8 +113,11 @@ Keep the browser suite worth running:
 - Specs assert the shipped UI, so a change to markup is a change to the spec.
   The suite builds a production app itself and needs no dev server.
 - Specs must never depend on dev or prod Convex, or on `content/questions`.
-  They serve a seeded `/bank.json` (`seed()` in `e2e/fixtures.ts`) and cut Convex
-  off on purpose, so the guest path with no backend is what runs on every pass.
+  They serve a seeded `/bank.json` (`seed()` in `e2e/fixtures.ts`, `DEFAULT_BANK`
+  unless a spec passes its own) and cut Convex off on purpose, so the guest path
+  with no backend is what runs on every pass. The one exception is the offline
+  spec that pins the build's own `/bank.json` (`questions: null`); nothing else
+  may play the real bank.
   If a spec starts passing for the wrong reason — for instance the real
   deployment answers a query — fix the fixture, not the assertion.
 - `manifest.shortcuts` and the worker's `ROUTES` must agree; the PWA spec fails

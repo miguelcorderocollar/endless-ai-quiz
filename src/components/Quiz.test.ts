@@ -14,7 +14,7 @@ import { clearQuizSession } from "@/lib/quiz/session";
 const mocks = vi.hoisted(() => ({
   query: vi.fn(), reveal: vi.fn(), record: vi.fn(),
   loadBank: vi.fn(), loadedBank: vi.fn(),
-  auth: { isAuthenticated: false },
+  auth: { isAuthenticated: false, isLoading: false },
   serverCompleted: undefined as string[] | undefined,
 }));
 vi.mock("convex/react", () => ({
@@ -91,6 +91,7 @@ beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.clearAllMocks();
   mocks.auth.isAuthenticated = false;
+  mocks.auth.isLoading = false;
   mocks.serverCompleted = undefined;
   Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
   window.dispatchEvent(new Event("online"));
@@ -326,6 +327,45 @@ describe("one draw, online or offline (#67)", () => {
   });
 });
 
+describe("a signed-in player is not started on a server-done question (#67)", () => {
+  it("waits for auth to settle, then draws outside the server's done list", async () => {
+    const all = [fullQuestion(), fullQuestion(), fullQuestion()];
+    bankOf(...all);
+    mocks.auth.isLoading = true; // is there an account yet? not known
+    await mountPlay();
+    expect(host.querySelector("h1")).toBeNull();
+    // Auth settles as signed in, and the server's list arrives.
+    mocks.auth.isLoading = false;
+    mocks.auth.isAuthenticated = true;
+    mocks.serverCompleted = [all[0]!.id, all[1]!.id];
+    await mountPlay();
+    expect(heading()).toBe(all[2]!.text);
+  });
+
+  it("starts a guest as soon as auth settles as signed out", async () => {
+    const q = fullQuestion();
+    bankOf(q);
+    mocks.auth.isLoading = true;
+    await mountPlay();
+    expect(host.querySelector("h1")).toBeNull();
+    mocks.auth.isLoading = false;
+    await mountPlay();
+    expect(heading()).toBe(q.text);
+  });
+
+  it("does not wait for auth offline, where it would never settle", async () => {
+    const q = fullQuestion();
+    bankOf(q);
+    mocks.auth.isLoading = true;
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
+    window.dispatchEvent(new Event("offline"));
+    await mountPlay();
+    expect(heading()).toBe(q.text);
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
+    window.dispatchEvent(new Event("online"));
+  });
+});
+
 describe("storage that cannot be trusted (#67)", () => {
   it.each([
     ["not JSON", "{{ not json"],
@@ -413,6 +453,38 @@ describe("the bank will not load (#91)", () => {
     await mountPlay();
     expect(host.textContent).toContain("Nothing in these categories yet");
     expect(host.textContent).not.toContain("npx convex dev");
+  });
+
+  it("calls an empty category empty even when the player has progress in other categories", async () => {
+    const done = fullQuestion();
+    bankOf(done);
+    updateProgress({ ...EMPTY_PROGRESS, completed: [done.id] });
+    window.localStorage.setItem("endless-ai:filter:v1", JSON.stringify(["history"]));
+    await mountPlay();
+    expect(host.textContent).toContain("Nothing in these categories yet");
+    expect(host.textContent).not.toContain("Every question, answered right");
+    expect(host.textContent).toContain("pick other categories");
+  });
+
+  it("calls a finished category complete when the done list is only on the server", async () => {
+    const all = [fullQuestion(), fullQuestion()];
+    bankOf(...all);
+    mocks.auth.isAuthenticated = true;
+    mocks.serverCompleted = all.map((q) => q.id);
+    await mountPlay();
+    expect(host.textContent).toContain("Every question, answered right");
+    expect(host.textContent).toContain("see your done list");
+    expect(host.textContent).not.toContain("Nothing in these categories");
+  });
+
+  it("calls a finished filter complete even when other categories hold the progress", async () => {
+    const history = fullQuestion({ category: "history" });
+    const concepts = fullQuestion();
+    bankOf(history, concepts);
+    updateProgress({ ...EMPTY_PROGRESS, completed: [history.id] });
+    window.localStorage.setItem("endless-ai:filter:v1", JSON.stringify(["history"]));
+    await mountPlay();
+    expect(host.textContent).toContain("Every question, answered right");
   });
 });
 

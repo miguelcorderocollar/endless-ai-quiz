@@ -15,16 +15,17 @@ progress. They must never seed a leaderboard, weekly result or match score.
 The public PWA bank and the native APK contain answers so offline play can
 keep immediate feedback. No client-side concealment can make that bank secret.
 
-New web draws use `questions.drawForPlay`, which returns only question text,
-options and selection metadata. `answers.reveal` validates a submitted option
-and returns the verdict, answer, explanation and source. The web waits for this
-round-trip before showing feedback. Cached full questions and offline fallback
-remain local practice. After reveal, signed-in picks still travel through
-`answers.answer` via the ordered outbox, with its existing eventId dedupe.
-Reveal itself awards no rating and is available to guests.
-We accept revealing any option, then submitting the correct pick to `answers.answer`, as a cheat path for casual Elo.
-Offline verdicts come from the bundle and can be stale against the server verdict
-at replay. The revision check compares only text and options, not the answer.
+The web plays from the versioned local bank (`/bank.json`, #105), drawn through
+the shared core and graded on the device from each row's `answerKey` (#91, #67);
+it no longer calls `questions.drawForPlay` or `answers.reveal`. Cached and
+bundled questions remain local practice. After a local verdict, signed-in picks
+still travel through `answers.answer` via the ordered outbox, with its existing
+eventId dedupe, and the server re-grades every pick. We accept revealing any
+option, then submitting the correct pick to `answers.answer`, as a cheat path for
+casual Elo. Offline verdicts come from the bank and can be stale against the
+server verdict at replay. The revision check compares only text and options, not
+the answer. (Both functions stay in Convex, with no web caller, until the Convex draw is
+removed.)
 
 `questions.list` is admin-gated. Its empty-array response for other callers
 keeps old installed profile clients from throwing, but their empty live list masks

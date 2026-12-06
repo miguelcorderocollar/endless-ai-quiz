@@ -1,4 +1,4 @@
-import { expect, expectPlaying, installApp, seed, test } from "./fixtures";
+import { QUESTION, SECOND_QUESTION, expect, expectPlaying, installApp, seed, test } from "./fixtures";
 
 /**
  * The offline half of #17: everything that has to be true with no network.
@@ -10,15 +10,17 @@ import { expect, expectPlaying, installApp, seed, test } from "./fixtures";
  * sync chip, which only needs Convex cut (the page stays online so the chip
  * can prove unsynced answers are visible while playing).
  *
- * Nothing here asserts on real question text: the fallback bank is the live
- * content directory, which changes independently of the app.
+ * The bank is the seeded one (`seed()` serves `DEFAULT_BANK` as `/bank.json`),
+ * so nothing here depends on `content/questions`. The single exception is the
+ * "worker precaches the bundled bank" spec below, which exists to pin the
+ * build's own `/bank.json`.
  */
 test.describe("offline", () => {
-  test("a first run with no connection plays from the bundled bank", async ({
+  test("a first run with no connection plays from the bank the worker cached", async ({
     page,
     context,
   }) => {
-    await seed(page, { questions: null });
+    await seed(page);
     await page.goto("/");
     await installApp(page);
 
@@ -26,7 +28,7 @@ test.describe("offline", () => {
     await page.goto("/");
 
     // Not the skeleton, not the empty-bank frame: a real question, from the
-    // bundled bank, on a device that has never seen the app before.
+    // bank the worker cached on the one online visit.
     await expectPlaying(page);
     await expect(page.locator("main ul li button")).toHaveCount(4);
     // Answering still works all the way down.
@@ -43,7 +45,7 @@ test.describe("offline", () => {
     // #105: the worker answers `/bank.json` from its last good copy, so a
     // reload with no network still plays, and the bank it serves is the
     // versioned, answer-free file.
-    await seed(page, { questions: null });
+    await seed(page);
     await page.goto("/");
     await installApp(page);
 
@@ -105,7 +107,8 @@ test.describe("offline", () => {
       // Online, but `/bank.json` answers with a bad bank. The worker serves its
       // cached copy and refuses to store the bad response, so the next reload
       // still gets a real bank.
-      await seed(page, { questions: null });
+      // Two questions, so that cutting the bank to one is really a truncation.
+      await seed(page, { questions: [QUESTION, SECOND_QUESTION] });
       await page.goto("/");
       await installApp(page);
       const good = await page.evaluate(async () => (await fetch("/bank.json")).json());
@@ -143,7 +146,7 @@ test.describe("offline", () => {
     page,
     context,
   }) => {
-    await seed(page, { questions: null });
+    await seed(page);
     await page.goto("/");
     await installApp(page);
 
@@ -166,7 +169,8 @@ test.describe("offline", () => {
     // The offline fallback is a contract between three files that never
     // import each other: `next.config.ts` generates `/bank.json`,
     // `public/sw.js` precaches it by name, and `fallback.ts` fetches it.
-    // This pins all three ends.
+    // This pins all three ends. It is the one spec that plays the build's own
+    // bank instead of the seeded one (`questions: null`); keep it that way.
     const bank = await (await request.get("/bank.json")).json();
     expect(bank.count).toBeGreaterThan(100);
     expect(bank.questions).toHaveLength(bank.count);

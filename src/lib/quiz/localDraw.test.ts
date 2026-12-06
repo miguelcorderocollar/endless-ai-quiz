@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Question } from "../questions/schema";
 import { drawPage, nextQuestion, seededRandom } from "./core";
-import { playableBank } from "./localDraw";
+import { bankHasQuestions, playableBank } from "./localDraw";
 
 function q(id: string, category: Question["category"] = "concepts"): Question {
   return {
@@ -64,5 +64,17 @@ describe("playableBank (#67)", () => {
     for (const page of [drawPage(pool, { seen: none, categories: none, rating: 1000 }, 20, random)]) {
       expect(page.every((x) => !done.has(x.id))).toBe(true);
     }
+  });
+});
+
+describe("bankHasQuestions (#67)", () => {
+  it("is true when the filter matches questions, whether or not they are done", () => {
+    expect(bankHasQuestions(bank, none)).toBe(true);
+    expect(bankHasQuestions(bank, new Set(["history"]))).toBe(true);
+  });
+
+  it("is false when the filter matches no question, so an empty category is told apart from a finished one", () => {
+    expect(bankHasQuestions(bank, new Set(["labs"]))).toBe(false);
+    expect(bankHasQuestions([], none)).toBe(false);
   });
 });

@@ -10,9 +10,9 @@ import { bankMeta, parseBankFile } from "./bankFile";
  * only ever needed on a device that never fetched the app's hashed chunks
  * while online, and hashed chunk names are unknowable until after the build —
  * so a dynamic `import()` of the content can 404 offline. A stable URL is
- * precached by the service worker by name and always resolves. Fetched lazily,
- * only on the draw-failure-with-no-cache path; every online path never
- * touches it.
+ * precached by the service worker by name and always resolves. It is the one
+ * source of questions the web plays from (#67): fetched once per page load by
+ * `loadBank`, online or off.
  *
  * The row check is `parseBankFile`, shared with the native app's baked-in bank,
  * so a corrupt row is judged the same way on both sides.

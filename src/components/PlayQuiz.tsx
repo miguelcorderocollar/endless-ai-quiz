@@ -11,7 +11,7 @@ import type { LoadedBank } from "@/lib/questions/fallback";
 import { firstQuestion } from "@/lib/quiz/core";
 import { purgeLegacyDrawCaches } from "@/lib/quiz/bankCache";
 import { readFilter } from "@/lib/quiz/filter";
-import { playableBank } from "@/lib/quiz/localDraw";
+import { bankHasQuestions, playableBank } from "@/lib/quiz/localDraw";
 import { quizSession } from "@/lib/quiz/session";
 import { readProgress } from "@/lib/progress";
 import {
@@ -42,7 +42,7 @@ export { Shell };
  * that is the only Convex read left here, and it is skipped for a guest.
  */
 export function PlayQuiz() {
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const serverCompleted = useQuery(
     api.answers.myCompleted,
     isAuthenticated ? {} : "skip",
@@ -72,9 +72,12 @@ export function PlayQuiz() {
     () => new Set(filter as Question["category"][]),
     [filter],
   );
-  // A signed-in player's server done list is awaited, but never while offline:
-  // a disconnected Convex client parks the query forever.
-  const waitingForServer = isAuthenticated && !offline && serverCompleted === undefined;
+  // A signed-in player's server done list is awaited, and so is the auth state
+  // that says whether there is one, so the first question is never a
+  // server-done one. Never while offline: a disconnected Convex client parks
+  // both forever.
+  const waitingForServer =
+    !offline && (authLoading || (isAuthenticated && serverCompleted === undefined));
 
   useEffect(() => {
     purgeLegacyDrawCaches();
@@ -102,8 +105,12 @@ export function PlayQuiz() {
     });
     setPlayable(next);
     setInitial(firstQuestion(next, Math.random));
-    // Re-run only when the bank or the run restarts: a server list that lands
-    // after the run has started must not swap the question under the player.
+    // Runs again when the bank loads, the run restarts, or `waitingForServer`
+    // flips (a server list that lands after an offline start, or auth settling
+    // late). That recomputes `playable` and `initial`, but `Quiz` keeps the
+    // question on screen in its own state and reads only `bank` afterwards, so
+    // the player's current question does not change; later draws do skip the
+    // newly known done ids.
   }, [localBank, waitingForServer, attempt, categories]);
 
   const retry = useCallback(() => {
@@ -159,20 +166,23 @@ export function PlayQuiz() {
   if (playable === null || (initial === null && playable.length > 0)) return <QuizSkeleton />;
 
   if (playable.length === 0) {
-    const completed = readProgress().completed.length;
+    // Decided from the bank, not from the done list (which may be elsewhere:
+    // other categories, or the server): the filter matches questions, so
+    // everything in it is done; it matches none, so the category is empty.
+    const complete = bankHasQuestions(localBank!.questions, categories);
     return (
       <Shell>
         <main className="flex flex-1 flex-col pt-14">
           <p className="label text-muted">
-            {completed > 0 ? "bank complete" : "empty bank"}
+            {complete ? "bank complete" : "empty bank"}
           </p>
           <h1 className="mt-3 font-display text-3xl">
-            {completed > 0
+            {complete
               ? "Every question, answered right"
               : "Nothing in these categories yet"}
           </h1>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-            {completed > 0 ? (
+            {complete ? (
               <Link
                 href="/profile"
                 className="label cursor-pointer text-muted transition-colors hover:text-signal"
