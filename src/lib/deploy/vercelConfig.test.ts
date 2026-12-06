@@ -22,6 +22,29 @@ describe("vercel.json", () => {
   );
 });
 
+describe("git.deploymentEnabled", () => {
+  // Vercel matches these keys as globs. A pattern that matched `main` would
+  // stop production deploys; one that matched `ui/` would stop the previews
+  // the owner reviews UI work on.
+  const rules = ((config.git as { deploymentEnabled?: Record<string, boolean> } | undefined)
+    ?.deploymentEnabled) ?? {};
+  const glob = (pattern: string) =>
+    new RegExp("^" + pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "\u0000").replace(/\*/g, "[^/]*").replace(/\u0000/g, ".*").replace(/\?/g, "[^/]") + "$");
+
+  it.each(["main", "ui/118-privacy-page", "ui/x"])("never disables %s", (branch) => {
+    for (const [pattern, enabled] of Object.entries(rules)) {
+      if (!enabled) expect(glob(pattern).test(branch), pattern).toBe(false);
+    }
+  });
+
+  it.each(["wp1/194-undecodable-rows", "wp11/178-session-reducer", "content/hard-questions", "t3/review-pr-195"])(
+    "disables agent branch %s",
+    (branch) => {
+      expect(Object.entries(rules).some(([p, on]) => !on && glob(p).test(branch))).toBe(true);
+    },
+  );
+});
+
 describe("scripts/vercel-ignore.sh", () => {
   // Exit 0 skips the build; anything else builds.
   const run = (env: Record<string, string>) =>
