@@ -59,9 +59,8 @@ describe("the bank codec over the full bank", () => {
     expect(revealAnswer(row)).toBeNull();
     expect(decodeRow(row)).toBeNull();
     expect(parseBankFileStrict({ questions: [row] })).toEqual([]);
-    // The lazy load keeps it, but it cannot be answered right.
-    const [lazy] = parseBankFile({ questions: [row] });
-    expect(lazy?.answer).toBe("");
+    // The lazy load drops it too (#194): it could only ever grade wrong.
+    expect(parseBankFile({ questions: [row] })).toEqual([]);
     expect(grade(row, row.options[0]!)).toEqual({ correct: false, answer: "" });
   });
 });

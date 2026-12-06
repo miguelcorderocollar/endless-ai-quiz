@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { type BankRow, decodeRow, lazyQuestion } from "./bankCodec";
+import { type BankRow, decodedQuestion, decodeRow, revealAnswer } from "./bankCodec";
 import { questionSchema, type Question } from "./schema";
 
 /**
@@ -40,27 +40,68 @@ export type BankFile = {
 };
 
 /**
- * The questions in a bundle that survive the schema, published only. Anything
- * that is not an array of rows yields an empty bank, so a truncated or
- * hand-mangled asset degrades to "no offline play" instead of a crash.
+ * The share of a bundle's schema-valid rows whose answer may fail to decode
+ * before the whole file is refused (#194). A handful of bad rows is what a
+ * hand-edit or a merge slip looks like, and losing them is invisible in a bank
+ * of a thousand, so they are dropped one by one. A bank written under another
+ * `answerKey` scheme (a changed hash or separator, served stale by the service
+ * worker next to a newer decoder) fails on every row, so no row can be graded
+ * and none should be played. 5% sits far from both: a few rows is under it
+ * and a different scheme is at 100%, so no realistic case is near the line.
+ */
+export const MAX_UNDECODABLE_SHARE = 0.05;
+
+/** What a read of a bundle found, for the loaders and the tests. */
+export type BankReport = {
+  questions: Question[];
+  /** Rows dropped because the answer key matches none of the options. */
+  undecodable: number;
+  /** True when too many rows were undecodable and the file was refused whole. */
+  rejected: boolean;
+};
+
+/**
+ * The questions in a bundle that survive the schema, published only, and whose
+ * answer decodes to exactly one option (#194). Anything that is not an array of
+ * rows yields an empty bank, so a truncated or hand-mangled asset degrades to
+ * "no offline play" instead of a crash. A file with more than
+ * `MAX_UNDECODABLE_SHARE` undecodable rows also yields an empty bank.
  */
 export function parseBankFile(file: unknown): Question[] {
+  return readBankFile(file).questions;
+}
+
+/** `parseBankFile` with the counts, so a caller can say why a bank is empty. */
+export function readBankFile(file: unknown): BankReport {
   const rows = (file as BankFile | null)?.questions;
-  if (!Array.isArray(rows)) return [];
+  if (!Array.isArray(rows)) return { questions: [], undecodable: 0, rejected: false };
   const out: Question[] = [];
+  let candidates = 0;
+  let undecodable = 0;
   for (const row of rows) {
     const parsed = bankRowSchema.safeParse(row);
-    if (parsed.success && parsed.data.status === "published") {
-      out.push(lazyQuestion(parsed.data));
+    if (!parsed.success || parsed.data.status !== "published") continue;
+    candidates++;
+    // The check `grade()` relies on: a row with no matching option would read
+    // an empty answer and mark every pick wrong. The hash this costs is the
+    // only one the row needs, since the answer is kept on the question.
+    const answer = revealAnswer(parsed.data);
+    if (answer === null) {
+      undecodable++;
+      continue;
     }
+    out.push(decodedQuestion(parsed.data, answer));
   }
-  return out;
+  if (undecodable > candidates * MAX_UNDECODABLE_SHARE) {
+    return { questions: [], undecodable, rejected: true };
+  }
+  return { questions: out, undecodable, rejected: false };
 }
 
 /**
  * A stored row's shape, checked without decoding it: the load path's check.
- * The answer and explanation are resolved lazily (`lazyQuestion`), so loading
- * the bank costs a schema pass and no hashing.
+ * The explanation is resolved lazily, so loading the bank costs a schema pass
+ * and one hash per option (the answer check) but no text decoding.
  */
 const bankRowSchema = questionSchema
   .omit({ answer: true, explanation: true, answerAliases: true })
