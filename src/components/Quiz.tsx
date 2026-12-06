@@ -30,9 +30,9 @@ import {
   newEventId,
   shouldReconcile,
 } from "@/lib/answers/outbox";
-import { resolvePick } from "@/lib/questions/resolvePick";
-import { loadFallbackBank } from "@/lib/questions/fallback";
-import { getNetworkSnapshot, subscribeNetwork } from "@/lib/pwa/network";
+import { gradePick } from "@/lib/questions/gradePick";
+import { loadBank, loadedBank } from "@/lib/questions/fallback";
+import type { LoadedBank } from "@/lib/questions/fallback";
 import { readProfileCache } from "@/lib/quiz/bankCache";
 import { quizSession, type QuizSession } from "@/lib/quiz/session";
 
@@ -116,16 +116,32 @@ export function Quiz({
   );
   const [exhausted, setExhausted] = useState(() => restoredSession?.exhausted ?? false);
   const { isAuthenticated } = useConvexAuth();
-  const reveal = useMutation(api.answers.reveal);
+  // Only for the rare pick that lands before the bank has loaded (a bounded
+  // wait, see `loadBank`). Grading itself is synchronous. `holding` is the held
+  // option, so it can be marked; `pending` makes a second tap a no-op even
+  // before React has re-rendered.
   const pending = useRef(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [holding, setHolding] = useState<string | null>(null);
+  // What a held pick checks on resume: still mounted, same question on screen.
+  const mounted = useRef(false);
+  const liveId = useRef<string | null>(null);
   const [answerError, setAnswerError] = useState<string | null>(null);
   const recordAnswer = useMutation(api.answers.answer);
   const nextRef = useRef<HTMLButtonElement | null>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
+    liveId.current = current?.id ?? null;
+  }, [current]);
+
+  useEffect(() => {
+    mounted.current = true;
     hydrateProgress();
+    // Warm the bank so the first pick grades without waiting for it (#91).
+    void loadBank();
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
   // The order the options are shown in (#54). Seeded per presentation and kept
@@ -192,72 +208,84 @@ export function Quiz({
   }, [bank, seen, onNeedMore, categories, progress.rating]);
 
   const answer = useCallback(
-    async (option: string) => {
+    (option: string) => {
       if (phase !== "question" || !current || pending.current) return;
-      pending.current = true;
-      setSubmitting(true);
       setAnswerError(null);
-      let question: Question;
-      try {
-        question = await resolvePick(
-          current, option, getNetworkSnapshot().online, reveal, loadFallbackBank,
-          (onOffline) => {
-            const check = () => { if (!getNetworkSnapshot().online) onOffline(); };
-            const unsubscribe = subscribeNetwork(check);
-            check();
-            return unsubscribe;
-          },
+
+      // Graded on the device (#91): the verdict renders in the same tick as the
+      // click, with no request and no "checking" state. A question that does
+      // not carry its answer is matched to its row in the bank, which is
+      // normally loaded already; if the pick beats the load, wait for it
+      // silently (the pick is held, so a second tap cannot double-submit).
+      const settle = (bank: LoadedBank | null) => {
+        let result;
+        try {
+          result = gradePick(current, option, bank);
+        } catch {
+          setAnswerError("Could not check your answer. Try again or skip this question.");
+          return;
+        }
+        const { question, correct } = result;
+        const progress = readProgress();
+        setCurrent(question);
+
+        setPicked(option);
+        setPhase("revealed");
+
+        updateProgress(
+          applyAnswer(progress, { question: current, correct, now: Date.now() }),
         );
-      } catch {
-        setAnswerError("Could not check your answer. Try again or skip this question.");
+
+        // Server is truth for Elo and owns the event log. The local update above
+        // keeps feedback instant; reconcile to the server rating when it lands.
+        // Guests without a session stay local-only.
+        //
+        // Every signed-in answer travels through the outbox (#17), even the live
+        // ones: a mutation that fails is indistinguishable from one whose
+        // response was lost, and only the outbox's exact `eventId` dedupe tells
+        // them apart on replay. The drain sends in record order and stops at the
+        // first failure, so an offline answer parks instead of vanishing.
+        if (isAuthenticated) {
+          // The handle tags the event for per-account drain attribution (see
+          // outbox.ts). Display names are editable and non-unique, so they are
+          // not identity. A missing handle tags null, which drains under
+          // whoever is signed in — the server attributes by auth identity.
+          const account = readProfileCache()?.handle ?? null;
+          enqueueAnswer({
+            eventId: newEventId(),
+            questionId: current.id,
+            picked: option,
+            account,
+            at: Date.now(),
+          });
+          void drainOutbox(recordAnswer, account).then(
+            ({ sent, lastRating, maxAt }) => {
+              if (sent > 0 && lastRating !== null && shouldReconcile(account, maxAt)) {
+                updateProgress({ ...readProgress(), rating: lastRating });
+              }
+            },
+          );
+        }
+      };
+
+      const bank = loadedBank();
+      if (bank !== null || current.answer) {
+        settle(bank);
         return;
-      } finally {
+      }
+      pending.current = true;
+      setHolding(option);
+      void loadBank().then((loaded) => {
         pending.current = false;
-        setSubmitting(false);
-      }
-      const { correct } = grade(question, option);
-      const progress = readProgress();
-      setCurrent(question);
-
-      setPicked(option);
-      setPhase("revealed");
-
-      updateProgress(
-        applyAnswer(progress, { question: current, correct, now: Date.now() }),
-      );
-
-      // Server is truth for Elo and owns the event log. Optimistic local
-      // update above keeps feedback instant; reconcile to the server rating
-      // when it lands. Guests without a session stay local-only.
-      //
-      // Every signed-in answer travels through the outbox (#17), even the live
-      // ones: a mutation that fails is indistinguishable from one whose
-      // response was lost, and only the outbox's exact `eventId` dedupe tells
-      // them apart on replay. The drain sends in record order and stops at the
-      // first failure, so an offline answer parks instead of vanishing.
-      if (isAuthenticated) {
-        // The handle tags the event for per-account drain attribution (see
-        // outbox.ts). Display names are editable and non-unique, so they are
-        // not identity. A missing handle tags null, which drains under
-        // whoever is signed in — the server attributes by auth identity.
-        const account = readProfileCache()?.handle ?? null;
-        enqueueAnswer({
-          eventId: newEventId(),
-          questionId: current.id,
-          picked: option,
-          account,
-          at: Date.now(),
-        });
-        void drainOutbox(recordAnswer, account).then(
-          ({ sent, lastRating, maxAt }) => {
-            if (sent > 0 && lastRating !== null && shouldReconcile(account, maxAt)) {
-              updateProgress({ ...readProgress(), rating: lastRating });
-            }
-          },
-        );
-      }
+        if (!mounted.current) return;
+        setHolding(null);
+        // The question changed or the screen was rebuilt while waiting: this
+        // pick no longer belongs to what is shown, so it is dropped unrecorded.
+        if (liveId.current !== current.id) return;
+        settle(loaded);
+      });
     },
-    [current, phase, isAuthenticated, recordAnswer, reveal],
+    [current, phase, isAuthenticated, recordAnswer],
   );
 
   // Move focus to Next on reveal so Tab+Enter works; preventScroll avoids
@@ -377,6 +405,8 @@ export function Quiz({
                   if (revealed && isAnswer) tone = "border-signal bg-signal text-ink";
                   else if (revealed && isPicked) tone = "border-fail bg-fail text-ink";
                   else if (revealed) tone = "border-ink-line text-muted";
+                  else if (holding === option) tone = "border-paper/50 bg-paper/[0.08] text-paper animate-pulse";
+                  else if (holding !== null) tone = "border-ink-line text-muted";
 
                   return (
                     <li key={option}>
@@ -385,7 +415,8 @@ export function Quiz({
                           optionRefs.current[index] = el;
                         }}
                         type="button"
-                        disabled={revealed || submitting}
+                        disabled={revealed || holding !== null}
+                        aria-busy={holding === option || undefined}
                         onClick={() => answer(option)}
                         aria-keyshortcuts={`${letter.toLowerCase()} ${index + 1}`}
                         className={`group flex w-full items-start gap-4 border px-4 py-3.5 text-left transition-colors duration-150 ${tone} ${
@@ -405,7 +436,6 @@ export function Quiz({
                 })}
               </ul>
 
-              {submitting ? <p role="status" className="mt-4 text-muted">Checking answer…</p> : null}
               {answerError ? (
                 <div className="mt-4 text-muted">
                   <p role="alert">{answerError}</p>
@@ -495,7 +525,7 @@ function Reveal({
 
   return (
     <div className="rise mt-7 border-t border-ink-line pt-5">
-      <p className="label text-signal">{correct ? "correct" : "not quite"}</p>
+      <p data-testid="verdict" className="label text-signal">{correct ? "correct" : "not quite"}</p>
       <p className="mt-3 text-[0.95rem] leading-relaxed text-paper/85">{question.explanation}</p>
 
       <div className="mt-5 flex flex-wrap items-center gap-5">
