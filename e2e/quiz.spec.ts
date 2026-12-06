@@ -27,7 +27,9 @@ test.describe("quiz loop", () => {
     // Nothing is revealed before a pick.
     await expect(page.getByRole("button", { name: /^next/ })).toHaveCount(0);
 
-    await options.nth(0).click();
+    // Options are shuffled per presentation (#54), so a wrong pick is named by
+    // its text, never by its slot.
+    await options.filter({ hasText: "Robotics" }).click();
 
     await expect(page.getByText("not quite", { exact: true })).toBeVisible();
     await expect(page.getByText(QUESTION.explanation)).toBeVisible();
@@ -109,7 +111,7 @@ test.describe("quiz loop", () => {
   test("a spent bank offline ends the run instead of hanging", async ({ page, context }) => {
     await seed(page);
     await page.goto("/");
-    await page.locator("main ul li button").nth(0).click();
+    await page.locator("main ul li button").filter({ hasText: "Robotics" }).click();
     await expect(page.getByText("not quite", { exact: true })).toBeVisible();
 
     // The single seeded question is used up and the top-up draw cannot reach
@@ -123,4 +125,84 @@ test.describe("quiz loop", () => {
 
     await context.setOffline(false);
   });
+});
+
+/**
+ * Option order (#54). The seeded bank stores the options in a fixed order, so
+ * anything these specs see on screen is the shuffle's doing. They read the
+ * displayed order from the page instead of assuming one: the order is random
+ * per presentation, and a spec that guessed it would be a coin flip.
+ */
+test.describe("option order", () => {
+  const shownOptions = (page: import("@playwright/test").Page) =>
+    page.locator("main ul li button > span").allTextContents();
+
+  test("shows the stored options as a permutation, lettered A-D top to bottom", async ({ page }) => {
+    await seed(page);
+    await page.goto("/");
+    await expectPlaying(page);
+
+    expect([...(await shownOptions(page))].sort()).toEqual([...QUESTION.options].sort());
+    await expect(page.locator("main ul li button kbd")).toHaveText(["A", "B", "C", "D"]);
+  });
+
+  test("reloading mid-question keeps the same order", async ({ page }) => {
+    await seed(page);
+    await page.goto("/");
+    await expectPlaying(page);
+    const before = await shownOptions(page);
+
+    await page.reload();
+    await expectPlaying(page);
+    expect(await shownOptions(page)).toEqual(before);
+  });
+
+  test("the order is stable through the reveal", async ({ page }) => {
+    await seed(page);
+    await page.goto("/");
+    await expectPlaying(page);
+    const before = await shownOptions(page);
+
+    await page.locator("main ul li button").nth(1).click();
+    await expect(page.getByText(/^(correct|not quite)$/)).toBeVisible();
+    expect(await shownOptions(page)).toEqual(before);
+  });
+
+  test("a new session shows the question in a different order", async ({ context }) => {
+    // Each tab has its own sessionStorage, so each is a new presentation. Twelve
+    // tabs over 24 orderings: all landing on one order is a bug, not luck.
+    const orders = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      const page = await context.newPage();
+      await seed(page);
+      await page.goto("/");
+      await expectPlaying(page);
+      orders.add((await shownOptions(page)).join("|"));
+      await page.close();
+    }
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
+  for (const [key, slot] of [
+    ["1", 0], ["2", 1], ["3", 2], ["4", 3],
+    ["a", 0], ["b", 1], ["c", 2], ["d", 3],
+  ] as const) {
+    test(`key ${key} answers the option shown in slot ${slot + 1}`, async ({ page }) => {
+      await seed(page);
+      await page.goto("/");
+      await expectPlaying(page);
+      const shown = await shownOptions(page);
+
+      // The listener is a plain effect that mounts a frame after the options
+      // paint; poll the key until it lands rather than guess at that frame.
+      await expect(async () => {
+        await page.keyboard.press(key);
+        await expect(page.getByText(/^(correct|not quite)$/)).toBeVisible({ timeout: 250 });
+      }).toPass();
+
+      // Grading is by text: the verdict follows the option in that slot.
+      const verdict = shown[slot] === QUESTION.answer ? "correct" : "not quite";
+      await expect(page.getByText(verdict, { exact: true })).toBeVisible();
+    });
+  }
 });

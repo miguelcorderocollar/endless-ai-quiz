@@ -1,5 +1,6 @@
+import type { BankRow } from "./bankCodec";
 import type { Question } from "./schema";
-import { parseBankFile } from "./bankFile";
+import { bankMeta, parseBankFile } from "./bankFile";
 
 /**
  * The bundled fallback bank (#17): `public/bank.json`, a stable-URL snapshot
@@ -24,18 +25,50 @@ import { parseBankFile } from "./bankFile";
  */
 export const BANK_JSON_URL = "/bank.json";
 
-let cached: Question[] | null = null;
+export type LoadedBank = {
+  version: string;
+  generatedAt: string;
+  /** Decoded rows, schema-checked. */
+  questions: Question[];
+  /**
+   * The same rows as stored, with `answerKey` instead of `answer` (#105), so a
+   * caller can grade with `grade(row, picked)` from the core without holding
+   * the plain answer.
+   */
+  rows: BankRow[];
+};
+
+let cached: LoadedBank | null = null;
+
+/**
+ * The versioned bank (#105), fetched once per page load and kept for the rest
+ * of it, so a deploy mid-session never swaps questions under a player.
+ *
+ * `cache: "no-cache"` makes the browser revalidate with the server instead of
+ * trusting its HTTP cache. The service worker answers from its last good copy
+ * first and refreshes that copy in the background, so a newer version is what
+ * the next launch sees, and with the network cut a reload still plays.
+ */
+export async function loadBank(): Promise<LoadedBank | null> {
+  if (cached) return cached;
+  try {
+    const response = await fetch(BANK_JSON_URL, { cache: "no-cache" });
+    if (!response.ok) return null;
+    const file: unknown = await response.json();
+    const meta = bankMeta(file);
+    // Full schema parse, not a shape check; see `parseBankFile`.
+    const questions = parseBankFile(file);
+    if (!meta || questions.length === 0) return null;
+    const kept = new Set(questions.map((q) => q.id));
+    const rows = ((file as { questions: BankRow[] }).questions).filter((r) => kept.has(r.id));
+    cached = { ...meta, questions, rows };
+    return cached;
+  } catch {
+    return null;
+  }
+}
 
 /** The whole published content bank, in file order. Empty when unreachable. */
 export async function loadFallbackBank(): Promise<Question[]> {
-  if (cached) return cached;
-  try {
-    const response = await fetch(BANK_JSON_URL);
-    if (!response.ok) return [];
-    // Full schema parse, not a shape check; see `parseBankFile`.
-    cached = parseBankFile(await response.json());
-    return cached;
-  } catch {
-    return [];
-  }
+  return (await loadBank())?.questions ?? [];
 }
