@@ -1,5 +1,6 @@
 "use client";
 
+import { displayRating } from "@/lib/quiz/elo";
 import { rateLimitMessage } from "@/lib/answers/errors";
 
 import Link from "next/link";
@@ -287,7 +288,7 @@ export default function ProfilePage() {
         <div className="mt-8 border-t border-ink-line pt-6">
           <p className="label text-muted">elo rating</p>
           <p className="mt-2 font-display text-7xl leading-none tracking-tight">
-            {stats?.rating ?? progress.rating}
+            {displayRating(stats?.rating ?? progress.rating)}
           </p>
           <p className="label mt-4 text-muted">
             {stats

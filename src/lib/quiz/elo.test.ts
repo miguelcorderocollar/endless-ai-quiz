@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { difficultyRating, scoreAnswer, tierFor } from "./elo";
+import { difficultyRating, displayRating, scoreAnswer, tierFor } from "./elo";
 
 describe("elo", () => {
   it("maps difficulty to the documented question ratings", () => {
@@ -29,5 +29,44 @@ describe("elo", () => {
     expect(tierFor(1000)).toBe("Prompt");
     expect(tierFor(1799)).toBe("Reasoner");
     expect(tierFor(1800)).toBe("Post-Singularity");
+  });
+
+  it("keeps a gain smaller than half a point instead of rounding it away (#66)", () => {
+    // 1800 against a d1 question (800): expected ~0.997, so the win is worth ~0.07.
+    const { delta, rating } = scoreAnswer(1800, 1, true);
+    expect(delta).toBeGreaterThan(0);
+    expect(delta).toBeLessThan(0.5);
+    expect(rating).toBeGreaterThan(1800);
+    expect(rating).toBeCloseTo(1800 + delta, 10);
+  });
+
+  it("accumulates many small gains instead of stalling", () => {
+    let rating = 1800;
+    for (let i = 0; i < 100; i++) rating = scoreAnswer(rating, 1, true).rating;
+    expect(rating).toBeGreaterThan(1805);
+  });
+
+  it("applies a small loss symmetrically", () => {
+    // A miss on a hard question by a weak player: expected ~0.003, loss ~0.07.
+    const { delta, rating } = scoreAnswer(800, 5, false);
+    expect(delta).toBeLessThan(0);
+    expect(delta).toBeGreaterThan(-0.5);
+    expect(rating).toBeLessThan(800);
+  });
+
+  it("stays unrounded but never below the floor", () => {
+    expect(Number.isInteger(scoreAnswer(1010, 2, true).rating)).toBe(false);
+    expect(scoreAnswer(0.01, 1, false).rating).toBe(0);
+  });
+
+  it("rounds only for display", () => {
+    expect(displayRating(1234.4)).toBe(1234);
+    expect(displayRating(1234.5)).toBe(1235);
+    expect(displayRating(999.6)).toBe(1000);
+  });
+
+  it("judges the tier on the rating the player sees", () => {
+    expect(tierFor(1799.6)).toBe("Post-Singularity"); // displays as 1800
+    expect(tierFor(1799.4)).toBe("Reasoner");
   });
 });

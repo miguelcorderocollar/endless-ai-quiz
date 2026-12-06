@@ -1,3 +1,4 @@
+import { displayRating } from "@shared/lib/quiz/elo";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { G, Line, Polyline, Text as SvgText } from "react-native-svg";
 
@@ -156,7 +157,7 @@ export function EloChart({
             fontSize={LABEL_SIZE}
             fontFamily={fonts.mono}
           >
-            {`median ${median}`}
+            {`median ${displayRating(median)}`}
           </SvgText>
         </G>
       ) : null}
@@ -231,14 +232,14 @@ export function Distribution({
         {percentile !== null && rating !== null ? (
           <>
             This is the rating distribution of {count} players
-            {median !== null ? ` (median ${median})` : ""}. You at {rating} are
+            {median !== null ? ` (median ${displayRating(median)})` : ""}. You at {displayRating(rating)} are
             better than <Text style={styles.signal}>{percentile}%</Text> of
             them.
           </>
         ) : (
           <>
             Rating distribution of {count} players
-            {median !== null ? `, median ${median}` : ""}. Sign in to see where
+            {median !== null ? `, median ${displayRating(median)}` : ""}. Sign in to see where
             you land on it.
           </>
         )}

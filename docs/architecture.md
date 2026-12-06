@@ -216,6 +216,15 @@ publishes the ratings next to the bank, and the draw and the local Elo use
 them. Authored difficulty becomes the prior for new questions. This absorbs
 #33 and #66.
 
+Ratings are stored unrounded (#66). `scoreAnswer` no longer rounds, so a win
+worth less than half a point still counts; `userStats.rating`,
+`answerEvents.ratingBefore/After` and local progress hold fractional numbers
+(the fields were already `v.number()`, and existing integer rows stay valid, so
+there is no migration). Round only to show a rating, with `displayRating` in
+`src/lib/quiz/elo.ts`; `tierFor` judges the displayed value. `npm run simulate`
+plays simulated players through the real draw and Elo to show where each skill
+level settles.
+
 ### 8. Leaderboard and integrity
 
 Be honest about what can be protected. Answers have to be on the device for

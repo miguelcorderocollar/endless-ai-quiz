@@ -1,3 +1,4 @@
+import { displayRating } from "@shared/lib/quiz/elo";
 import { rateLimitMessage } from "@shared/lib/answers/errors";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from "convex/react";
@@ -412,7 +413,7 @@ export default function ProfileScreen() {
 
           <View style={styles.block}>
             <Text style={[label, styles.kicker]}>elo rating</Text>
-            <Text style={styles.elo}>{rating}</Text>
+            <Text style={styles.elo}>{displayRating(rating)}</Text>
               <Text style={[label, styles.subhead]}>
                 {stats
                   ? `${stats.answered} answered · streak ${stats.streak} · best ${bestStreak}`

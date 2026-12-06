@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { displayRating } from "@/lib/quiz/elo";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Ref } from "react";
 
@@ -475,7 +476,7 @@ function Masthead({ progress }: { progress: SavedProgress }) {
       <div className="flex items-center gap-5">
         <SyncStatus />
         <span className="label text-muted">
-          elo <span className="ml-1.5 font-mono text-sm text-paper">{progress.rating}</span>
+          elo <span className="ml-1.5 font-mono text-sm text-paper">{displayRating(progress.rating)}</span>
         </span>
         <Link
           href="/categories"
