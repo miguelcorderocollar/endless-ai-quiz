@@ -41,6 +41,14 @@ export type LoadedBank = {
 let cached: LoadedBank | null = null;
 
 /**
+ * The bank if it has already loaded this page load, else null. Synchronous, so
+ * grading a pick never waits on a fetch (#91); `loadBank()` warms it.
+ */
+export function loadedBank(): LoadedBank | null {
+  return cached;
+}
+
+/**
  * The versioned bank (#105), fetched once per page load and kept for the rest
  * of it, so a deploy mid-session never swaps questions under a player.
  *

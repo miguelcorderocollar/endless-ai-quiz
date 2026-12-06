@@ -7,10 +7,12 @@ import { Quiz } from "./Quiz";
 import type { Question } from "@/lib/questions/schema";
 import { QuizFromConvex } from "./QuizFromConvex";
 import { EMPTY_PROGRESS, readProgress, updateProgress } from "@/lib/progress";
-import { REVEAL_TIMEOUT_MS } from "@/lib/questions/resolvePick";
+import { encodeQuestion, lazyQuestion } from "@/lib/questions/bankCodec";
+import type { LoadedBank } from "@/lib/questions/fallback";
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(), reveal: vi.fn(), record: vi.fn(), fallback: vi.fn(),
+  loadBank: vi.fn(), loadedBank: vi.fn(),
 }));
 vi.mock("convex/react", () => ({
   useConvex: () => client,
@@ -23,7 +25,9 @@ vi.mock("next/link", () => ({ default: "a" }));
 vi.mock("./InstallPrompt", () => ({ InstallBanner: () => null }));
 vi.mock("./SyncStatus", () => ({ SyncStatus: () => null }));
 vi.mock("./UpdatePrompt", () => ({ UpdatePrompt: () => null }));
-vi.mock("@/lib/questions/fallback", () => ({ loadFallbackBank: mocks.fallback }));
+vi.mock("@/lib/questions/fallback", () => ({
+  loadFallbackBank: mocks.fallback, loadBank: mocks.loadBank, loadedBank: mocks.loadedBank,
+}));
 const client = { query: mocks.query };
 
 let root: Root;
@@ -38,6 +42,22 @@ function button(text: string) {
 async function click(text: string) {
   await act(async () => { button(text).click(); });
 }
+/** A loaded `bank.json` holding the row's question, answer "Right option", as keyed rows. */
+function bankWith(row: { questionId: string; text: string; options: string[]; category: string; difficulty: number; addedAt: string }) {
+  const full: Question = {
+    id: row.questionId, text: row.text, options: row.options as Question["options"],
+    answer: "Right option", explanation: "Bank explanation", source: { kind: "none" },
+    category: row.category as Question["category"], difficulty: row.difficulty, tags: [],
+    answerAliases: [], status: "published", addedAt: row.addedAt,
+  };
+  const keyed = encodeQuestion(full);
+  const bank: LoadedBank = {
+    version: "v", generatedAt: "2026-01-01T00:00:00Z", questions: [lazyQuestion(keyed)], rows: [keyed],
+  };
+  mocks.loadedBank.mockReturnValue(bank);
+  mocks.loadBank.mockResolvedValue(bank);
+  return bank;
+}
 async function draw() {
   // Unique ids prevent the intentionally persistent quiz session from restoring another test.
   const row = {
@@ -46,6 +66,7 @@ async function draw() {
     category: "concepts", difficulty: 2, tags: [], addedAt: "2026-01-01",
   };
   mocks.query.mockResolvedValueOnce([row]);
+  bankWith(row);
   await act(async () => { root.render(createElement(QuizFromConvex)); });
   expect(getFunctionName(mocks.query.mock.calls[0]![0])).toBe("questions:drawForPlay");
   expect(host.querySelector("h1")?.textContent).toBe(row.text);
@@ -78,6 +99,8 @@ beforeEach(() => {
   } });
   updateProgress({ ...EMPTY_PROGRESS });
   mocks.fallback.mockResolvedValue([]);
+  mocks.loadedBank.mockReturnValue(null);
+  mocks.loadBank.mockResolvedValue(null);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -88,35 +111,59 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-describe("online web draw and reveal", () => {
-  it("shows submitting, blocks duplicate picks, then renders server feedback", async () => {
-    let finish!: (value: unknown) => void;
-    mocks.reveal.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+describe("online web draw, graded on the device (#91)", () => {
+  it("renders the verdict in the click itself: no reveal call, no checking state", async () => {
     const row = await draw();
-    await click("Wrong option");
-    expect(mocks.reveal).toHaveBeenCalledWith({ questionId: row.questionId, picked: "Wrong option" });
-    expect(host.querySelector('[role="status"]')?.textContent).toBe("Checking answer…");
-    expect([...host.querySelectorAll("main ul button")].every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
-    await click("Right option");
-    expect(mocks.reveal).toHaveBeenCalledTimes(1);
-    expect(readProgress().answered).toBe(0);
-    await act(async () => {
-      finish({ correct: false, answer: "Right option", explanation: "Server explanation", source: { kind: "none" } });
-    });
+    // act() flushes effects, not awaited work: the verdict must already be there
+    // when a synchronous click returns.
+    await act(async () => { button("Wrong option").click(); });
+    expect(mocks.reveal).not.toHaveBeenCalled();
+    expect(mocks.query).toHaveBeenCalledTimes(1);
     expect(host.querySelector('[role="status"]')).toBeNull();
+    expect(host.textContent).not.toMatch(/checking/i);
     expect(host.textContent).toContain("not quite");
-    expect(host.textContent).toContain("Server explanation");
+    expect(host.textContent).toContain("Bank explanation");
     expect(button("next")).toBeTruthy();
     expect(readProgress().answered).toBe(1);
     expect(readProgress().correct).toBe(0);
-    expect(mocks.fallback).not.toHaveBeenCalled();
+    expect(row.questionId).toMatch(/^con-/);
   });
 
-  it("allows skipping an archived question after a terminal reveal error", async () => {
-    mocks.reveal.mockRejectedValue(new Error("Unknown question."));
+  it("grades a right pick from the bank row's key", async () => {
+    await draw();
+    await click("Right option");
+    expect(host.textContent).toContain("correct");
+    expect(host.textContent).not.toContain("not quite");
+    expect(readProgress().correct).toBe(1);
+  });
+
+  it("paints the verdict synchronously when the bank is already loaded", async () => {
+    await draw();
+    act(() => { button("Wrong option").click(); });
+    expect(host.textContent).toContain("not quite");
+  });
+
+  it("holds a pick that beats the bank load, silently, then grades it", async () => {
+    let finish!: (bank: LoadedBank) => void;
+    const row = await draw();
+    const bank = mocks.loadedBank();
+    mocks.loadedBank.mockReturnValue(null);
+    mocks.loadBank.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    await click("Wrong option");
+    expect(host.querySelector('[role="status"]')).toBeNull();
+    expect(host.textContent).not.toContain("not quite");
+    await click("Right option"); // a second tap while the first is held is ignored
+    await act(async () => { finish(bank); });
+    expect(host.textContent).toContain("not quite");
+    expect(readProgress().answered).toBe(1);
+    expect(row.questionId).toMatch(/^con-/);
+  });
+
+  it("allows skipping a question the bank has no row for", async () => {
     const row = await draw();
     const next = { ...row, questionId: `con-${++sequence}`, text: "Next online question?" };
     mocks.query.mockResolvedValueOnce([next]);
+    mocks.loadedBank.mockReturnValue({ ...mocks.loadedBank(), rows: [], questions: [] });
     await click("Wrong option");
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("Try again or skip");
     expect(host.querySelector('[role="status"]')).toBeNull();
@@ -127,34 +174,17 @@ describe("online web draw and reveal", () => {
     expect(mocks.query.mock.calls[1]![1].excludeIds).toContain(row.questionId);
   });
 
-  it("lets the player retry or skip a parked reveal after the timeout", async () => {
-    vi.useFakeTimers();
-    let finish!: (value: unknown) => void;
-    mocks.reveal.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-    await draw();
-    await click("Wrong option");
-    await act(async () => { await vi.advanceTimersByTimeAsync(REVEAL_TIMEOUT_MS); });
-    expect(host.querySelector('[role="status"]')).toBeNull();
-    expect(host.querySelector('[role="alert"]')).not.toBeNull();
-    expect(button("skip this question").disabled).toBe(false);
-    expect(button("Wrong option").disabled).toBe(false);
-    await act(async () => {
-      finish({ correct: false, answer: "Right option", explanation: "Late explanation", source: { kind: "none" } });
-    });
-    expect(host.textContent).not.toContain("Late explanation");
-    expect(readProgress().answered).toBe(0);
-  });
-
-  it("allows skipping when the offline bundle has different text", async () => {
-    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
-    window.dispatchEvent(new Event("offline"));
+  it("allows skipping when the bank has different text", async () => {
     const question: Question = {
       id: `con-${++sequence}`, text: "Cached text?", options: ["a", "b", "c", "d"],
       answer: "", explanation: "", source: { kind: "none" }, category: "concepts",
       difficulty: 2, tags: [], answerAliases: [], status: "published", addedAt: "2026-01-01",
     };
     const next = { ...question, id: `con-${++sequence}`, text: "Next cached question?" };
-    mocks.fallback.mockResolvedValue([{ ...question, text: "Changed bundled text?", answer: "a" }]);
+    const keyed = encodeQuestion({ ...question, text: "Changed bundled text?", answer: "a", explanation: "x" });
+    mocks.loadedBank.mockReturnValue({
+      version: "v", generatedAt: "2026-01-01T00:00:00Z", questions: [lazyQuestion(keyed)], rows: [keyed],
+    });
     await act(async () => { root.render(createElement(Quiz, {
       bank: [question, next], initial: question, categories: new Set<Question["category"]>(), onNeedMore: async () => [],
     })); });
