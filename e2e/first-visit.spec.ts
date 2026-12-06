@@ -101,7 +101,8 @@ test.describe("first run", () => {
     await seed(page, { questions: null, answered: 5 });
     await page.goto("/");
 
-    await expect(page.getByText("Loading questions…")).toBeVisible();
+    // The sr-only copy is always there; the visible one is the `<p>`.
+    await expect(page.locator("main p", { hasText: "Loading questions…" })).toBeVisible();
     await expect(page.getByTestId("first-run-intro")).toHaveCount(0);
   });
 });
