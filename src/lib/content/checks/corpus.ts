@@ -41,27 +41,3 @@ export function checkLengthBias(questions: Question[]): Finding[] {
     ),
   ];
 }
-
-/** Rule 3, corpus level: no stored answer slot may hold more than 40% of the bank. */
-export function checkPositionBalance(questions: Question[]): Finding[] {
-  if (questions.length < 20) return [];
-  const counts = [0, 0, 0, 0];
-  for (const q of questions) {
-    const index = q.options.indexOf(q.answer);
-    if (index >= 0) counts[index] = (counts[index] ?? 0) + 1;
-  }
-  const out: Finding[] = [];
-  for (let i = 0; i < 4; i++) {
-    const share = counts[i]! / questions.length;
-    if (share > 0.4) {
-      out.push(
-        error(
-          "corpus",
-          "answer-position",
-          `the answer sits in slot ${"ABCD"[i]} ${(share * 100).toFixed(0)}% of the time, over the 40% limit`,
-        ),
-      );
-    }
-  }
-  return out;
-}

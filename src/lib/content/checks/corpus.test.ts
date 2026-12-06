@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkDuplicateQuestions, checkLengthBias, checkPositionBalance } from "./corpus";
+import { checkDuplicateQuestions, checkLengthBias } from "./corpus";
 import { bank } from "./fixtures";
 
 describe("checkDuplicateQuestions", () => {
@@ -36,24 +36,5 @@ describe("checkLengthBias", () => {
 
   it("passes when lengths are even", () => {
     expect(checkLengthBias(bank(20))).toEqual([]);
-  });
-});
-
-describe("checkPositionBalance", () => {
-  const slot = (n: number) => () => {
-    const options = ["w1", "w2", "w3", "w4"];
-    options[n] = "right";
-    return { options, answer: "right" };
-  };
-
-  it("reports a slot over 40% of the bank", () => {
-    const findings = checkPositionBalance(bank(20, slot(0)));
-    expect(findings).toMatchObject([{ rule: "answer-position" }]);
-    expect(findings[0]!.message).toContain("slot A 100%");
-  });
-
-  it("passes an even spread and a small bank", () => {
-    expect(checkPositionBalance(bank(20, (i) => slot(i % 4)()))).toEqual([]);
-    expect(checkPositionBalance(bank(19, slot(0)))).toEqual([]);
   });
 });

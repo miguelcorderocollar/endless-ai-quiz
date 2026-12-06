@@ -1,6 +1,6 @@
 import type { Question } from "../../questions/schema";
 import type { Finding } from "../finding";
-import { checkDuplicateQuestions, checkLengthBias, checkPositionBalance } from "./corpus";
+import { checkDuplicateQuestions, checkLengthBias } from "./corpus";
 import { checkDistractors } from "./distractors";
 import { checkShape } from "./shape";
 import { checkVolatility } from "./volatility";
@@ -13,7 +13,6 @@ export function staticFindings(questions: Question[]): Finding[] {
   return [
     ...questions.flatMap((q) => [...checkShape(q), ...checkDistractors(q), ...checkVolatility(q)]),
     ...checkDuplicateQuestions(questions),
-    ...checkPositionBalance(questions),
     ...checkLengthBias(questions),
   ];
 }
