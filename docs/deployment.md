@@ -115,6 +115,16 @@ Do not set `NEXT_PUBLIC_CONVEX_URL` manually in Vercel for production —
 `convex deploy` provides it to the build. If the frontend ever needs a
 differently named var, pass `--cmd-url-env-var-name <NAME>`.
 
+## Previews only for UI work (`ignoreCommand`)
+
+The Hobby plan allows 100 Vercel deployments a day, and agents push often, so
+on 2026-12-06 previews used up the quota and blocked three production deploys.
+The `ignoreCommand` therefore builds a **preview** only when the branch starts
+with `ui/` or the commit message contains `[preview]`. Production builds are
+unaffected. UI and design PRs (the ones the owner reviews on a preview) use a
+`ui/<issue>-<slug>` branch; any other PR can ask for one preview by pushing a
+commit whose message contains `[preview]`.
+
 ## Skipping builds for non-app pushes (`ignoreCommand`)
 
 `vercel.json` sets an `ignoreCommand`, so a push that only touches `docs/`,
