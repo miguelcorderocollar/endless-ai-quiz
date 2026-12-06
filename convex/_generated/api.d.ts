@@ -12,7 +12,9 @@ import type * as access from "../access.js";
 import type * as answers from "../answers.js";
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
+import type * as lib_deleteUser from "../lib/deleteUser.js";
 import type * as questions from "../questions.js";
+import type * as rateLimits from "../rateLimits.js";
 import type * as seed from "../seed.js";
 import type * as stats from "../stats.js";
 import type * as users from "../users.js";
@@ -28,7 +30,9 @@ declare const fullApi: ApiFromModules<{
   answers: typeof answers;
   auth: typeof auth;
   http: typeof http;
+  "lib/deleteUser": typeof lib_deleteUser;
   questions: typeof questions;
+  rateLimits: typeof rateLimits;
   seed: typeof seed;
   stats: typeof stats;
   users: typeof users;
@@ -60,4 +64,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+};

@@ -4,11 +4,10 @@ import { mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { rateLimiter } from "./rateLimits";
-import { questionFields } from "./schema";
-import { requireUser } from "./access";
+import schema, { questionFields } from "./schema";
+import { optionalUser, requireUser } from "./access";
 import { grade } from "../src/lib/quiz/core";
 import { STARTING_ELO, scoreAnswer } from "../src/lib/quiz/elo";
-import { getAuthUserId } from "@convex-dev/auth/server";
 
 /**
  * Casual online reveal, available to guests too. This does not award Elo:
@@ -199,8 +198,9 @@ export const answer = mutation({
 /** Current user's materialized rollup, or null before their first answer. */
 export const myStats = query({
   args: {},
+  returns: v.union(schema.doc("userStats"), v.null()),
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const stats = await ctx.db
       .query("userStats")
@@ -218,6 +218,7 @@ export const myStats = query({
  */
 export const ensureStats = mutation({
   args: {},
+  returns: v.object({ created: v.boolean() }),
   handler: async (ctx) => {
     const userId = await requireUser(ctx);
     const existing = await ctx.db
@@ -262,8 +263,9 @@ export const ensureStats = mutation({
  */
 export const myCompleted = query({
   args: {},
+  returns: v.array(v.string()),
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const seen = new Set<string>();
     const out: string[] = [];
@@ -303,8 +305,11 @@ export const myRecent = query({
   args: {
     limit: v.optional(v.number()),
   },
+  returns: v.array(v.object({
+    questionId: v.string(), correct: v.boolean(), createdAt: v.number(),
+  })),
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const n = Math.min(Math.max(args.limit ?? 100, 1), 200);
     const events = await ctx.db

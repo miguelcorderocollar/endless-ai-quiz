@@ -1,11 +1,13 @@
 import { ConvexError, v } from "convex/values";
-import { getAuthSessionId, getAuthUserId } from "@convex-dev/auth/server";
 
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { isAdminEmail, requireAdmin, requireUser } from "./access";
+import {
+  currentSessionId, isAdminEmail, optionalUser, requireAuthUserId, requireUser,
+} from "./access";
 import { rateLimiter } from "./rateLimits";
+import { roleValidator } from "./schema";
 import { STARTING_ELO } from "../src/lib/quiz/elo";
 
 import { beginUserDeletion, deleteUserBatch } from "./lib/deleteUser";
@@ -23,8 +25,14 @@ function randomHandle(): string {
 /** Current signed-in profile, or null for guests. */
 export const me = query({
   args: {},
+  returns: v.union(v.null(), v.object({
+    handle: v.union(v.string(), v.null()),
+    displayName: v.union(v.string(), v.null()),
+    role: roleValidator,
+    isAnonymous: v.boolean(),
+  })),
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const user = await ctx.db.get(userId);
     if (!user) return null;
@@ -44,6 +52,7 @@ export const me = query({
  */
 export const ensureProfile = mutation({
   args: {},
+  returns: v.object({ ok: v.boolean() }),
   handler: async (ctx) => {
     const userId = await requireUser(ctx);
     const user = await ctx.db.get(userId);
@@ -237,6 +246,7 @@ async function rebuildStatsFromOwnEvents(ctx: MutationCtx, userId: Id<"users">) 
  */
 export const resetProgress = mutation({
   args: {},
+  returns: v.object({ events: v.number(), stats: v.number() }),
   handler: async (ctx) => {
     const userId = await requireUser(ctx);
     let events = 0;
@@ -269,33 +279,12 @@ export const resetProgress = mutation({
   },
 });
 
-/**
- * Proves the admin gate from #2: population counts for future admin tooling
- * (#30). Throws "Admin only." for everyone else.
- */
-export const adminStats = query({
-  args: {},
-  handler: async (ctx) => {
-    await requireAdmin(ctx);
-    const [users, questions] = await Promise.all([
-      ctx.db.query("users").take(1000),
-      ctx.db.query("questions").take(20000),
-    ]);
-    return {
-      users: users.length,
-      questions: questions.length,
-      admins: users.filter((u) => u.role === "admin").length,
-    };
-  },
-});
-
 /** Recent means a new authenticated session, never a refreshed access token. */
 export const deleteAccount = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new ConvexError("Sign in required.");
+    const userId = await requireAuthUserId(ctx);
     const user = await ctx.db.get(userId);
     if (!user) return null;
     // Resume a stalled chain without requiring a fresh session for a deletion
@@ -304,7 +293,7 @@ export const deleteAccount = mutation({
       await beginUserDeletion(ctx, userId);
       return null;
     }
-    const sessionId = await getAuthSessionId(ctx);
+    const sessionId = await currentSessionId(ctx);
     const session = sessionId ? await ctx.db.get(sessionId) : null;
     if (!session || session.userId !== userId ||
         session.expirationTime <= Date.now() ||
