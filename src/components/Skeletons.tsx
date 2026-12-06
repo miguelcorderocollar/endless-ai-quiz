@@ -43,8 +43,8 @@ export function Shell({
   return (
     <div className="frame-x frame-t frame-b mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
       <header className="flex items-center justify-between border-b border-ink-line py-5">
-        <span className="font-display text-2xl tracking-tight">
-          <Link href="/" aria-label="back to the game">
+        <span className="font-display text-brand">
+          <Link href="/" aria-label="back to the game" className="hit">
             Endless <span className="text-signal">AI</span>
           </Link>
         </span>
@@ -53,18 +53,18 @@ export function Shell({
           {showElo ? (
             <div className="flex items-center gap-5">
             <span className="label text-muted">
-              elo <span className="ml-1.5 font-mono text-sm text-paper">{progress.rating}</span>
+              elo <span className="ml-1.5 font-mono text-body-sm text-paper">{progress.rating}</span>
             </span>
             <Link
               href="/categories"
-              className="label cursor-pointer text-muted transition-colors hover:text-signal"
+              className="label hit cursor-pointer text-muted transition-colors hover:text-signal"
             >
               cats
             </Link>
             <Link
               href="/profile"
               aria-label="profile and settings"
-              className="text-muted transition-colors hover:text-signal"
+              className="hit text-muted transition-colors hover:text-signal"
             >
               <svg
                 width="17"

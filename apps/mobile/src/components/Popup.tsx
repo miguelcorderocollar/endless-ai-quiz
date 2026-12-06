@@ -4,12 +4,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 
 import { Rise } from "@/components/rise";
-import { colors, fonts, GUTTER, label } from "@/theme";
+import { colors, GUTTER, label, textStyle } from "@/theme";
 
 /**
  * The native `Popup` (`src/components/Popup.tsx`): dimmed overlay, centred
@@ -107,8 +107,7 @@ const styles = StyleSheet.create({
   kicker: { color: colors.muted },
   close: { color: colors.muted, fontSize: 20, lineHeight: 18 },
   title: {
-    fontFamily: fonts.display,
-    fontSize: 24,
+    ...textStyle("heading"),
     color: colors.paper,
     marginTop: 8,
   },

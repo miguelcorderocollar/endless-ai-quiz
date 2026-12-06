@@ -39,7 +39,8 @@ An Expo / React Native build of the same quiz, for issue #18. Read
 `apps/mobile/README.md` before changing it. Two rules keep it honest:
 
 - **The quiz logic is imported, never copied.** `src/lib/quiz/*`,
-  `src/lib/questions/*` and `src/lib/answers/outboxCore.ts` are reached through
+  `src/lib/questions/*`, `src/lib/design/tokens.ts` (palette, type and spacing
+  scale; `globals.css` is tested against it) and `src/lib/answers/outboxCore.ts` are reached through
   the `@shared/*` alias, which is declared in both `apps/mobile/tsconfig.json` and
   `metro.config.js`. If you add a file under one of those, the native app can
   import it — do not fork it into `apps/mobile`. Storage is the only thing

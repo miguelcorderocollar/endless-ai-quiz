@@ -8,15 +8,14 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { forgetProfile } from "@/lib/account";
 import { convexClient } from "@/lib/backend";
-import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
+import { action, BOTTOM_INSET, colors, GUTTER, label, textStyle } from "@/theme";
 
 type Flow = "signIn" | "signUp";
 
@@ -273,20 +272,17 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.inkLine,
   },
-  title: { fontFamily: fonts.display, fontSize: 26, color: colors.paper },
+  title: { ...textStyle("brand"), color: colors.paper },
   muted: { ...label, color: colors.muted },
   body: { padding: GUTTER, paddingTop: 40, paddingBottom: BOTTOM_INSET },
   kicker: { color: colors.muted },
   headline: {
-    fontFamily: fonts.display,
-    fontSize: 30,
+    ...textStyle("title"),
     color: colors.paper,
     marginTop: 10,
   },
   copy: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 22,
+    ...textStyle("bodySm"),
     color: colors.muted,
     marginTop: 14,
     marginBottom: 36,
@@ -295,8 +291,7 @@ const styles = StyleSheet.create({
   // The web underlines rather than boxes its fields: a transparent background
   // and a bottom border, with the field name as the placeholder.
   input: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
+    ...textStyle("bodySm"),
     color: colors.paper,
     backgroundColor: "transparent",
     borderBottomWidth: 1,
@@ -304,9 +299,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   error: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    lineHeight: 17,
+    ...textStyle("caption"),
     color: colors.fail,
   },
   submit: {
@@ -320,7 +313,7 @@ const styles = StyleSheet.create({
   },
   submitPressed: { backgroundColor: colors.paper, borderColor: colors.paper },
   busy: { opacity: 0.7 },
-  submitLabel: { ...label, color: colors.ink },
+  submitLabel: { ...action, color: colors.ink },
   links: {
     flexDirection: "row",
     alignItems: "center",

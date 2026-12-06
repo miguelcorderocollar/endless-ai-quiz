@@ -1,19 +1,34 @@
+import type { TextStyle } from "react-native";
+
+import {
+  BOTTOM_INSET,
+  GUTTER,
+  MAX_FONT_SIZE_MULTIPLIER,
+  QUESTION_BREAKPOINT,
+  TARGET,
+  colors,
+  spacing,
+  type,
+  type TypeName,
+} from "@shared/lib/design/tokens";
+
 /**
- * The web app's palette, copied verbatim from `src/app/globals.css` (@theme).
- * Two apps, one palette: if these drift the Play Store build stops looking like
- * the thing people already use on the web, which is the whole reason the app is
- * a wrap rather than a redesign. Change one, change both.
+ * Palette, type scale, spacing and tap target all come from
+ * `src/lib/design/tokens.ts`, the module the web's `globals.css` is tested
+ * against. This file only adapts those numbers to React Native; it holds no
+ * values of its own, so the two apps cannot drift apart. See "Type and
+ * spacing" in docs/native-parity.md.
  */
-export const colors = {
-  ink: "#0a0b0d",
-  inkRaised: "#121417",
-  inkLine: "#23262b",
-  paper: "#f2efe9",
-  signal: "#d6ff3f",
-  signalDim: "#a4c72f",
-  fail: "#ff5a36",
-  muted: "#6f7580",
-} as const;
+export {
+  BOTTOM_INSET,
+  GUTTER,
+  MAX_FONT_SIZE_MULTIPLIER,
+  QUESTION_BREAKPOINT,
+  TARGET,
+  colors,
+  spacing,
+  type,
+};
 
 /**
  * Font family names registered by `useFonts` in the root layout, from the same
@@ -31,13 +46,35 @@ export const fonts = {
   monoMedium: "IBMPlexMono_500Medium",
 } as const;
 
-/** The web app's `.label` utility: mono, small, wide tracking, uppercase. */
-export const label = {
-  fontFamily: fonts.mono,
-  fontSize: 11,
-  letterSpacing: 1.76,
-  textTransform: "uppercase",
-} as const;
+function family(role: (typeof type)[TypeName]["family"], weight: 400 | 500): string {
+  if (role === "display") return fonts.display;
+  if (role === "sans") return weight === 500 ? fonts.sansMedium : fonts.sans;
+  return weight === 500 ? fonts.monoMedium : fonts.mono;
+}
+
+/** A step of the shared type scale as a React Native text style. */
+export function textStyle(name: TypeName): TextStyle {
+  const token = type[name];
+  return {
+    fontFamily: family(token.family, token.weight),
+    fontSize: token.size,
+    lineHeight: token.line,
+    // The scale states tracking in em, as CSS does; RN wants dp.
+    ...(token.tracking !== 0 ? { letterSpacing: token.tracking * token.size } : {}),
+    ...(token.uppercase ? { textTransform: "uppercase" as const } : {}),
+  };
+}
+
+/** The web's `.label` utility: mono, small, wide tracking, uppercase. */
+export const label = textStyle("label");
+
+/** The web's `.action` utility: the same voice, heavier, for every button. */
+export const action = textStyle("action");
+
+/** The question's step: phone size under the breakpoint, wide size from it. */
+export function questionStyle(windowWidth: number): TextStyle {
+  return textStyle(windowWidth >= QUESTION_BREAKPOINT ? "questionWide" : "question");
+}
 
 /** `rise` from globals.css, as a reusable Animated value. 0.4s, same curve. */
 export const RISE_DURATION = 400;
@@ -45,7 +82,3 @@ export const RISE_CURVE = [0.2, 0.7, 0.2, 1] as const;
 
 /** globals.css `.stagger > *` delays. Index into this for the nth-child delay. */
 export const STAGGER_DELAYS = [30, 80, 130, 180, 230, 280] as const;
-
-/** `frame-x` / `frame-b` from globals.css, in dp equivalents. */
-export const GUTTER = 20;
-export const BOTTOM_INSET = 40;

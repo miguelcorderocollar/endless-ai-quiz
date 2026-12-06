@@ -45,9 +45,9 @@ export function AccountLifecycle() {
 
   if (!notice || dismissed) return null;
   return (
-    <div role="status" className="mx-auto max-w-2xl px-5 py-3 text-sm text-muted">
+    <div role="status" className="mx-auto max-w-2xl px-5 py-3 text-body-sm text-muted">
       {notice}{" "}
-      <button type="button" className="cursor-pointer text-signal" onClick={() => {
+      <button type="button" className="hit cursor-pointer text-signal" onClick={() => {
         window.sessionStorage.removeItem(NOTICE_KEY);
         setDismissed(true);
       }}>dismiss</button>

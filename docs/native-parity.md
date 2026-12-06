@@ -121,7 +121,8 @@ Each of these was a real gap. What follows is what replaced it, because the
 - Offline play and the answer outbox, with the same exact-replay semantics.
 - The sync status, in the masthead, with the same labels.
 - Typography and palette: the same Instrument Serif, IBM Plex Sans and Mono, and
-  the same `ink`/`paper`/`signal` values as `globals.css`.
+  the same `ink`/`paper`/`signal` values as `globals.css`, with sizes and line
+  heights from one shared token module (see "Type and spacing").
 - The film grain over the dark areas.
 
 ## Native-only, and worth keeping
@@ -129,6 +130,35 @@ Each of these was a real gap. What follows is what replaced it, because the
 - **Haptics on every answer** (`expo-haptics`). The web cannot do this.
 - **Real safe-area handling** via `react-native-safe-area-context`, rather than
   `env(safe-area-inset-*)` CSS.
+
+## Type and spacing
+
+`src/lib/design/tokens.ts` is the single source for the palette, the type scale,
+the spacing scale, the gutter and bottom inset, the 44 px minimum tap target and
+the font-scale cap. It holds values only (no React), and both apps read it:
+
+- **Web.** `src/app/globals.css` restates the numbers in its `@theme` block, in
+  rem (`px / 16`) so they follow the browser's text-size setting, and exposes them
+  as `text-label`, `text-action`, `text-caption`, `text-body-sm`, `text-body`,
+  `text-body-long`, `text-title`, `text-heading`, `text-question`,
+  `text-question-wide`, `text-brand` and `text-stat`, plus the `label`, `action`
+  and `hit` utilities. `src/lib/design/tokens.test.ts` parses that block and fails
+  when a value differs from the module, so a hand edit on either side is caught.
+  Do not write `text-[0.95rem]` or a Tailwind size step; add or adjust a token.
+- **Native.** `apps/mobile/src/theme.ts` re-exports the module and turns a step
+  into a style with `textStyle(name)`; it holds no values of its own. The question
+  switches from `question` to `questionWide` at `QUESTION_BREAKPOINT` (640) through
+  `questionStyle(useWindowDimensions().width)`.
+- **Font scale.** Android scales text with the system font size. Every screen uses
+  `Text` and `TextInput` from `src/components/Text.tsx`, which set
+  `maxFontSizeMultiplier` to `MAX_FONT_SIZE_MULTIPLIER` (1.3), so the 28 dp question
+  tops out at 36 dp rather than growing without bound. Import those, not the
+  `react-native` ones. Chrome follows its own text-scaling setting, which is
+  separate.
+- **Tap targets.** Buttons carry `min-h-target`; icons and inline text actions use
+  `hit`, a centred `::after` that grows the hit box to 44 px without changing the
+  visual size or the layout. `e2e/targets.spec.ts` asserts it at 360 px. Native
+  still gets its reach from `hitSlop`; moving that onto `TARGET` is not done.
 
 ## The one place this could still drift
 

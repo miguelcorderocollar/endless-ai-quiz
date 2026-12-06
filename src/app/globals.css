@@ -13,6 +13,48 @@
   --font-display: var(--font-instrument), Georgia, serif;
   --font-sans: var(--font-plex-sans), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /*
+   * Type scale, spacing and tap target. These restate src/lib/design/tokens.ts,
+   * which the native app reads too; src/lib/design/tokens.test.ts fails when a
+   * value here differs from it. Sizes are rem (px / 16) so they follow the
+   * browser's text-size setting; the test converts back to px.
+   */
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-label--letter-spacing: 0.14em;
+  --text-action: 0.8125rem;
+  --text-action--line-height: 1rem;
+  --text-action--letter-spacing: 0.12em;
+  --text-action--font-weight: 500;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.25rem;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.375rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body-long: 1rem;
+  --text-body-long--line-height: 1.625rem;
+  --text-title: 1.875rem;
+  --text-title--line-height: 2.25rem;
+  --text-question: 1.75rem;
+  --text-question--line-height: 2.1875rem;
+  --text-question-wide: 2.25rem;
+  --text-question-wide--line-height: 2.8125rem;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 2rem;
+  --text-brand: 1.5rem;
+  --text-brand--line-height: 2rem;
+  --text-brand--letter-spacing: -0.025em;
+  --text-stat: 4rem;
+  --text-stat--line-height: 4rem;
+  --text-stat--letter-spacing: -0.025em;
+
+  /* Spacing is a 4px step: p-1 is 4, p-2 is 8, p-14 is 56. */
+  --spacing: 0.25rem;
+  --spacing-gutter: 1.25rem;
+  --spacing-inset-b: 2.5rem;
+  --spacing-target: 2.75rem;
 }
 
 html {
@@ -37,11 +79,41 @@ body::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+/* Mono small caps: kickers, meta and nav text. */
 @utility label {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.16em;
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--text-label--letter-spacing);
   text-transform: uppercase;
+}
+
+/* The same voice, a notch bigger and heavier, for every button. */
+@utility action {
+  font-family: var(--font-mono);
+  font-size: var(--text-action);
+  line-height: var(--text-action--line-height);
+  letter-spacing: var(--text-action--letter-spacing);
+  font-weight: var(--text-action--font-weight);
+  text-transform: uppercase;
+}
+
+/*
+ * A 44px hit box for an icon or an inline text action, with no change to its
+ * visual size or to the layout around it. The ::after is centred on the
+ * element and grows past it to the minimum target; it never shrinks it.
+ */
+@utility hit {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--spacing-target));
+    height: max(100%, var(--spacing-target));
+    transform: translate(-50%, -50%);
+  }
 }
 
 /*
@@ -56,12 +128,12 @@ body::after {
 }
 
 @utility frame-x {
-  padding-left: max(1.25rem, env(safe-area-inset-left));
-  padding-right: max(1.25rem, env(safe-area-inset-right));
+  padding-left: max(var(--spacing-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--spacing-gutter), env(safe-area-inset-right));
 }
 
 @utility frame-b {
-  padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+  padding-bottom: max(var(--spacing-inset-b), env(safe-area-inset-bottom));
 }
 
 @keyframes rise {

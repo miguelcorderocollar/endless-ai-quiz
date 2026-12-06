@@ -13,11 +13,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type LayoutChangeEvent,
 } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
@@ -69,7 +68,7 @@ import {
   writePopulation,
 } from "@/lib/statsCache";
 import type { Question } from "@shared/lib/questions/schema";
-import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
+import { action, BOTTOM_INSET, colors, GUTTER, label, textStyle } from "@/theme";
 
 type Tab = "you" | "all";
 
@@ -744,8 +743,7 @@ const styles = StyleSheet.create({
 
   kicker: { color: colors.muted },
   guestTitle: {
-    fontFamily: fonts.display,
-    fontSize: 30,
+    ...textStyle("title"),
     color: colors.paper,
     marginTop: 12,
   },
@@ -759,8 +757,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   name: {
-    fontFamily: fonts.display,
-    fontSize: 30,
+    ...textStyle("title"),
     color: colors.paper,
     flexShrink: 1,
   },
@@ -768,9 +765,7 @@ const styles = StyleSheet.create({
   handle: { color: colors.muted, marginTop: 8 },
   anonymousNote: { marginTop: 8, alignSelf: "flex-start", paddingVertical: 4 },
   anonymousLink: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    lineHeight: 19,
+    ...textStyle("caption"),
     color: colors.signal,
   },
 
@@ -781,9 +776,7 @@ const styles = StyleSheet.create({
     paddingTop: 24,
   },
   elo: {
-    fontFamily: fonts.display,
-    fontSize: 64,
-    lineHeight: 72,
+    ...textStyle("stat"),
     color: colors.paper,
     marginTop: 8,
   },
@@ -830,7 +823,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   primaryPressed: { backgroundColor: colors.paper, borderColor: colors.paper },
-  primaryLabel: { ...label, color: colors.ink },
+  primaryLabel: { ...action, color: colors.ink },
   danger: {
     alignSelf: "flex-start",
     backgroundColor: colors.fail,
@@ -840,13 +833,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   dangerPressed: { backgroundColor: colors.paper, borderColor: colors.paper },
-  dangerLabel: { ...label, color: colors.ink },
+  dangerLabel: { ...action, color: colors.ink },
   cancel: { color: colors.muted },
 
   form: { gap: 16 },
   input: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
+    ...textStyle("bodySm"),
     color: colors.paper,
     backgroundColor: "transparent",
     borderBottomWidth: 1,
@@ -854,9 +846,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   error: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    lineHeight: 17,
+    ...textStyle("caption"),
     color: colors.fail,
   },
   formActions: {
@@ -870,17 +860,13 @@ const styles = StyleSheet.create({
   keepPlayingPressed: { opacity: 0.6 },
   keepPlayingLabel: { color: colors.muted },
   note: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 22,
+    ...textStyle("bodySm"),
     color: colors.muted,
     marginTop: 16,
     maxWidth: 420,
   },
   footnote: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    lineHeight: 20,
+    ...textStyle("caption"),
     color: colors.muted,
     marginTop: 24,
   },

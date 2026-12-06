@@ -16,17 +16,17 @@ export function DeleteAccount() {
   const [error, setError] = useState<string | null>(null);
 
   return <>
-    <button type="button" onClick={() => setOpen(true)} className="label cursor-pointer text-fail">delete account</button>
+    <button type="button" onClick={() => setOpen(true)} className="label hit cursor-pointer text-fail">delete account</button>
     {open ? <Popup label="danger zone" title="Delete account?" onClose={() => { if (!busy) setOpen(false); }}>
-      <p className="text-sm leading-relaxed text-muted">
+      <p className="text-body-sm text-muted">
         This permanently deletes your account, email, answer history and rating.
         Deletion continues in the background after you leave. There is no undo.
         You must have signed in within the last five minutes. Otherwise, sign out
         and sign in again first.
       </p>
-      {error ? <p role="alert" className="mt-4 text-sm text-fail">{error}</p> : null}
+      {error ? <p role="alert" className="mt-4 text-body-sm text-fail">{error}</p> : null}
       <div className="mt-6 flex gap-4">
-        <button type="button" disabled={busy} className="label cursor-pointer border border-fail bg-fail px-5 py-3 text-ink disabled:opacity-50"
+        <button type="button" disabled={busy} className="action min-h-target inline-flex items-center justify-center cursor-pointer border border-fail bg-fail px-5 py-3 text-ink disabled:opacity-50"
           onClick={async () => {
             setBusy(true);
             setError(null);
@@ -57,7 +57,7 @@ export function DeleteAccount() {
           }}>
           {busy ? "deleting…" : "yes, permanently delete account"}
         </button>
-        <button type="button" autoFocus disabled={busy} onClick={() => setOpen(false)} className="label cursor-pointer text-muted">cancel</button>
+        <button type="button" autoFocus disabled={busy} onClick={() => setOpen(false)} className="label hit cursor-pointer text-muted">cancel</button>
       </div>
     </Popup> : null}
   </>;

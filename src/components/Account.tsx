@@ -84,7 +84,7 @@ export function Account() {
     return (
       <Link
         href="/signin"
-        className="label cursor-pointer text-muted transition-colors hover:text-signal"
+        className="label hit cursor-pointer text-muted transition-colors hover:text-signal"
       >
         sign in
       </Link>
@@ -98,7 +98,7 @@ export function Account() {
         type="button"
         onClick={() => void leave()}
         disabled={busy}
-        className="label cursor-pointer text-muted transition-colors hover:text-signal"
+        className="label hit cursor-pointer text-muted transition-colors hover:text-signal"
       >
         out
       </button>
@@ -183,7 +183,7 @@ export function SignInForm({
           required
           placeholder="email"
           autoComplete="email"
-          className="border-b border-ink-line bg-transparent py-1.5 text-sm text-paper placeholder:text-muted/50 focus:border-signal focus:outline-none"
+          className="border-b border-ink-line bg-transparent py-1.5 text-body-sm text-paper placeholder:text-muted/50 focus:border-signal focus:outline-none"
         />
         <input
           name="password"
@@ -192,18 +192,18 @@ export function SignInForm({
           minLength={8}
           placeholder="password (8+)"
           autoComplete={flow === "signUp" ? "new-password" : "current-password"}
-          className="border-b border-ink-line bg-transparent py-1.5 text-sm text-paper placeholder:text-muted/50 focus:border-signal focus:outline-none"
+          className="border-b border-ink-line bg-transparent py-1.5 text-body-sm text-paper placeholder:text-muted/50 focus:border-signal focus:outline-none"
         />
         <input name="flow" type="hidden" value={flow} />
         <button
           type="submit"
-          className="label mt-1 cursor-pointer border border-signal bg-signal px-4 py-2 text-ink transition-colors hover:bg-paper hover:border-paper"
+          className="action min-h-target inline-flex items-center justify-center mt-1 cursor-pointer border border-signal bg-signal px-4 py-2 text-ink transition-colors hover:bg-paper hover:border-paper"
         >
           {flow === "signIn" ? "sign in" : "create account"}
         </button>
-        {error ? <span className="text-xs leading-snug text-fail">{error}</span> : null}
+        {error ? <span className="text-caption text-fail">{error}</span> : null}
       </form>
-      <p className="mt-4 text-xs leading-relaxed text-muted">
+      <p className="mt-4 text-caption text-muted">
         Password recovery and email verification are not available yet. Keep your password safe;
         if you forget it, you cannot recover your account.
         {" "}<Link href="/privacy" className="underline hover:text-signal">Privacy notice</Link>
@@ -215,14 +215,14 @@ export function SignInForm({
             setError(null);
             setFlow(flow === "signIn" ? "signUp" : "signIn");
           }}
-          className="label cursor-pointer text-muted transition-colors hover:text-signal"
+          className="label hit cursor-pointer text-muted transition-colors hover:text-signal"
         >
           {flow === "signIn" ? "new here? sign up" : "have an account? sign in"}
         </button>
         <button
           type="button"
           onClick={onSignOut}
-          className="label cursor-pointer text-muted/60 transition-colors hover:text-signal"
+          className="label hit cursor-pointer text-muted/60 transition-colors hover:text-signal"
         >
           forget me
         </button>

@@ -6,7 +6,13 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { counts as countsRef, myStats as myStatsRef } from "@/lib/api";
@@ -21,7 +27,7 @@ import {
 import { accuracyByCategory } from "@shared/lib/quiz/categoryAccuracy";
 import { CATEGORIES, type CategoryKey } from "@shared/lib/questions/schema";
 import { SyncStatus } from "@/components/SyncStatus";
-import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
+import { action, BOTTOM_INSET, colors, GUTTER, label, textStyle } from "@/theme";
 
 /**
  * The fun-mode filter (#12), and the web's `/categories` page: the same list, the
@@ -234,9 +240,7 @@ const styles = StyleSheet.create({
   body: { paddingTop: 24, paddingBottom: 32 },
   kicker: { color: colors.muted },
   copy: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 22,
+    ...textStyle("bodySm"),
     color: colors.muted,
     marginTop: 16,
     maxWidth: 460,
@@ -260,9 +264,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   rowLabel: {
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    lineHeight: 20,
+    ...textStyle("body"),
     color: colors.paper,
     flexShrink: 1,
   },
@@ -294,6 +296,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   primaryPressed: { backgroundColor: colors.paper, borderColor: colors.paper },
-  primaryLabel: { ...label, color: colors.ink },
+  primaryLabel: { ...action, color: colors.ink },
   clear: { color: colors.muted },
 });

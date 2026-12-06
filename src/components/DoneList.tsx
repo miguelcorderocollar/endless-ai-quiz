@@ -37,16 +37,16 @@ export function DoneList({
 
   return (
     <>
-      <p className="mt-2 font-display text-7xl leading-none tracking-tight">
+      <p className="mt-2 font-display text-stat">
         {correct}
-        <span className="text-3xl text-muted">/{answered}</span>
+        <span className="text-title text-muted">/{answered}</span>
       </p>
       <p className="label mt-4 text-muted">
         answered correctly · {total} in the training set
       </p>
 
       {rows.length === 0 ? (
-        <p className="mt-10 max-w-sm text-sm leading-relaxed text-muted">
+        <p className="mt-10 max-w-sm text-body-sm text-muted">
           Nothing here yet. Answer a question right and it lands on this list —
           get one wrong and it shows up in red until you get it right.
         </p>
@@ -76,7 +76,7 @@ function LearnLink({ q }: { q: Question }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="label group mt-2 inline-flex items-center gap-2 text-muted transition-colors hover:text-signal"
+      className="label hit group mt-2 inline-flex items-center gap-2 text-muted transition-colors hover:text-signal"
     >
       learn
       <span className="transition-transform group-hover:translate-x-0.5">
@@ -93,7 +93,7 @@ function Row({ q, correct }: { q: Question; correct: boolean }) {
         correct ? "border-ink-line" : "border-fail/40"
       }`}
     >
-      <p className="text-[0.95rem] leading-snug text-paper/90">{q.text}</p>
+      <p className="text-body text-paper/90">{q.text}</p>
       <p className={`label mt-2 ${correct ? "text-signal" : "text-fail"}`}>
         {q.answer}
       </p>

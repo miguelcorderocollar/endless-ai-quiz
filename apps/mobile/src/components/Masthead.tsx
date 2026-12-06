@@ -1,9 +1,14 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "@/components/Text";
 
 import { GearIcon } from "@/components/icons";
 import { SyncStatus } from "@/components/SyncStatus";
-import { colors, fonts, label } from "@/theme";
+import { colors, fonts, label, textStyle } from "@/theme";
 
 /**
  * The quiz masthead from `src/components/Quiz.tsx`: the wordmark home, the sync
@@ -69,15 +74,13 @@ const styles = StyleSheet.create({
   },
   wordmark: { flexShrink: 1 },
   brand: {
-    fontFamily: fonts.display,
-    fontSize: 26,
+    ...textStyle("brand"),
     color: colors.paper,
-    letterSpacing: -0.3,
   },
   accent: { color: colors.signal },
   right: { flexDirection: "row", alignItems: "center", gap: 16 },
   elo: { ...label, color: colors.muted },
-  eloValue: { fontFamily: fonts.mono, fontSize: 14, color: colors.paper },
+  eloValue: { ...textStyle("bodySm"), fontFamily: fonts.mono, color: colors.paper },
   link: { ...label, color: colors.muted },
   // The web's gear sits on a bare button with no padding; hitSlop does the
   // reaching, so the icon can be the web's 17px rather than a padded 44dp one.

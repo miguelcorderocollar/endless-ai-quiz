@@ -68,10 +68,10 @@ export default function CategoriesPage() {
     <Shell showElo={false}>
       <main className="flex flex-1 flex-col pt-6">
         <p className="label text-muted">choose a category</p>
-        <h1 className="mt-3 font-display text-3xl">
+        <h1 className="mt-3 font-display text-title">
           {selected.length === 0 ? "Everything" : `${selected.length} selected`}
         </h1>
-        <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
+        <p className="mt-4 max-w-md text-body-sm text-muted">
           For fun only — filtering never touches your Elo or ranking. Right side is
           your accuracy, the bracketed number is how many questions are in that
           category. A dash means you have not answered it yet.
@@ -101,7 +101,7 @@ export default function CategoriesPage() {
                     }`}
                   >
                     <span className="flex w-44 shrink-0 items-baseline gap-2">
-                      <span className="text-[0.95rem] leading-snug">{cat.label}</span>
+                      <span className="text-body">{cat.label}</span>
                       <span className={`label ${active ? "text-ink/60" : "text-muted/60"}`}>
                         [{count ?? "…"}]
                       </span>
@@ -135,7 +135,7 @@ export default function CategoriesPage() {
           <button
             type="button"
             onClick={play}
-            className="label w-fit cursor-pointer border border-signal bg-signal px-6 py-3 text-ink transition-colors hover:bg-paper hover:border-paper"
+            className="action min-h-target inline-flex items-center justify-center w-fit cursor-pointer border border-signal bg-signal px-6 py-3 text-ink transition-colors hover:bg-paper hover:border-paper"
           >
             {selected.length === 0 ? "play everything" : "play selected"}
           </button>
@@ -143,7 +143,7 @@ export default function CategoriesPage() {
             <button
               type="button"
               onClick={() => setSelected([])}
-              className="label cursor-pointer text-muted transition-colors hover:text-signal"
+              className="label hit cursor-pointer text-muted transition-colors hover:text-signal"
             >
               clear
             </button>
