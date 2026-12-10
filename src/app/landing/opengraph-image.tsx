@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-import { COPY, HEADLINES, formatCount } from "@/lib/landing/copy";
+import { COPY, HEADLINE, formatCount } from "@/lib/landing/copy";
 import { landingFacts } from "@/lib/landing/facts";
 
 /**
@@ -44,7 +44,7 @@ export default function LandingOgImage() {
           Endless <span style={{ color: SIGNAL, marginLeft: 12 }}>AI</span>
         </div>
         <div style={{ display: "flex", fontSize: 92, lineHeight: 1.05, letterSpacing: -2, maxWidth: 980 }}>
-          {HEADLINES.a}
+          {HEADLINE}
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", fontSize: 28, color: MUTED }}>{line}</div>

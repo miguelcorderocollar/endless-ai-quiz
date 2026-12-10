@@ -24,11 +24,11 @@ export type LandingFacts = {
 };
 
 /**
- * The questions the landing shows, by id. Chosen to be short, well sourced and
- * a spread of categories. An id that leaves the bank is skipped, and each
- * direction copes with fewer samples (the first is the one played in a hero).
+ * The questions the landing may play in its hero, by id, in order of
+ * preference: short and well sourced. The first one still in the bank is
+ * played; with none left, the hero shows the copy alone.
  */
-export const LANDING_SAMPLE_IDS = ["mod-0083", "mem-0046", "hst-0084", "hst-0013"] as const;
+export const LANDING_SAMPLE_IDS = ["mod-0083", "hst-0084"] as const;
 
 export const EMPTY_LANDING_FACTS: LandingFacts = { count: 0, sourced: 0, categories: [], samples: [] };
 

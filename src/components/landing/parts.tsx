@@ -5,41 +5,20 @@ import { COPY } from "@/lib/landing/copy";
 import { ButtonLink } from "../Button";
 
 /**
- * The pieces all three landing directions share: the wordmark bar, the one
- * call to action, and the footer. A direction owns its layout and nothing else.
+ * The landing page's frame: the wordmark bar, the one call to action, and the
+ * footer.
  */
-
-export type Direction = "a" | "b" | "c";
 
 /** Secondary text on the landing: lighter than `text-muted`, for full sentences. */
 export const SOFT = "text-paper/65";
 
-/**
- * The wordmark, and nothing to click beside it: the page has one action. On a
- * `/landing/<direction>` route it also carries the reviewer's switcher, which
- * `/landing` itself never shows.
- */
-export function LandingBar({ review }: { review?: Direction }) {
+/** The wordmark, and nothing to click beside it: the page has one action. */
+export function LandingBar() {
   return (
-    <header className="flex items-center justify-between border-b border-ink-line py-4">
+    <header className="flex items-center border-b border-ink-line py-4">
       <span className="font-display text-2xl tracking-tight">
         Endless <span className="text-signal">AI</span>
       </span>
-      {review ? (
-        <nav aria-label="design directions" className="label flex items-center gap-3 text-muted">
-          <span className="hidden sm:inline">direction</span>
-          {(["a", "b", "c"] as const).map((d) => (
-            <Link
-              key={d}
-              href={`/landing/${d}`}
-              aria-current={d === review ? "page" : undefined}
-              className={`px-1 py-1 transition-colors hover:text-signal ${d === review ? "text-signal" : ""}`}
-            >
-              {d}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
     </header>
   );
 }
@@ -69,21 +48,15 @@ export function LandingFooter() {
   );
 }
 
-/** The page frame: safe areas, the bar, the footer. `wide` is the desktop measure. */
+/** The page frame: safe areas, the bar, the footer. */
 export function LandingFrame({
-  review,
-  wide = "max-w-5xl",
-  className = "",
   children,
 }: {
-  review?: Direction;
-  wide?: string;
-  className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className={`frame-x frame-t frame-b mx-auto flex min-h-dvh w-full flex-col ${wide} ${className}`}>
-      <LandingBar review={review} />
+    <div className="frame-x frame-t frame-b mx-auto flex min-h-dvh w-full max-w-5xl flex-col">
+      <LandingBar />
       <main className="flex-1">{children}</main>
       <LandingFooter />
     </div>

@@ -24,11 +24,7 @@ export function lede(facts: LandingFacts): string {
   return `${bank}, from Deep Blue to this year's models. Each answer comes with the reason, and nearly always a source.`;
 }
 
-export const HEADLINES = {
-  a: "Find out what you really know about AI.",
-  b: "The AI quiz that cites its sources.",
-  c: "How much AI do you actually know?",
-} as const;
+export const HEADLINE = "Find out what you really know about AI.";
 
 export const COPY = {
   kicker: "an endless quiz about AI",
@@ -68,11 +64,6 @@ export const COPY = {
   },
 
   categories: { heading: "What it covers" },
-
-  /** Direction B prints one question in full. */
-  specimen: { heading: "One of them" },
-
-  tiers: { heading: "Where will you land?", start: "everyone starts here" },
 
   install: {
     heading: "Plays offline",

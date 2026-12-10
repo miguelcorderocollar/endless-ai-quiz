@@ -17,20 +17,15 @@ export function siteOrigin(env: Record<string, string | undefined>): URL {
 }
 
 /**
- * The share card for the landing page. `/landing` is the page to link and the
- * one a search engine should keep; `/landing/a`, `/b` and `/c` are the three
- * directions under review, so they point at it as canonical and stay out of
- * the index. The image is `src/app/landing/opengraph-image.tsx`, which Next
- * attaches to `/landing` only (the page that gets shared); the layout there sets
- * `metadataBase`.
+ * The share card for the landing page, canonical at `/landing`. The image is
+ * `src/app/landing/opengraph-image.tsx`; the layout there sets `metadataBase`.
  */
-export function landingMetadata({ review = false }: { review?: boolean } = {}): Metadata {
+export function landingMetadata(): Metadata {
   const description = landingDescription(landingFacts());
   return {
     title: LANDING_TITLE,
     description,
     alternates: { canonical: "/landing" },
-    robots: review ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "website",
       siteName: "Endless AI",

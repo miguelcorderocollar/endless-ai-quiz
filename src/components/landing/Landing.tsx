@@ -1,14 +1,14 @@
-import { COPY, HEADLINES, formatCount, lede } from "@/lib/landing/copy";
+import { COPY, HEADLINE, formatCount, lede } from "@/lib/landing/copy";
 import type { LandingFacts } from "@/lib/landing/facts";
-import { LandingFrame, PlayCta, SOFT, type Direction } from "./parts";
+import { LandingFrame, PlayCta, SOFT } from "./parts";
 import { SampleQuestion } from "./SampleQuestion";
 
 /**
- * Direction A, product-led: the hero is the product. One line says what it is,
+ * The landing page, product-led: the hero is the product. One line says what it is,
  * and beside it sits a real question the visitor can answer before deciding
  * anything. The rest is three numbers, three steps and what is coming.
  */
-export function DirectionA({ facts, review }: { facts: LandingFacts; review?: Direction }) {
+export function Landing({ facts }: { facts: LandingFacts }) {
   const sample = facts.samples[0];
   const stats = [
     { value: facts.count, label: COPY.stats.questions },
@@ -17,12 +17,12 @@ export function DirectionA({ facts, review }: { facts: LandingFacts; review?: Di
   ].filter((s) => s.value > 0);
 
   return (
-    <LandingFrame review={review}>
+    <LandingFrame>
       <section className="grid items-center gap-10 pt-10 lg:grid-cols-[1fr_minmax(0,27rem)] lg:gap-16 lg:pt-20">
         <div className="stagger">
           <p className="label text-muted">{COPY.kicker}</p>
           <h1 className="mt-4 font-display text-[2.75rem] leading-[1.04] text-balance sm:text-6xl lg:text-7xl">
-            {HEADLINES.a}
+            {HEADLINE}
           </h1>
           <p className={`mt-5 max-w-md text-lg leading-relaxed ${SOFT}`}>{lede(facts)}</p>
           <PlayCta className="mt-8" />
