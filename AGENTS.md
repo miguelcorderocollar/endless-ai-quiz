@@ -240,6 +240,12 @@ four reworded, so check both options before removing an id.
   checks the headers and that a full session raises no CSP violation. A new
   third-party origin (analytics, an image host) must be added there on purpose;
   a Vercel preview also allows the toolbar. See `docs/deployment.md`.
+- **The landing page (`/landing`).** The promotional page linked from outside. Its
+  words live in `src/lib/landing/copy.ts`; its numbers and sample questions come
+  from the bank at build time (`src/lib/landing/facts.ts`, computed in
+  `next.config.ts` and passed as the `LANDING_FACTS` env var, because pages may
+  not read files). Never write a count into the copy. It is guest-only and
+  self-hosted like the rest of the web, and it is not in the worker's `ROUTES`.
 - Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
 - `src/lib/quiz` is the pure shared core: no framework import and no browser
   global (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`),

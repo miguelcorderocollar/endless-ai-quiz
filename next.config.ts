@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
-import { writeBankBundle } from "./src/lib/content/bankBundle";
+import { join } from "node:path";
+
+import { readPublishedBank, writeBankBundle } from "./src/lib/content/bankBundle";
+import { buildLandingFacts } from "./src/lib/landing/facts";
 import { policyMode, securityHeaders } from "./src/lib/deploy/securityHeaders";
 
 // The web's bank (#17, #67): a stable-URL snapshot of the validated
@@ -19,7 +22,23 @@ try {
   );
 }
 
+// The landing page's numbers and sample questions (`src/lib/landing/facts.ts`):
+// read from the same content, so a count on `/landing` cannot drift from the
+// bank. The pages may not read files themselves, so they get it as a build-time
+// env var. Like the bank above, a failure here must not fail the build; the
+// landing copy then speaks without numbers.
+let landingFacts = "";
+try {
+  const { questions } = readPublishedBank(join(__dirname, "content", "questions"));
+  landingFacts = JSON.stringify(buildLandingFacts(questions));
+} catch (error) {
+  console.warn(
+    "Skipping the landing facts: " + (error instanceof Error ? error.message : String(error)),
+  );
+}
+
 const nextConfig: NextConfig = {
+  env: { LANDING_FACTS: landingFacts },
   experimental: {
     typedRoutes: true,
   },
