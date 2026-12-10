@@ -1,0 +1,114 @@
+/*
+ * Motion for the landing page (direction C), kept out of globals.css so the
+ * quiz ships none of it. Everything here stops under prefers-reduced-motion,
+ * and the marquee also stops while the demo is paused: the pause button sets
+ * `data-motion="paused"` on the demo, and `:has()` carries it to the band.
+ */
+
+/* The highlighted word in the headline: a signal bar drawn in behind it. */
+.landing-c .hl {
+  background-image: linear-gradient(var(--color-signal), var(--color-signal));
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 100% 0.14em;
+  animation: underline 0.7s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes underline {
+  from {
+    background-size: 0% 0.14em;
+  }
+}
+
+/* The category band. Two copies of the list, moved by exactly one of them. */
+.marquee {
+  overflow: hidden;
+  /* Full bleed inside the padded frame. */
+  margin-inline: calc(-1 * max(1.25rem, env(safe-area-inset-left)));
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 48s linear infinite;
+}
+
+.marquee-track ul {
+  display: flex;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee:hover .marquee-track,
+.landing-c:has([data-motion="paused"]) .marquee-track {
+  animation-play-state: paused;
+}
+
+/* The demo card sits a little off square and straightens when pointed at. */
+.attract-card {
+  transform: rotate(-1.2deg);
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.attract-card:hover {
+  transform: none;
+}
+
+.tile {
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-color 0.2s;
+}
+
+.tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-signal);
+}
+
+/* The tiers as a staircase: each step taller than the last, from sm up. */
+.stair {
+  min-height: 5.5rem;
+  animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--step) * 0.06s);
+}
+
+@media (min-width: 40rem) {
+  .stair {
+    min-height: calc(6rem + var(--step) * 1.6rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-c .hl,
+  .stair {
+    animation: none;
+  }
+
+  .marquee-track {
+    animation: none;
+    width: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .marquee-track ul {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+    white-space: normal;
+  }
+
+  .marquee-track [data-dup] {
+    display: none;
+  }
+
+  .attract-card,
+  .tile {
+    transform: none;
+    transition: none;
+  }
+}
