@@ -8,7 +8,7 @@ of it.
 
 | Shared, imported from `../../src` | Reimplemented here |
 | --- | --- |
-| `src/lib/quiz/elo.ts` — ratings, tiers, `scoreAnswer` | Storage: `src/lib/progress.ts`, `src/lib/outbox.ts`, `src/lib/profileCache.ts` (AsyncStorage, mirroring the web's localStorage modules — same keys, same shapes, new read/write code; `parseProgress` and the recent-buffer sanitising are restated, not shared, so a rule change there has to land in both) |
+| `src/lib/quiz/elo.ts` — ratings, tiers, `scoreAnswer` | Storage: `src/lib/progress.ts`, `src/lib/outbox.ts`, `src/lib/profileCache.ts` (AsyncStorage behind one `createPersistedStore` in `src/lib/persistedStore.ts` — same keys and shapes as the web's localStorage modules; what comes off disk goes through the shared `sanitizeProgress` / `sanitizeFilter`, so a rule changed in the core applies to both apps, and screens read a store with `usePersistedStore`) |
 | `src/lib/quiz/core.ts` — `nextQuestion`, `drawPage`, `grade`, `presentOptions`, `applyAnswer` (the game core, #104), over `weighting.ts`'s sampler | Views: the four screens in `src/app` and the components in `src/components` |
 | `src/lib/quiz/categoryAccuracy.ts` — the per-category accuracy bars | |
 | `src/lib/questions/schema.ts` — `CATEGORIES`, `questionSchema`, source links | Backend calls: `src/lib/api.ts` (see below) |

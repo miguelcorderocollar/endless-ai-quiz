@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import {
   ActivityIndicator,
@@ -27,7 +26,7 @@ import { currentHandle } from "@/lib/account";
 import { drainAndReconcile } from "@/lib/drainReconcile";
 import { Masthead } from "@/components/Masthead";
 import { Rise, staggerDelay, usePrefersReducedMotion } from "@/components/rise";
-import { asCategoryKeys, toQuestions } from "@/lib/bank";
+import { toQuestions } from "@/lib/bank";
 import { convexClient } from "@/lib/backend";
 import { localBank } from "@/lib/localBank";
 import {
@@ -35,14 +34,12 @@ import {
   newEventId,
 } from "@/lib/outbox";
 import {
-  EMPTY_PROGRESS,
-  getFilter,
-  getProgress,
-  hasHydrated,
+  filterStore,
   hydrateProgress,
-  subscribeProgress,
+  progressStore,
   updateProgress,
 } from "@/lib/progress";
+import { usePersistedStore } from "@/lib/usePersistedStore";
 import {
   applyAnswer,
   drawPage as drawFromBank,
@@ -69,12 +66,8 @@ const LETTERS = ["A", "B", "C", "D"] as const;
 export default function QuizScreen() {
   const reduceMotion = usePrefersReducedMotion();
 
-  const progress = useSyncExternalStore(
-    subscribeProgress,
-    hasHydrated() ? getProgress : () => EMPTY_PROGRESS,
-    () => EMPTY_PROGRESS,
-  );
-  const filter = useSyncExternalStore(subscribeProgress, getFilter, getFilter);
+  const progress = usePersistedStore(progressStore);
+  const filter = usePersistedStore(filterStore);
 
   // The queue lives in a ref because `advance` reads it after an await, where
   // a state closure would be stale. `queueLen` mirrors it purely to re-render.
@@ -97,7 +90,7 @@ export default function QuizScreen() {
 
   const filterKey = filterKeyOf(filter);
   const categories = useMemo(
-    () => new Set<CategoryKey>(asCategoryKeys(filter)),
+    () => new Set<CategoryKey>(filter),
     [filter],
   );
 
@@ -122,8 +115,8 @@ export default function QuizScreen() {
    * one case offline play exists for.
    */
   const drawPage = useCallback(
-    async (opts: { seen: Set<string>; filter: string[]; rating: number }) => {
-      const keys = new Set<CategoryKey>(asCategoryKeys(opts.filter));
+    async (opts: { seen: Set<string>; filter: CategoryKey[]; rating: number }) => {
+      const keys = new Set<CategoryKey>(opts.filter);
       const local = () =>
         drawFromBank(
           localBank(),

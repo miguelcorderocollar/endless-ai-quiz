@@ -4,20 +4,15 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useSyncExternalStore,
 } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { counts as countsRef, myStats as myStatsRef } from "@/lib/api";
 import { useConvexAuth } from "convex/react";
-import { asCategoryKeys } from "@/lib/bank";
-import { getFilter, subscribeProgress, updateFilter } from "@/lib/progress";
-import {
-  readCountsCache,
-  subscribeCaches,
-  writeCountsCache,
-} from "@/lib/profileCache";
+import { filterStore } from "@/lib/progress";
+import { usePersistedStore } from "@/lib/usePersistedStore";
+import { countsCacheStore, writeCountsCache } from "@/lib/profileCache";
 import { accuracyByCategory } from "@shared/lib/quiz/categoryAccuracy";
 import { CATEGORIES, type CategoryKey } from "@shared/lib/questions/categories";
 import { SyncStatus } from "@/components/SyncStatus";
@@ -34,17 +29,13 @@ import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
  * (`accuracyByCategory`) so the two cannot disagree about it.
  */
 export default function CategoriesScreen() {
-  const filter = useSyncExternalStore(subscribeProgress, getFilter, getFilter);
-  const cachedCounts = useSyncExternalStore(
-    subscribeCaches,
-    readCountsCache,
-    readCountsCache,
-  );
+  const filter = usePersistedStore(filterStore);
+  const cachedCounts = usePersistedStore(countsCacheStore);
   const { isAuthenticated } = useConvexAuth();
   const countRows = useQuery(countsRef, {});
   const stats = useQuery(myStatsRef, isAuthenticated ? {} : "skip");
 
-  const selected = useMemo(() => new Set(asCategoryKeys(filter)), [filter]);
+  const selected = useMemo(() => new Set(filter), [filter]);
 
   const rows = countRows ?? cachedCounts;
 
@@ -69,12 +60,12 @@ export default function CategoriesScreen() {
       const next = selected.has(key)
         ? filter.filter((k) => k !== key)
         : [...filter, key];
-      updateFilter(next);
+      filterStore.set(next);
     },
     [filter, selected],
   );
 
-  const clear = useCallback(() => updateFilter([]), []);
+  const clear = useCallback(() => filterStore.set([]), []);
 
   const done = useCallback(() => {
     // The quiz keys its drawn stream on the filter, so returning to it has to

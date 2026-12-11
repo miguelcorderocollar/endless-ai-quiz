@@ -85,6 +85,19 @@ describe("hydrateOutbox", () => {
   });
 });
 
+describe("hydrateOutbox race", () => {
+  it("keeps an answer enqueued before hydration and the queue already on disk", async () => {
+    store.set("endless-ai:answer-outbox:v1", JSON.stringify([event({ eventId: "old", at: 1 })]));
+    vi.resetModules();
+    const { enqueueAnswer, hydrateOutbox, getOutboxSnapshot } = await import("./outbox");
+    const hydrating = hydrateOutbox();
+    enqueueAnswer(event({ eventId: "new", at: 2 }));
+    await hydrating;
+    expect(getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual(["old", "new"]);
+    expect(JSON.parse(store.get("endless-ai:answer-outbox:v1") ?? "[]")).toHaveLength(2);
+  });
+});
+
 describe("drainOutbox on AsyncStorage", () => {
   it("sends in record order, stops at the first transient failure and parks the rest", async () => {
     const { drainOutbox, enqueueAnswer, getOutboxSnapshot } = await load();
