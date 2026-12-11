@@ -225,11 +225,88 @@ there is no migration). Round only to show a rating, with `displayRating` in
 plays simulated players through the real draw and Elo to show where each skill
 level settles.
 
-The K-factor is 40 for a player's first 30 answers and 24 after (`kFactor`),
-read from the answer count already stored (`SavedProgress.answered`,
-`userStats.serverAnswered`), so no schema change. It is the cold-start rule
-only; placement by question difficulty and a per-player uncertainty are left
-to #120.
+**Placement (#66, #120).** A new player's rating is a guess, so the first
+answers should move it a lot and later ones should not. `kFactor(answered)` in
+`src/lib/quiz/elo.ts` is the one function that owns it:
+
+    K(n) = 24 + 200 / (1 + n / 10)        n = answers already given
+
+That is 224 for the first answer, 124 at the tenth, 74 at the thirtieth, 42 at
+the hundredth and 28 at the five-hundredth, settling to 24. #66 shipped 40 for
+30 answers then 24; this replaces its step. `scoreAnswer`, and so `applyAnswer`,
+Convex's `answers.answer` and the landing sample, all reach it; nothing else
+restates a K.
+
+*Which count.* The server counts `userStats.serverAnswered`, the answers it has
+scored itself. A client counts `SavedProgress.answered`, everything the device
+played. They agree for an account that only plays here. They diverge in two
+places, both safe because the server's rating wins on every reconcile
+(`lastRating` after a drain, `syncOnSignIn`):
+
+- A guest who signs in is seeded with their totals but not their rating
+  (`claimProgress` never imports a client rating): the account is 1000 with
+  `serverAnswered: 0`, so the server places them again with K=224. The app
+  takes the server's 1000 at sign-in, so its optimistic updates start from the
+  same number; its `answered` stays the device count, so until the first batch
+  drains its optimistic steps are smaller than the server's. We chose to
+  re-place instead of trusting the device history: the device number is
+  untrusted, and a fast re-placement is cheap.
+- A user with events but no rollup (they predate `userStats`) is counted from
+  their folded events on their next answer, not from zero; the same fold seeds
+  the rollup, so it is paid once.
+
+*Research.* The question was whether to build an uncertainty model or to tune
+the K we have. A rating's uncertainty after `n` games shrinks roughly as
+`1/sqrt(n)` (its variance as `1/n`), which is what Glickman's Glicko makes
+explicit with a rating deviation `RD` that starts at 350 and falls with every
+game, and shrinks the update step with it
+(<http://www.glicko.net/glicko/glicko.pdf>; Glicko-2 adds a volatility term,
+<http://www.glicko.net/glicko/glicko2.pdf>). TrueSkill does the same with a
+Gaussian sigma per player (Herbrich, Minka and Graepel, NIPS 2006). Chess
+federations approximate it with a K that depends on games played (FIDE: 40
+for a player's first 30 games). Computerized adaptive tests do it by
+selecting items near the current ability estimate and shrinking the step with
+each answer (van der Linden and Glas, *Computerized Adaptive Testing*, 2000).
+
+We did not build Glicko. It needs a stored `RD` (and a clock to inflate it), a
+schema change on `userStats` and a second number on the web, in the app and on
+the landing sample, to buy what the answer count already carries: this game has
+no rating period and no long absences, so `n` is a fair stand-in for `RD`. The
+hyperbolic schedule has the same shape as Glicko's step (large, then roughly
+`1/n`), needs no stored field and no migration, and old progress loads as it
+is, because `answered` and `serverAnswered` already exist.
+
+*Constants, measured.* The acceptance bar is: a perfect player reaches 1600
+within 30 answers, and a random guesser does not pass 1100. `npm run simulate`
+(200 players, the real bank) gave, after 30 answers:
+
+| player | flat 24 | #66 step 40/24 | placement |
+|---|---|---|---|
+| random guesser | 869 | 819 | 724 (max 988) |
+| 70% accurate | 1108 | 1150 | 1230 |
+| 85% accurate | 1189 | 1264 | 1435 |
+| perfect | 1276 | 1391 | 1692 (min 1604) |
+| true skill 1400 | 1197 | 1267 | 1387 |
+| true skill 1800 | 1266 | 1371 | 1622 |
+
+A grid over `K0 = 24 + A` and half-life `h` (A 120-260, h 4-12) showed the
+trade: a larger A or h places a strong player faster but widens the error of
+a middle player at 30 answers (RMSE vs true skill 1200 about 70 at A=160, h=6,
+about 94 at A=200, h=12). A=200, h=10 clears the 1600 bar for every simulated
+perfect player with a margin and keeps a guesser under 1000, and its long-run
+spread is the same as before (about 50 RMSE at 300 answers). A linear taper
+needed a higher start for the same result, and #66's step left a perfect
+player at 1391.
+
+*The draw is unchanged.* #120's scope also asked for a draw that spreads
+difficulty during placement. We tried a wider match (sigma 350) and a stretch
+(aim 200-300 above the rating) in the placement window. A perfect player gained
+about 55 points after 30 answers at the same K, and a guesser's best rating
+rose by about 50, because the bank holds 40 questions above d3 and the extra
+spread mostly serves up questions the player cannot yet separate. The
+exploration share (15%) and the sigma of 250 already spread the draw, so the
+extra rule was dropped rather than shipped for a gain a K change gives for free.
+Revisit it when the bank has more hard questions.
 
 ### 8. Leaderboard and integrity
 

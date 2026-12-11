@@ -26,10 +26,11 @@ import { getProgress, updateProgress } from "./progress";
  * mutations (rename, reset).
  *
  * The rule that matters, and it is the one people get wrong: **a brand-new
- * account is seeded from this device, an existing one overwrites it.**
+ * account is seeded from this device's totals (not its rating), an existing one overwrites it.**
  *
- *   - New account (no `userStats`): local rating/answered/correct become the
- *     server's. You keep everything you played as a guest.
+ *   - New account (no `userStats`): local answered/correct become the
+ *     server's, and the rating restarts at 1000 with placement K (#120): the
+ *     server never trusts a client-chosen rating. The device takes the server's.
  *   - Existing account (`seeded: false`): the server already has an Elo and a
  *     done list from other devices. Local totals are discarded and the device
  *     is reconciled to the server, otherwise signing in on a second phone would
@@ -71,7 +72,16 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
       answered: local.answered,
       correct: local.correct,
     });
-    if (result.seeded) return; // new account: server now mirrors the device
+    if (result.seeded) {
+      // New account: the server keeps the device's totals but not its rating
+      // (it never imports a client-chosen one), so the account starts at 1000
+      // with placement K (#120). Take that rating now, so the optimistic
+      // updates start from the number the server will score from instead of
+      // jumping when the first batch drains. `answered` stays the device count.
+      const stats = await client.query(myStatsRef, {});
+      if (stats) updateProgress({ ...getProgress(), rating: stats.rating });
+      return;
+    }
 
     // Existing account: the server is truth, so overwrite the device cache.
     const [stats, completed] = await Promise.all([

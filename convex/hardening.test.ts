@@ -10,7 +10,7 @@ import { authCallbacks } from "./auth";
 import { OUTBOX_CAP } from "../src/lib/answers/outboxCore";
 import { normalizeDisplayName } from "./users";
 import { ANSWER_BUCKET_CAPACITY, rateLimiter, resetUserRateLimits } from "./rateLimits";
-import { STARTING_ELO } from "../src/lib/quiz/elo";
+import { STARTING_ELO, kFactor } from "../src/lib/quiz/elo";
 import { runDrain } from "../src/lib/answers/outboxCore";
 
 const modules = import.meta.glob("./**/*.*s");
@@ -206,6 +206,27 @@ it("conservatively initializes eligibility on legacy stats without counting impo
     expect(await user.query(api.answers.myStats)).toMatchObject({ serverAnswered: seeded ? 1 : 101 });
     expect(await user.query(api.stats.population)).toMatchObject({ count: seeded ? 0 : 1 });
   }
+});
+
+it("scores a user with events but no rollup at their folded answer count, not as a new player (#120)", async () => {
+  const { t, userId, questionId, answer } = await setup();
+  const events = 100;
+  await t.run(async (ctx) => {
+    for (let i = 0; i < events; i++) {
+      await ctx.db.insert("answerEvents", {
+        userId, questionId, category: "concepts", difficulty: 1, correct: true,
+        ratingBefore: 1500, ratingAfter: 1500, createdAt: 1000 + i,
+      });
+    }
+  });
+  const result = await answer("after-fold");
+  // d1 is rated 800: expected = 1/(1+10^((800-1500)/400)); the move is K(100) x (1 - expected).
+  const expected = 1 / (1 + 10 ** ((800 - 1500) / 400));
+  expect(result.ratingBefore).toBe(1500);
+  expect(result.ratingAfter - result.ratingBefore).toBeCloseTo(kFactor(events) * (1 - expected), 6);
+  expect(await t.run((ctx) => ctx.db.query("userStats").collect())).toMatchObject([
+    { answered: events + 1, serverAnswered: events + 1 },
+  ]);
 });
 
 it("preserves a capped guest claim and clamps invalid correct counts", async () => {

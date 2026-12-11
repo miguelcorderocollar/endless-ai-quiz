@@ -12,7 +12,7 @@
 import type { Question } from "../questions/schema";
 import { EMPTY_PROGRESS, type SavedProgress } from "./progress";
 import { applyAnswer, nextQuestion } from "./core";
-import { difficultyRating, displayRating, tierFor } from "./elo";
+import { difficultyRating, displayRating, kFactor, tierFor } from "./elo";
 
 /** Chance of answering a given question right. `random` is unused by today's players; it is there for stochastic ones. */
 export type Player = (question: Pick<Question, "difficulty">, random: () => number) => number;
@@ -46,6 +46,12 @@ export function simulateRun(
   answers: number,
   random: () => number,
   start: SavedProgress = EMPTY_PROGRESS,
+  /**
+   * Replace the K schedule, to measure the shipped one against a baseline on
+   * the same seeds. The move is the shared `applyAnswer` move, rescaled by
+   * `k(answered) / kFactor(answered)`, so no Elo maths is restated here.
+   */
+  k?: (answered: number) => number,
 ): RunResult {
   let progress = start;
   const seen = new Set<string>();
@@ -55,17 +61,30 @@ export function simulateRun(
     if (!q) break;
     seen.add(q.id);
     const correct = random() < player(q, random);
-    progress = applyAnswer(progress, { question: q, correct, now: i });
+    const before = progress;
+    progress = applyAnswer(before, { question: q, correct, now: i });
+    if (k) {
+      const scale = k(before.answered) / kFactor(before.answered);
+      progress = { ...progress, rating: Math.max(0, before.rating + (progress.rating - before.rating) * scale) };
+    }
     ratings.push(progress.rating);
   }
   return { ratings, answered: ratings.length };
 }
+
+/** Answers that count as placement when reporting where a new player landed (#120). */
+export const PLACEMENT_WINDOW = 30;
 
 type Summary = {
   /** Mean rating over the last `window` answers, averaged across players. */
   settled: number;
   min: number;
   max: number;
+  /** Mean rating after `placementAnswers` answers: where placement left the player. */
+  placed: number;
+  /** Lowest and highest rating any player had after `placementAnswers` answers. */
+  placedMin: number;
+  placedMax: number;
   /** Share of players whose final rating reached each tier name. */
   tiers: Record<string, number>;
   /** Mean answer index (1-based) at which a player first reached `reachTarget`, or null if none did. */
@@ -77,7 +96,9 @@ export function summarize(
   runs: RunResult[],
   window = 100,
   reachTarget = Infinity,
+  placementAnswers = PLACEMENT_WINDOW,
 ): Summary {
+  const placedAt = runs.map((r) => r.ratings[Math.min(placementAnswers, r.ratings.length) - 1] ?? 0);
   const finals = runs.map((r) => {
     const tail = r.ratings.slice(-window);
     return tail.reduce((a, b) => a + b, 0) / Math.max(1, tail.length);
@@ -95,6 +116,9 @@ export function summarize(
     settled: finals.reduce((a, b) => a + b, 0) / finals.length,
     min: Math.min(...finals),
     max: Math.max(...finals),
+    placed: placedAt.reduce((a, b) => a + b, 0) / placedAt.length,
+    placedMin: Math.min(...placedAt),
+    placedMax: Math.max(...placedAt),
     tiers,
     meanAnswersToTarget: hits.length ? hits.reduce((a, b) => a + b, 0) / hits.length : null,
     reached: hits.length / runs.length,

@@ -1,12 +1,27 @@
 export const STARTING_ELO = 1000;
+/** The settled K: what a player with a long history moves by. */
 const K_FACTOR = 24;
-/** Cold start (#66): a new player's first answers move the rating further, so it finds its level sooner. */
-const K_PLACEMENT = 40;
-const PLACEMENT_ANSWERS = 30;
+/**
+ * Placement (#120): extra K for a new player, shrinking as answers accumulate.
+ * `K(n) = 24 + 200 / (1 + n / 10)`, so the first answer moves ~224 x (result -
+ * expected), the 10th ~124, the 30th ~74 and the 100th ~42. A rating's
+ * uncertainty falls roughly as 1/n (Glicko's RD, TrueSkill's sigma), and the
+ * Elo step that matches it falls the same way, with no cliff where a fixed
+ * 30-answer switch used to sit. The constants were fitted on the simulated
+ * players in `npm run simulate`; docs/architecture.md section 7 has the
+ * reasoning and the numbers.
+ */
+const K_PLACEMENT = 200;
+const PLACEMENT_HALF_LIFE = 10;
 
-/** Elo K for a player who has already given `answered` answers. */
+/**
+ * Elo K for a player who has already given `answered` answers. The one place
+ * the schedule lives, so the web, the app, Convex and the landing sample agree.
+ * A count that is not a usable number (NaN, negative) counts as settled.
+ */
 export function kFactor(answered: number): number {
-  return answered < PLACEMENT_ANSWERS ? K_PLACEMENT : K_FACTOR;
+  if (!Number.isFinite(answered) || answered < 0) return K_FACTOR;
+  return K_FACTOR + K_PLACEMENT / (1 + answered / PLACEMENT_HALF_LIFE);
 }
 const MIN_ELO = 0;
 
@@ -41,7 +56,7 @@ export function scoreAnswer(
   difficulty: number,
   correct: boolean,
   /** Answers already given; selects the K schedule. Omitted means settled (the base K). */
-  answered: number = PLACEMENT_ANSWERS,
+  answered: number = Number.POSITIVE_INFINITY,
 ): EloResult {
   const questionRating = difficultyRating(difficulty);
   const expected = 1 / (1 + 10 ** ((questionRating - playerRating) / 400));
