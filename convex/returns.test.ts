@@ -44,6 +44,7 @@ describe("guest branches", () => {
     expect(await t.query(api.answers.myCompleted, {})).toEqual([]);
     expect(await t.query(api.answers.myRecent, {})).toEqual([]);
     expect(await t.query(api.stats.history, {})).toEqual([]);
+    expect(await t.query(api.users.resetStatus, {})).toEqual({ pending: false });
   });
 
   it("returns null from me for an identity whose user row is gone", async () => {
@@ -82,7 +83,7 @@ describe("signed-in branches", () => {
     expect(await authed.query(api.answers.myRecent, { limit: 5 })).toEqual([]);
     expect(await authed.query(api.stats.history, {})).toEqual([]);
     expect(await authed.mutation(api.answers.ensureStats, {})).toEqual({ created: false });
-    expect(await authed.mutation(api.users.resetProgress, {})).toEqual({ events: 0, stats: 0 });
+    expect(await authed.mutation(api.users.resetProgress, {})).toEqual({ events: 0, stats: 0, done: true });
   });
 
   it("played account: every read returns its populated shape", async () => {
@@ -106,7 +107,7 @@ describe("signed-in branches", () => {
     expect(history[0]).toEqual({ t: expect.any(Number), r: expect.any(Number) });
     expect(await authed.mutation(api.answers.ensureStats, {})).toEqual({ created: false });
 
-    expect(await authed.mutation(api.users.resetProgress, {})).toEqual({ events: 2, stats: 1 });
+    expect(await authed.mutation(api.users.resetProgress, {})).toEqual({ events: 2, stats: 1, done: true });
     expect(await authed.query(api.answers.myStats, {})).toBeNull();
   });
 
@@ -130,9 +131,7 @@ describe("signed-in branches", () => {
     expect(await t.run((ctx) => ctx.db.query("userStats")
       .withIndex("by_user", (q) => q.eq("userId", userId)).unique())).toMatchObject({ answered: 1 });
   });
-  // history's downsample branch (> 500 points) is not driven here: it needs a
-  // second `.paginate()` in one query, which Convex rejects (pre-existing,
-  // reported on #179). Its points have the same shape as the branch above.
+  // history's downsample branch (> 500 points) is driven in limits.test.ts.
 });
 
 describe("question counts and the publish pipeline", () => {

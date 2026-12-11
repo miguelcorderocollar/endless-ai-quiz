@@ -1,12 +1,13 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { optionalUser } from "./access";
+import { historyStart, recentHistory } from "./lib/history";
 
 import { bucketForRating, HISTOGRAM_BINS } from "../src/lib/quiz/histogram";
 
 /**
  * Stats reads (#11). Everything here derives from userStats (one doc per
- * user) or bounded event pages — never a global event scan. Population math
+ * user) or one bounded read of the caller's events — never a global event scan. Population math
  * caps at 5000 ratings with `capped: true` past that; the aggregate component
  * (#8) takes over for exact global rank at real scale.
  *
@@ -25,17 +26,10 @@ export const history = query({
   handler: async (ctx) => {
     const userId = await optionalUser(ctx);
     if (!userId) return [];
-    const points: { t: number; r: number }[] = [];
-    let cursor: string | null = null;
-    for (let pages = 0; pages < 40 && points.length < 20000; pages++) {
-      const page = await ctx.db
-        .query("answerEvents")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .paginate({ cursor, numItems: 500 });
-      for (const e of page.page) points.push({ t: e.createdAt, r: e.ratingAfter });
-      if (page.isDone) break;
-      cursor = page.continueCursor;
-    }
+    // One bounded read of the newest events (#65), never a paginate loop.
+    const since = historyStart(await ctx.db.get(userId));
+    const points = (await recentHistory(ctx, userId, since))
+      .map((e) => ({ t: e.createdAt, r: e.ratingAfter }));
     if (points.length <= HISTORY_POINTS) return points;
     const stride = points.length / HISTORY_POINTS;
     return points.filter((_, i) => Math.floor(i % stride) === 0);

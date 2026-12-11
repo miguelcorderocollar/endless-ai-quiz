@@ -50,7 +50,7 @@ export async function currentSessionId(ctx: Ctx) {
 }
 
 /** The caller's user doc, or throws unless signed in with a usable account. */
-async function requireUserDoc(ctx: Ctx): Promise<Doc<"users">> {
+export async function requireUserDoc(ctx: Ctx): Promise<Doc<"users">> {
   const userId = await requireAuthUserId(ctx);
   const user = await ctx.db.get(userId);
   if (!user || user.deletionStartedAt !== undefined) {

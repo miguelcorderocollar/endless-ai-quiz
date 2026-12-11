@@ -5,7 +5,11 @@ import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { rateLimiter } from "./rateLimits";
 import schema, { questionFields } from "./schema";
-import { optionalUser, requireUser } from "./access";
+import { optionalUser, requireUserDoc } from "./access";
+import {
+  type CategoryCount, type Fold, beforeReset, foldAnswer, foldEvents, historyStart,
+  rebuildMissingStats, recentHistory, roundDelta, statsFromFold, userEvents,
+} from "./lib/history";
 import { grade } from "../src/lib/quiz/core";
 import { STARTING_ELO, scoreAnswer } from "../src/lib/quiz/elo";
 
@@ -75,7 +79,10 @@ export const answer = mutation({
     delta: v.number(), deduped: v.boolean(),
   }),
   handler: async (ctx, args) => {
-    const userId = await requireUser(ctx);
+    const user = await requireUserDoc(ctx);
+    const userId = user._id;
+    // Events retired by a pending reset are invisible to every read below.
+    const since = historyStart(user);
 
     const question = await ctx.db
       .query("questions")
@@ -94,23 +101,18 @@ export const answer = mutation({
         )
         .take(1)
         .then((rows) => rows[0]);
-      if (replayed) {
+      if (replayed && !beforeReset(replayed, since)) {
         return {
           correct: replayed.correct,
           ratingBefore: replayed.ratingBefore,
           ratingAfter: replayed.ratingAfter,
-          delta:
-            Math.round((replayed.ratingAfter - replayed.ratingBefore) * 10) / 10,
+          delta: roundDelta(replayed.ratingBefore, replayed.ratingAfter),
           deduped: true,
         };
       }
     }
 
-    const recent = await ctx.db
-      .query("answerEvents")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .order("desc")
-      .take(1);
+    const recent = await userEvents(ctx, userId, since).order("desc").take(1);
     const last = recent[0] ?? null;
     // Prefer the rollup: identical to the latest event for event-derived
     // users, and honors a seeded claim (lazy signup) that has no events yet.
@@ -124,7 +126,7 @@ export const answer = mutation({
     const legacySeed = stats?.seeded && stats.serverAnswered === undefined;
     const ratingBefore = legacySeed ? STARTING_ELO : stats?.rating ?? last?.ratingAfter ?? STARTING_ELO;
 
-    const lastSame =
+    const sameQuestion =
       last && last.questionId === question._id
         ? last
         : (
@@ -136,6 +138,7 @@ export const answer = mutation({
               .order("desc")
               .take(1)
           )[0] ?? null;
+    const lastSame = sameQuestion && !beforeReset(sameQuestion, since) ? sameQuestion : null;
     const { correct } = grade(question, args.picked);
     // Same outcome within 5s of the previous event for this question means a
     // network retry, not a new attempt — return the previous result without
@@ -154,7 +157,7 @@ export const answer = mutation({
         correct: lastSame.correct,
         ratingBefore: lastSame.ratingBefore,
         ratingAfter: lastSame.ratingAfter,
-        delta: Math.round((lastSame.ratingAfter - lastSame.ratingBefore) * 10) / 10,
+        delta: roundDelta(lastSame.ratingBefore, lastSame.ratingAfter),
         deduped: true,
       };
     }
@@ -166,23 +169,25 @@ export const answer = mutation({
     // events, folded once here and handed to `upsertStats` so the fold is not
     // paid twice; counting 0 would score their next answer as a brand new
     // player's.
-    const folded = !stats && last ? await foldUserEvents(ctx, userId) : null;
+    const folded = !stats && last ? await foldEvents(ctx, userId, since) : null;
     const answeredBefore = legacySeed
       ? 0
       : stats
         ? stats.serverAnswered ?? (stats.seeded ? 0 : stats.answered)
         : folded?.answered ?? 0;
-    const { delta, rating } = scoreAnswer(
+    const { rating } = scoreAnswer(
       ratingBefore,
       question.difficulty,
       correct,
       answeredBefore,
     );
-    const now = Date.now();
+    // Strictly after a pending reset, even within its millisecond, or the
+    // reads that skip retired events would skip this one too.
+    const now = since === undefined ? Date.now() : Math.max(Date.now(), since + 1);
 
     // Stats before the event insert: the first-answer fold must not include
     // this answer (it applies it itself), or it would count twice.
-    await upsertStats(ctx, userId, {
+    await upsertStats(ctx, userId, since, {
       rating,
       correct,
       category: question.category,
@@ -205,7 +210,8 @@ export const answer = mutation({
       correct,
       ratingBefore,
       ratingAfter: rating,
-      delta: Math.round(delta * 10) / 10,
+      // The actual move (the MIN_ELO floor can clip it), rounded like the dedupe paths.
+      delta: roundDelta(ratingBefore, rating),
       deduped: false,
     };
   },
@@ -236,38 +242,9 @@ export const ensureStats = mutation({
   args: {},
   returns: v.object({ created: v.boolean() }),
   handler: async (ctx) => {
-    const userId = await requireUser(ctx);
-    const existing = await ctx.db
-      .query("userStats")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .take(1);
-    if (existing.length > 0) return { created: false };
-
-    const anyEvent = await ctx.db
-      .query("answerEvents")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .take(1);
-    if (anyEvent.length === 0) return { created: false };
-
-    const folded = await foldUserEvents(ctx, userId);
-    const last = await ctx.db
-      .query("answerEvents")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .order("desc")
-      .take(1);
-
-    await ctx.db.insert("userStats", {
-      userId,
-      rating: last[0]?.ratingAfter ?? STARTING_ELO,
-      answered: folded.answered,
-      serverAnswered: folded.answered,
-      correct: folded.correct,
-      streak: folded.trailingStreak,
-      bestStreak: folded.bestStreak,
-      byCategory: folded.byCategory,
-      updatedAt: Date.now(),
-    });
-    return { created: true };
+    const user = await requireUserDoc(ctx);
+    const created = await rebuildMissingStats(ctx, user._id, historyStart(user));
+    return { created };
   },
 });
 
@@ -275,7 +252,8 @@ export const ensureStats = mutation({
  * Distinct public questionIds the current user answered correctly.
  * Guests get []. Used on login to replace device-local completed ids when
  * the account already existed, so the existing account stays visible instead
- * of the guest's local list. Paginated like the stats fold (20k cap).
+ * of the guest's local list. One bounded read of the newest HISTORY_CAP
+ * events (#65), then one lookup per distinct question.
  */
 export const myCompleted = query({
   args: {},
@@ -283,33 +261,13 @@ export const myCompleted = query({
   handler: async (ctx) => {
     const userId = await optionalUser(ctx);
     if (!userId) return [];
-    const seen = new Set<string>();
-    const out: string[] = [];
-    let cursor: string | null = null;
-    for (let pages = 0; pages < 40; pages++) {
-      const page = await ctx.db
-        .query("answerEvents")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .paginate({ cursor, numItems: 500 });
-      const correctEvents = page.page.filter((e) => e.correct);
-      const questions = await Promise.all(
-        correctEvents.map((e) => ctx.db.get(e.questionId)),
-      );
-      for (const q of questions) {
-        const publicId = q?.questionId;
-        if (publicId && !seen.has(publicId)) {
-          seen.add(publicId);
-          out.push(publicId);
-        }
-      }
-      if (page.isDone) break;
-      cursor = page.continueCursor;
-    }
-    return out;
+    const since = historyStart(await ctx.db.get(userId));
+    const events = await recentHistory(ctx, userId, since);
+    const correctIds = [...new Set(events.filter((e) => e.correct).map((e) => e.questionId))];
+    const questions = await Promise.all(correctIds.map((id) => ctx.db.get(id)));
+    return questions.flatMap((q) => (q ? [q.questionId] : []));
   },
 });
-
-type CategoryCount = { category: string; answered: number; correct: number };
 
 /**
  * The caller's most recent attempts, newest first (both verdicts, capped).
@@ -328,11 +286,8 @@ export const myRecent = query({
     const userId = await optionalUser(ctx);
     if (!userId) return [];
     const n = Math.min(Math.max(args.limit ?? 100, 1), 200);
-    const events = await ctx.db
-      .query("answerEvents")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .order("desc")
-      .take(n);
+    const since = historyStart(await ctx.db.get(userId));
+    const events = await userEvents(ctx, userId, since).order("desc").take(n);
     const questions = await Promise.all(
       events.map((e) => ctx.db.get(e.questionId)),
     );
@@ -347,16 +302,17 @@ export const myRecent = query({
 
 /**
  * Maintains the per-user rollup transactionally with the event insert.
- * First call for a pre-stats user folds their existing events once (bounded
- * paginated scan, then every later answer is O(1)). Streak counts the current
+ * First call for a pre-stats user folds their existing events once (one
+ * bounded read, then every later answer is O(1)). Streak counts the current
  * correct-in-a-row run; a wrong answer resets it.
  */
 async function upsertStats(
   ctx: MutationCtx,
   userId: Id<"users">,
+  since: number | undefined,
   answer: { rating: number; correct: boolean; category: string; now: number },
   /** The fold, when the caller already paid for it; only read if the rollup is missing. */
-  alreadyFolded: Awaited<ReturnType<typeof foldUserEvents>> | null = null,
+  alreadyFolded: Fold | null = null,
 ) {
   const existing = await ctx.db
     .query("userStats")
@@ -365,21 +321,13 @@ async function upsertStats(
     .then((rows) => rows[0]);
 
   if (!existing) {
-    const folded = alreadyFolded ?? (await foldUserEvents(ctx, userId));
-    await ctx.db.insert("userStats", {
-      userId,
-      rating: answer.rating,
-      answered: folded.answered + 1,
-      serverAnswered: folded.answered + 1,
-      correct: folded.correct + (answer.correct ? 1 : 0),
-      streak: answer.correct ? folded.trailingStreak + 1 : 0,
-      bestStreak: Math.max(
-        folded.bestStreak,
-        answer.correct ? folded.trailingStreak + 1 : 0,
-      ),
-      byCategory: bumpCategory(folded.byCategory, answer.category, answer.correct),
-      updatedAt: answer.now,
-    });
+    const folded = alreadyFolded ?? (await foldEvents(ctx, userId, since));
+    // A copy: the caller's fold is not this answer's to change.
+    const withAnswer = foldAnswer(
+      { ...folded, byCategory: folded.byCategory.map((c) => ({ ...c })) },
+      { correct: answer.correct, category: answer.category, ratingAfter: answer.rating },
+    );
+    await ctx.db.insert("userStats", statsFromFold(userId, withAnswer, answer.now));
     return;
   }
 
@@ -410,50 +358,4 @@ function bumpCategory(
     next.push({ category, answered: 1, correct: correct ? 1 : 0 });
   }
   return next;
-}
-
-/**
- * One-time fold for users whose events predate userStats. Paginated so no
- * single call reads unbounded history; 20k events covers ~20 years of daily
- * play, after which the oldest history stays in the log but leaves the rollup.
- */
-async function foldUserEvents(ctx: MutationCtx, userId: Id<"users">) {
-  let answered = 0;
-  let correct = 0;
-  let bestStreak = 0;
-  let trailingStreak = 0;
-  const byCategory: CategoryCount[] = [];
-  let cursor: string | null = null;
-
-  for (let pages = 0; pages < 40; pages++) {
-    const page = await ctx.db
-      .query("answerEvents")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .paginate({ cursor, numItems: 500 });
-    for (const e of page.page) {
-      answered += 1;
-      if (e.correct) {
-        correct += 1;
-        trailingStreak += 1;
-        bestStreak = Math.max(bestStreak, trailingStreak);
-      } else {
-        trailingStreak = 0;
-      }
-      const entry = byCategory.find((c) => c.category === e.category);
-      if (entry) {
-        entry.answered += 1;
-        if (e.correct) entry.correct += 1;
-      } else {
-        byCategory.push({
-          category: e.category,
-          answered: 1,
-          correct: e.correct ? 1 : 0,
-        });
-      }
-    }
-    if (page.isDone) break;
-    cursor = page.continueCursor;
-  }
-
-  return { answered, correct, bestStreak, trailingStreak, byCategory };
 }

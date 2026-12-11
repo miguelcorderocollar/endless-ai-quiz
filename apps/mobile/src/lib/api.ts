@@ -193,9 +193,12 @@ export const setDisplayName = makeFunctionReference<
  * per-category accuracy and the done list all go. The account, handle and role
  * stay. The web only offers this behind a "danger zone" confirmation, and so
  * does this — see the profile.
+ *
+ * A long history is deleted in batches after this returns (#65), but the
+ * server already reads it as empty, so `done: false` needs no waiting.
  */
 export const resetProgress = makeFunctionReference<
   "mutation",
   Record<string, never>,
-  { events: number; stats: number }
+  { events: number; stats: number; done: boolean }
 >("users:resetProgress");
