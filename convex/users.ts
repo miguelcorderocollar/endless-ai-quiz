@@ -12,6 +12,7 @@ import { roleValidator } from "./schema";
 import { STARTING_ELO } from "../src/lib/quiz/elo";
 
 import { beginUserDeletion, deleteUserBatch } from "./lib/deleteUser";
+import { removeRollups } from "./lib/rollups";
 
 const HANDLE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
@@ -207,6 +208,8 @@ export const resetProgress = mutation({
       await ctx.db.delete(doc._id);
       stats++;
     }
+    // The progress rollup and histogram slot go with the stats (#108).
+    await removeRollups(ctx, userId);
 
     // A reset while an earlier one is still cleaning up moves the stamp
     // forward and starts a second chain beside the first. That is safe: each

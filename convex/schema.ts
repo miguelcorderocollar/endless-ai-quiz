@@ -123,4 +123,42 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_rating", ["rating"])
     .index("by_serverAnswered", ["serverAnswered"]),
+
+  /**
+   * Per-user progress rollup (#108, architecture decision 6), one doc per
+   * user, read by a new device (once) and the profile instead of scanning
+   * `answerEvents`. Every array is bounded: `doneIds` by the bank (public ids,
+   * not `Id<"questions">`, which would be four times larger), `points` by
+   * `SERIES_MAX_POINTS` and `recent` by `RECENT_MAX` (`convex/lib/rollups.ts`).
+   * A maximal doc is measured in `convex/rollups.test.ts`. A new table, so
+   * existing deployments need no migration; #111 backfills it.
+   */
+  userProgress: defineTable({
+    userId: v.id("users"),
+    /** Public question ids answered correctly at least once, oldest first. */
+    doneIds: v.array(v.string()),
+    /** Downsampled rating after each answer; see `RatingSeries`. */
+    ratingSeries: v.object({
+      stride: v.number(),
+      pending: v.number(),
+      points: v.array(v.object({ at: v.number(), rating: v.number() })),
+    }),
+    /** The last answers, newest first. */
+    recent: v.array(v.object({ questionId: v.string(), correct: v.boolean(), at: v.number() })),
+    /** Where this player is counted in `ratingHistogram`; absent while not eligible. */
+    histogramSlot: v.optional(v.object({ shard: v.number(), bucket: v.number() })),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+
+  /**
+   * Eligible players per rating bin (#108), one doc per shard. Bins follow
+   * `src/lib/quiz/histogram.ts`; a read sums every shard. Powers percentiles
+   * and the web's "you'd be #X" without scanning `userStats`.
+   */
+  ratingHistogram: defineTable({
+    shard: v.number(),
+    buckets: v.array(v.number()),
+    total: v.number(),
+    updatedAt: v.number(),
+  }).index("by_shard", ["shard"]),
 });
