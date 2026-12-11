@@ -167,11 +167,20 @@ One tap, no passwords, no reset or verification emails to build, and one
 account per Google identity, which raises the cost of fake accounts. Apple
 sign-in becomes mandatory once iOS offers Google (App Store guideline 4.8).
 
-Risk: the documented Convex Auth Expo path uses an in-app browser for OAuth.
-Native Google sign-in (`@react-native-google-signin/google-signin`, which
-Expo now recommends) needs either a supported Convex Auth flow or a custom
-provider that verifies the Google ID token on the server. **Prove this first.**
-It is the riskiest step on the roadmap.
+Decided by the spike (#112), in full in [`auth-google.md`](auth-google.md): the
+app takes a Google ID token from the OS through
+`@react-native-google-signin/google-signin` and calls
+`signIn("google-id-token", { idToken })`. A custom `ConvexCredentials`
+provider in `convex/auth.ts` verifies the token's signature against Google's
+keys, plus its issuer, audience, expiry and verified email, and signs in the
+account keyed by Google's `sub`. Convex Auth has no native-token flow of its
+own: v1's providers redirect, and v2's Google method does too (convex-auth
+#927 is the open request). The browser redirect with an `endlessai://` deep
+link stays as the fallback. It is off until `GOOGLE_ID_TOKEN_AUDIENCES` is set
+on the deployment. Google Cloud setup (a web client, Android clients for the
+EAS, Play and debug SHA-1s, and an iOS client later) is the owner checklist in
+that doc. The custom provider keeps us on Convex Auth 0.0.x until v2 accepts
+native tokens.
 
 Existing email/password accounts: hide password signup, keep the provider long
 enough to link or migrate the few existing accounts, then remove it.

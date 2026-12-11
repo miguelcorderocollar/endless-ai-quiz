@@ -13,6 +13,7 @@ import type * as answers from "../answers.js";
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
 import type * as lib_deleteUser from "../lib/deleteUser.js";
+import type * as lib_googleIdToken from "../lib/googleIdToken.js";
 import type * as lib_history from "../lib/history.js";
 import type * as questions from "../questions.js";
 import type * as rateLimits from "../rateLimits.js";
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   http: typeof http;
   "lib/deleteUser": typeof lib_deleteUser;
+  "lib/googleIdToken": typeof lib_googleIdToken;
   "lib/history": typeof lib_history;
   questions: typeof questions;
   rateLimits: typeof rateLimits;
