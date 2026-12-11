@@ -81,7 +81,6 @@ function Play({ filter }: { filter: string[] }) {
         run: startRun(localBank(), {
           done: getProgress().completed,
           categories,
-          rating: getProgress().rating,
           random: Math.random,
         }),
       };

@@ -298,6 +298,8 @@ bank does not move backend code.
 
 ## The native build (`apps/mobile`, issue #18)
 
+**Publish the bank before shipping an app bank that adds questions (#106).** The app plays from its bundled `bank.json` and sends signed-in answers to Convex, which re-grades them. A question Convex does not know is rejected as `Unknown question.` and dropped by the outbox, so run `npx tsx scripts/publish.mts --prod` before releasing an APK whose bank has new ids.
+
 A third target, and the only one whose backend URL cannot be changed after the
 fact. Add it to the identities table when it actually ships:
 

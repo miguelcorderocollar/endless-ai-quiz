@@ -97,6 +97,6 @@ export async function refreshRemoteBank(
   }
 }
 
-// The draw is not here. `drawPage` in `@shared/lib/quiz/core` takes this bank
-// and does the filtering, no-repeat and Elo matching for both apps and Convex
-// (#104); this file only knows where the bank lives.
+// The draw is not here. `startRun` (`playRun.ts`) takes this bank through the
+// shared `playableBank` and `firstQuestion`, and `sessionReducer` does every
+// later draw (#106); this file only knows where the bank lives.

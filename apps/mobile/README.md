@@ -35,7 +35,7 @@ build, and `npm run validate` fails when it drifts from `content/questions` —
 a Metro bundle is built by Gradle, so nothing in the Next build can refresh it
 and something has to catch the staleness. The quiz screen plays from it only (#106), through the shared core
 (`playableBank`, `nextQuestion`, `sessionReducer`), with no Convex draw. It is
-`require`d as JSON, so Metro bundles it into the Hermes bytecode and the OS has
+imported as JSON, so Metro bundles it into the Hermes bytecode and the OS has
 it from install.
 
 The file is versioned and encoded like the web's (#105): no plain `answer`,
