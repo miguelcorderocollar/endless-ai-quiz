@@ -1,7 +1,10 @@
 {
   // EAS Build profiles. The command is `eas build --platform android --profile <name>`.
-  // Nothing here is a secret; the backend URL is an EAS environment variable, not
-  // a field in this file. See the "native build" section of docs/deployment.md.
+  // Nothing here is a secret. The Convex URL is public client config, and it is set
+  // per profile below on purpose: `EXPO_PUBLIC_*` is inlined into the binary, so a
+  // profile that could inherit the wrong value would ship the wrong backend.
+  // `app.config.ts` fails the build when a profile and its URL disagree.
+  // Commands and the reasoning: "The native build" in docs/deployment.md.
   "cli": {
     "version": ">= 16.0.0",
     // EAS owns the Android versionCode from the remote build records, so two
@@ -16,22 +19,45 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
+      "channel": "development",
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://careful-salmon-552.convex.cloud"
+      },
       "android": {
         "buildType": "apk"
       }
     },
     // A release-mode build for sharing with someone who is not developing it.
-    // No dev tools, but still an installable file.
+    // No dev tools, but still an installable file. Talks to the DEV deployment,
+    // so it is for testers, never for the public. Receives `eas update --channel
+    // preview`. versionCode goes up on every build so a newer APK installs over
+    // an older one.
     "preview": {
       "distribution": "internal",
+      "channel": "preview",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://careful-salmon-552.convex.cloud"
+      },
       "android": {
         "buildType": "apk"
       }
     },
     // What Google Play receives. Android App Bundle, not apk: the store splits
     // it per device and a plain apk cannot be uploaded. Must be installed
-    // through the store, so it cannot be side-loaded for testing.
-    "production": {}
+    // through the store, so it cannot be side-loaded for testing. Talks to the
+    // PRODUCTION deployment and receives `eas update --channel production`.
+    "production": {
+      "distribution": "store",
+      "channel": "production",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://moonlit-blackbird-812.convex.cloud"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
   },
   "submit": {
     "production": {}

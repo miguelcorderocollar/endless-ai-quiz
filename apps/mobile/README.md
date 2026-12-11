@@ -112,13 +112,39 @@ Deliberate, and listed in full in
 
 ## Release path
 
-Nothing here is published. When it is: `eas build -p android --profile
-production` produces a signed AAB for Play. Two things to get right first, both
-in `src/lib/backend.ts` and `docs/deployment.md`:
+Profiles, versioning and updates (#130). The reasoning and the one-time owner
+setup are in "The native build" in [`docs/deployment.md`](../../docs/deployment.md);
+these are the everyday commands, run from `apps/mobile`.
 
-1. `EXPO_PUBLIC_CONVEX_URL` is inlined into the binary. A release build pointed
-   at the dev deployment ships a public app reading disposable dev data. The
-   code logs an error for exactly this, but the real fix is the build profile.
-2. The Play listing needs a $25 account, a content rating form, a data safety
-   form and a target SDK. The icon and adaptive icon are already generated from
-   `public/icons/app-icon.svg` by `rsvg-convert`.
+| Profile | Output | Backend | Update channel |
+| --- | --- | --- | --- |
+| `development` | dev-client APK | dev (`careful-salmon-552`) | `development` |
+| `preview` | release APK for testers | dev | `preview` |
+| `production` | AAB for Play | production (`moonlit-blackbird-812`) | `production` |
+
+```bash
+eas build -p android --profile preview       # tester APK; versionCode auto-increments
+eas build -p android --profile production    # AAB for Play
+eas submit -p android --profile production   # upload the AAB
+eas update --channel preview --message "..."     # JS-only fix to preview builds
+eas update --channel production --message "..."  # JS-only fix to the Play build
+```
+
+The Convex URL is set per profile in `eas.json`, and `app.config.ts` fails the
+build when a profile's URL points at the wrong deployment, so the two cannot mix
+(`releaseGuardProblem`, unit tested).
+
+**Versions.** `version` in `app.json` is the user-facing version and the one
+thing to bump by hand. Android's `versionCode` is owned by EAS (remote) and is
+never edited in the repo. The runtime version follows `version`
+(`runtimeVersion.policy: "appVersion"`), so an `eas update` reaches only builds
+of the same `version`. Change native code or add a native dependency, and you
+must bump `version` and ship a new build, or an update would land on a binary it
+cannot run. A minimum-supported-version gate (#131) compares against `version`;
+`versionCode` is not readable at runtime without `expo-application`.
+
+**Not usable until the owner steps are done**: `expo-updates` is not installed
+yet, so `runtimeVersion` and `updates.url` in `app.json` are inert and no build
+can receive an update. The Play listing also needs a $25 account, a content
+rating form, a data safety form and a target SDK. The icon and adaptive icon are
+generated from `public/icons/app-icon.svg` by `rsvg-convert`.

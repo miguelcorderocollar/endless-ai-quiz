@@ -319,8 +319,54 @@ logs an error when a non-`__DEV__` bundle carries a `.convex.cloud` URL, which
 is a runtime console message on the device — not a build failure, so it catches
 the mistake in review and on-device logs rather than at build time.
 
-Nothing else about the native app is a deployment concern: EAS Build compiles in
-the cloud, so there is no Android SDK on this machine and no native folder to
+### Build profiles, versions and updates (#130)
+
+`apps/mobile/eas.json` has three profiles. Each sets `EXPO_PUBLIC_CONVEX_URL` and
+an update `channel` itself, so a profile never inherits a backend:
+
+| Profile | Artifact | Convex | Channel |
+| --- | --- | --- | --- |
+| `development` | dev-client APK | `careful-salmon-552` | `development` |
+| `preview` | release APK, internal distribution | `careful-salmon-552` | `preview` |
+| `production` | AAB for Play | `moonlit-blackbird-812` | `production` |
+
+`app.config.ts` runs when EAS evaluates the project and throws if `production`
+does not carry the production URL or another profile carries it, so a stray EAS
+environment variable cannot change the backend silently. The URL is public client
+config, not a secret, which is why it is committed in `eas.json`.
+
+**Versions.** `cli.appVersionSource` is `remote`: EAS stores the Android
+`versionCode` and `preview` and `production` use `autoIncrement`, so it rises on
+every build and a newer APK installs over an older one. `version` in `app.json` is
+the user-facing version, bumped by hand per release. **Runtime version:**
+`policy: "appVersion"`, so the runtime version equals `version` and an update
+reaches only builds of that `version`. The rule that keeps it safe: *any change to
+native code or a native dependency needs a `version` bump and a new build*;
+`eas update` is for JS and assets only. (`fingerprint` would detect that
+automatically, but Expo still calls it experimental in the deploy guide.) The
+minimum-supported-version gate (#131) should compare `version`, which the app can
+read at runtime; `versionCode` cannot be read without `expo-application`.
+
+**Updates.** `eas update --channel <channel>` publishes the JS bundle to the
+branch of the same name, and builds on that channel fetch it on launch. Production
+fixes ship with `eas update --channel production` and apply on the next cold start.
+Roll back with `eas update:republish` of the previous update, or `eas update:rollback`.
+
+**Owner steps** (these need the Expo account; an agent does not run them):
+
+1. `npx expo install expo-updates` in `apps/mobile`, commit the lockfile. Until
+   then `runtimeVersion` and `updates.url` are inert.
+2. `eas login`. The project id is already in `app.json` (`extra.eas.projectId`),
+   so `eas init` is not needed unless the project is not on the account.
+3. Seed the version counter: `eas build:version:set -p android` to the highest
+   `versionCode` ever installed (the side-loaded APK is 1).
+4. `eas build -p android --profile production`: the AAB (acceptance 1).
+5. `eas build -p android --profile preview`, install it, change JS, then
+   `eas update --channel preview --message "..."` and relaunch twice (acceptance 2).
+6. Paste the build and update links in the PR for #130.
+
+Nothing else about the native app is a deployment concern: EAS Build compiles in the
+cloud, so there is no Android SDK on this machine and no native folder to
 commit. The Play listing itself is the $25 account plus the content rating and
 data safety forms, and none of that is set up yet.
 
