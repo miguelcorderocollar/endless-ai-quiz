@@ -1,13 +1,9 @@
 import { displayRating } from "@shared/lib/quiz/elo";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import Svg, { G, Line, Polyline, Text as SvgText } from "react-native-svg";
 
-import {
-  bucketForRating,
-  CHART_MIN_SPAN,
-  GRID_FRACTIONS,
-} from "@shared/lib/quiz/histogram";
-import { colors, fonts, label } from "@/theme";
+import { CHART_MIN_SPAN, GRID_FRACTIONS } from "@shared/lib/quiz/histogram";
+import { colors, fonts } from "@/theme";
 
 /**
  * The Elo-over-time chart (`src/components/Stats.tsx` on the web), redrawn in
@@ -38,30 +34,6 @@ import { colors, fonts, label } from "@/theme";
  * changes with the panel rather than being stretched into it, which is what
  * adapting to the space is supposed to mean.
  */
-
-/**
- * The fixed height of the panel the two tabs share, and the rule that keeps them
- * the same size.
- *
- * The web's mechanism is `min-h-[340px]` around each tab, so switching tabs
- * never moves the done list. Copying that literally did not work here: the chart
- * computed its height in raw pixels while the histogram hard-coded dp, so on a
- * 420dpi phone the distribution came out about three times taller, and the
- * panel then grew to fit it.
- *
- * So the panel is a fixed height and both visuals *fill* it — the chart's SVG is
- * the full panel, and the histogram takes whatever the axis and caption leave
- * over. That is the opposite of the web's `h-60`-in-`min-h-[340px]`, and
- * deliberately: on a 672px column the web's 100px of slack under the chart is
- * barely noticeable, while on a 372dp phone it was roughly 180dp of dead space
- * under the chart and none at all under the histogram. Equal boxes with one of
- * them mostly empty is not parity, it is the same bug wearing a fixed box.
- *
- * CSS px and dp are both device-independent units, so the web's numbers carry
- * over; the height does not, because the phone's column is less than half as
- * wide.
- */
-export const PANEL_HEIGHT = 300;
 
 /**
  * The web's padding as fractions of its viewBox height (28 and 22 of 220), so
@@ -171,83 +143,6 @@ export function EloChart({
   );
 }
 
-export function Distribution({
-  buckets,
-  count,
-  median,
-  percentile,
-  rating,
-  width,
-}: {
-  buckets: number[];
-  count: number;
-  median: number | null;
-  percentile: number | null;
-  rating: number | null;
-  /** Measured by the caller, so both plots share one max height. */
-  width: number;
-}) {
-  if (count === 0) {
-    return (
-      <Text style={styles.blank}>
-        No rated players yet — play and you set the curve.
-      </Text>
-    );
-  }
-  const max = Math.max(...buckets, 1);
-  const marker = rating !== null ? bucketForRating(rating) : null;
-  // The web lays the bars out with `gap-[3px]`; this is the same thing written
-  // out. `marginRight` on every bar overshoots by one gap — the last bar needs
-  // none — so the gap lives on the container instead and each bar keeps only
-  // its share of the width.
-  const barWidth = Math.max(
-    1,
-    (width - 3 * (buckets.length - 1)) / buckets.length,
-  );
-
-  return (
-    // Fixed height, with the histogram taking the remainder: whatever the axis
-    // and caption need, the bars absorb the rest. So the panel is the same
-    // height as the chart's no matter how the caption wraps.
-    <View style={styles.panel}>
-      <View style={styles.histogram}>
-        {buckets.map((b, i) => (
-          <View
-            key={i}
-            style={{
-              width: barWidth,
-              height: `${Math.max(2, (b / max) * 100)}%`,
-              backgroundColor:
-                marker === i ? colors.signal : "rgba(242,239,233,0.7)",
-            }}
-          />
-        ))}
-      </View>
-      <View style={[styles.axis, { width }]}>
-        <Text style={styles.axisLabel}>800</Text>
-        <Text style={styles.axisLabel}>1600</Text>
-        <Text style={styles.axisLabel}>2400</Text>
-      </View>
-      <Text style={styles.caption}>
-        {percentile !== null && rating !== null ? (
-          <>
-            This is the rating distribution of {count} players
-            {median !== null ? ` (median ${displayRating(median)})` : ""}. You at {displayRating(rating)} are
-            better than <Text style={styles.signal}>{percentile}%</Text> of
-            them.
-          </>
-        ) : (
-          <>
-            Rating distribution of {count} players
-            {median !== null ? `, median ${displayRating(median)}` : ""}. Sign in to see where
-            you land on it.
-          </>
-        )}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   blank: {
     fontFamily: fonts.sans,
@@ -256,21 +151,4 @@ const styles = StyleSheet.create({
     color: colors.muted,
     maxWidth: 380,
   },
-  panel: { height: PANEL_HEIGHT },
-  histogram: { flex: 1, flexDirection: "row", alignItems: "flex-end", gap: 3 },
-  axis: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 8,
-  },
-  axisLabel: { ...label, color: colors.muted },
-  caption: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 22,
-    color: colors.muted,
-    marginTop: 16,
-    maxWidth: 480,
-  },
-  signal: { color: colors.signal },
 });

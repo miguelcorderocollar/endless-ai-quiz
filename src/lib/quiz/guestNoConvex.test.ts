@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 /**
  * Guests make zero Convex calls (docs/architecture.md, #222). In the app a
  * screen reaches Convex through a hook or an imperative `client.*` call. This
- * source scan, over `apps/mobile/src/app` and `components`, keeps both honest
+ * source scan, over `apps/mobile/src/app`, `components` and `lib` (the screens'
+ * hooks and the answer pipeline live there since #185), keeps both honest
  * without a device:
  *
  * - every `useQuery` ends in the guard `isAuthenticated ? {} : "skip"` as its
@@ -15,15 +16,16 @@ import { describe, expect, it } from "vitest";
  * - every imperative `client.query/mutation/action` is an entry in an
  *   allow-list of reviewed call sites, so a new one fails until reviewed.
  *
- * `app/account.tsx` is the sign-in flow and is exempt.
+ * `app/account.tsx` is the sign-in flow and `lib/account.ts` its client half
+ * (claim on sign-in, rename, reset); both are exempt.
  */
 const ROOT = join(__dirname, "../../../apps/mobile/src");
-const SIGN_IN_FLOW = new Set(["app/account.tsx"]);
+const SIGN_IN_FLOW = new Set(["app/account.tsx", "lib/account.ts"]);
 
 /** Reviewed imperative calls, each already behind `isAuthenticated`. Count per file. */
 const IMPERATIVE_ALLOW: Record<string, number> = {
-  "app/profile.tsx": 2, // myRecent, ensureStats
-  "app/index.tsx": 1, // answer (outbox drain)
+  "lib/useProfileData.ts": 1, // ensureStats
+  "lib/recordAnswer.ts": 1, // answer (outbox drain), only with a client from a signed-in screen
   "components/SyncStatus.tsx": 1, // answer (outbox drain)
 };
 
@@ -70,7 +72,7 @@ export function imperativeCalls(source: string): number {
 }
 
 describe("guest makes no Convex call in the app (#222)", () => {
-  const sources = [...files("app"), ...files("components")]
+  const sources = [...files("app"), ...files("components"), ...files("lib")]
     .filter((f) => !SIGN_IN_FLOW.has(f))
     .map((f) => [f, readFileSync(join(ROOT, f), "utf8")] as const);
 
