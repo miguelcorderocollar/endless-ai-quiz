@@ -99,6 +99,9 @@ export const answer = mutation({
         .withIndex("by_user_event", (q) =>
           q.eq("userId", userId).eq("eventId", args.eventId),
         )
+        // Newest copy: during a reset cleanup the retired copy is still
+        // there, and it sorts first.
+        .order("desc")
         .take(1)
         .then((rows) => rows[0]);
       if (replayed && !beforeReset(replayed, since)) {

@@ -208,6 +208,12 @@ export const resetProgress = mutation({
       stats++;
     }
 
+    // A reset while an earlier one is still cleaning up moves the stamp
+    // forward and starts a second chain beside the first. That is safe: each
+    // batch re-reads the current stamp, deletes from the start of its range
+    // (so no cursor goes stale) and only events at or before it, and the
+    // chain that finds the range empty clears the stamp; the other then
+    // finds no stamp and stops. Repeating a batch deletes nothing twice.
     const { deleted, done } = await deleteResetBatch(ctx, userId, resetAt);
     if (!done) {
       await ctx.db.patch(userId, { progressResetAt: resetAt });

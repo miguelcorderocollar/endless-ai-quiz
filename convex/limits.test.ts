@@ -120,6 +120,59 @@ describe("resetProgress", () => {
   });
 });
 
+describe("answers during a reset cleanup", () => {
+  /** A pending reset: more than one batch of old events, then the reset. */
+  async function pendingReset() {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const ctx = await setup();
+    await insertHistory(ctx.t, ctx.userId, ctx.questionId, RESET_BATCH * 3);
+    return ctx;
+  }
+
+  it("scores a replay of a retired eventId once, then dedupes it", async () => {
+    const { authed } = await pendingReset();
+    const dup = { questionId: "con-lim", picked: "yes", eventId: "dup" };
+    await authed.mutation(api.answers.answer, dup);
+    vi.advanceTimersByTime(1000);
+    expect(await authed.mutation(api.users.resetProgress, {})).toMatchObject({ done: false });
+    vi.advanceTimersByTime(1000);
+    // The pre-reset copy is still in the table: the replay counts as new...
+    const first = await authed.mutation(api.answers.answer, dup);
+    expect(first).toMatchObject({ deduped: false, ratingBefore: STARTING_ELO });
+    // ...exactly once: the next replay finds the newest copy, not the retired one.
+    const second = await authed.mutation(api.answers.answer, dup);
+    expect(second).toEqual({ ...first, deduped: true });
+    expect(await authed.query(api.answers.myStats, {})).toMatchObject({ answered: 1, rating: first.ratingAfter });
+  });
+
+  it("does not let a retired answer swallow the same answer within 5 s", async () => {
+    const { authed } = await pendingReset();
+    const again = { questionId: "con-lim", picked: "yes" };
+    await authed.mutation(api.answers.answer, again);
+    vi.advanceTimersByTime(1000);
+    await authed.mutation(api.users.resetProgress, {});
+    vi.advanceTimersByTime(1000);
+    expect(await authed.mutation(api.answers.answer, again)).toMatchObject({ deduped: false });
+    expect(await authed.query(api.answers.myStats, {})).toMatchObject({ answered: 1 });
+  });
+});
+
+describe("delta", () => {
+  it("reports the move the MIN_ELO floor allowed, not the raw Elo change", async () => {
+    const { t, authed, userId } = await setup();
+    await t.run((ctx) => ctx.db.insert("userStats", {
+      // Against an 800 question a miss costs about 0.4 here, more than is left.
+      userId, rating: 0.2, answered: 100, serverAnswered: 100, correct: 0, streak: 0, bestStreak: 0,
+      byCategory: [], updatedAt: 1,
+    }));
+    const result = await authed.mutation(api.answers.answer, { questionId: "con-lim", picked: "no", eventId: "floor" });
+    expect(result).toMatchObject({ correct: false, ratingBefore: 0.2, ratingAfter: 0, delta: -0.2 });
+    // The replay reports the same number.
+    expect(await authed.mutation(api.answers.answer, { questionId: "con-lim", picked: "no", eventId: "floor" }))
+      .toEqual({ ...result, deduped: true });
+  });
+});
+
 describe("account deletion", () => {
   it("deletes a user with 5,000 events through continuation", async () => {
     vi.useFakeTimers();
