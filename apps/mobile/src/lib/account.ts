@@ -16,6 +16,7 @@ import {
   writeProfileCache,
 } from "./profileCache";
 import { clearStatsCaches } from "./statsCache";
+import { STARTING_ELO } from "@shared/lib/quiz/elo";
 import { serverCountOf } from "@shared/lib/quiz/progress";
 
 import { getProgress, updateProgress } from "./progress";
@@ -49,6 +50,12 @@ import { getProgress, updateProgress } from "./progress";
  * a re-render from seeding twice.
  */
 export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
+  // The previous account's count must not score this one's answers, even if
+  // this sync fails before it learns the new count (#215).
+  if (getProgress().serverAnswered !== undefined) {
+    const { serverAnswered: _previous, ...device } = getProgress();
+    updateProgress(device);
+  }
   const local = getProgress();
 
   try {
@@ -75,6 +82,14 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
       correct: local.correct,
     });
     if (result.seeded) {
+      // The server has just written rating 1000 and `serverAnswered: 0`
+      // (users:claimProgress), so take both now: a failing `myStats` below
+      // must not leave the device scoring with its own `answered`.
+      updateProgress({
+        ...getProgress(),
+        rating: STARTING_ELO,
+        serverAnswered: 0,
+      });
       // New account: the server keeps the device's totals but not its rating
       // (it never imports a client-chosen one), so the account starts at 1000
       // with placement K (#120). Take that rating and the server's own count

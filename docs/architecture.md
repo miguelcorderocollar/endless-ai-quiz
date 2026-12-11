@@ -252,7 +252,7 @@ places, both safe because the server's rating wins on every reconcile
   optimistic answers with it while signed in (`scoringCount` in
   `src/lib/quiz/progress.ts`), so its steps match the server's and the
   displayed rating does not snap after a drain (#215). An existing account is
-  the same: `syncOnSignIn` stores the server's count beside `answered`. The
+  the same: `syncOnSignIn` stores the server's count beside `answered`. Every drain then resets the count together with the rating: `answers.answer` returns `serverAnswered`, even on a deduped replay, so a dropped or evicted event, or a drain that raced the sign-in read, cannot leave it drifting. The
   device's `answered` keeps counting everything played, for the profile; a
   guest, an old save and a signed-out device have no `serverAnswered` and use
   `answered`. We chose to re-place instead of trusting the device history: the

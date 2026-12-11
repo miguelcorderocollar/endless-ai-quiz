@@ -66,6 +66,24 @@ export function serverCountOf(stats: {
   return stats.serverAnswered ?? (stats.seeded ? 0 : stats.answered);
 }
 
+/**
+ * Applies what a drain learned from the server: its rating and, when it sent
+ * one, its answer count. Set together, so K and the rating never come from
+ * different moments (#215). Only a signed-in device has a drain.
+ */
+export function reconcileFromDrain(
+  progress: SavedProgress,
+  drained: { lastRating: number; lastServerAnswered: number | null },
+): SavedProgress {
+  return {
+    ...progress,
+    rating: drained.lastRating,
+    ...(drained.lastServerAnswered === null
+      ? {}
+      : { serverAnswered: drained.lastServerAnswered }),
+  };
+}
+
 function sanitizeRecent(value: unknown): RecentAnswer[] {
   if (!Array.isArray(value)) return [];
   const out: RecentAnswer[] = [];

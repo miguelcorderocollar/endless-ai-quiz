@@ -108,7 +108,7 @@ describe("syncOnSignIn (#215)", () => {
     expect(progress.getProgress().serverAnswered).toBeUndefined();
   });
 
-  it("keeps the local rating when myStats fails", async () => {
+  it("takes the seeded 1000 and count 0 even when myStats fails", async () => {
     const { progress, account } = await load();
     await account.syncOnSignIn(
       fakeClient({
@@ -118,8 +118,44 @@ describe("syncOnSignIn (#215)", () => {
         "answers:myStats": new Error("offline"),
       }),
     );
-    expect(progress.getProgress()).toMatchObject({ rating: 1337, answered: 40 });
+    // The server wrote rating 1000 and serverAnswered 0 in claimProgress.
+    expect(progress.getProgress()).toMatchObject({ rating: 1000, serverAnswered: 0, answered: 40 });
+  });
+
+  it("clears the previous account's count before a sync that fails", async () => {
+    const { progress, account } = await load();
+    progress.updateProgress({ ...progress.getProgress(), serverAnswered: 77 });
+    await account.syncOnSignIn(
+      fakeClient({
+        "users:ensureProfile": new Error("offline"),
+        "users:me": new Error("offline"),
+        "users:claimProgress": new Error("offline"),
+        "answers:myStats": new Error("offline"),
+      }),
+    );
     expect(progress.getProgress().serverAnswered).toBeUndefined();
+  });
+
+  it("a myStats read before a drain is corrected by the drain's count", async () => {
+    const { progress, account } = await load();
+    await account.syncOnSignIn(
+      fakeClient({
+        "users:ensureProfile": {},
+        "users:me": null,
+        "users:claimProgress": { seeded: false },
+        // Read before queued answers landed: the server has since scored 3 more.
+        "answers:myStats": stats({ rating: 1100, answered: 10, serverAnswered: 10, seeded: false }),
+        "answers:myCompleted": [],
+      }),
+    );
+    expect(progress.getProgress().serverAnswered).toBe(10);
+    const { reconcileFromDrain } = await import("@shared/lib/quiz/progress");
+    const after = reconcileFromDrain(progress.getProgress(), { lastRating: 1150, lastServerAnswered: 13 });
+    expect(after).toMatchObject({ rating: 1150, serverAnswered: 13 });
+    // An older server sends no count: the stored one stands.
+    expect(
+      reconcileFromDrain(after, { lastRating: 1160, lastServerAnswered: null }).serverAnswered,
+    ).toBe(13);
   });
 
   it("an existing account overwrites the device with the server's numbers", async () => {
