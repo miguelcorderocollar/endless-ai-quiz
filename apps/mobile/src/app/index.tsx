@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useCallback, useMemo, useReducer, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useReducer, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -19,19 +19,17 @@ import { currentHandle } from "@/lib/account";
 import { drainAndReconcile } from "@/lib/drainReconcile";
 import { Masthead } from "@/components/Masthead";
 import { Rise, staggerDelay, usePrefersReducedMotion } from "@/components/rise";
-import { asCategoryKeys } from "@/lib/bank";
 import { convexClient } from "@/lib/backend";
 import { localBank } from "@/lib/localBank";
 import { enqueueAnswer, newEventId } from "@/lib/outbox";
 import { startRun, type Run } from "@/lib/playRun";
 import {
-  EMPTY_PROGRESS,
-  getFilter,
+  filterStore,
   getProgress,
-  hasHydrated,
-  subscribeProgress,
+  progressStore,
   updateProgress,
 } from "@/lib/progress";
+import { usePersistedStore } from "@/lib/usePersistedStore";
 import { grade, presentOptions } from "@shared/lib/quiz/core";
 import {
   filterKey as filterKeyOf,
@@ -56,19 +54,15 @@ const LETTERS = ["A", "B", "C", "D"] as const;
  * Keyed by the filter: a new category filter is a new run, like the web's.
  */
 export default function QuizScreen() {
-  const filter = useSyncExternalStore(subscribeProgress, getFilter, getFilter);
+  const filter = usePersistedStore(filterStore);
   return <Play key={filterKeyOf(filter)} filter={filter} />;
 }
 
-function Play({ filter }: { filter: string[] }) {
+function Play({ filter }: { filter: CategoryKey[] }) {
   const reduceMotion = usePrefersReducedMotion();
-  const progress = useSyncExternalStore(
-    subscribeProgress,
-    hasHydrated() ? getProgress : () => EMPTY_PROGRESS,
-    () => EMPTY_PROGRESS,
-  );
+  const progress = usePersistedStore(progressStore);
   const categories = useMemo(
-    () => new Set<CategoryKey>(asCategoryKeys(filter)),
+    () => new Set<CategoryKey>(filter),
     [filter],
   );
 
@@ -136,7 +130,7 @@ function Session({
   initial: SessionState;
   reduceMotion: boolean;
 }) {
-  const progress = useSyncExternalStore(subscribeProgress, getProgress, () => EMPTY_PROGRESS);
+  const progress = usePersistedStore(progressStore);
   const [state, dispatch] = useReducer(sessionReducer, initial);
   const client = convexClient();
   const { isAuthenticated } = useConvexAuth();
