@@ -29,6 +29,26 @@ describe("releaseGuardProblem", () => {
   });
 });
 
+describe("releaseGuardProblem for updates and variants", () => {
+  it("guards an update by its target, not a build profile", () => {
+    expect(releaseGuardProblem({ EXPO_UPDATE_TARGET: "production", EXPO_PUBLIC_CONVEX_URL: dev })).toMatch(/production profile/);
+    expect(releaseGuardProblem({ EXPO_UPDATE_TARGET: "production", EXPO_PUBLIC_CONVEX_URL: prod })).toBeNull();
+    expect(releaseGuardProblem({ EXPO_UPDATE_TARGET: "preview", EXPO_PUBLIC_CONVEX_URL: prod })).toMatch(/must not point/);
+    expect(releaseGuardProblem({ EXPO_UPDATE_TARGET: "preview", EXPO_PUBLIC_CONVEX_URL: dev })).toBeNull();
+  });
+
+  it("refuses a bare `eas update`", () => {
+    expect(releaseGuardProblem({ updateCommand: true, EXPO_PUBLIC_CONVEX_URL: dev })).toMatch(/npm run update/);
+    expect(releaseGuardProblem({ updateCommand: true, EXPO_UPDATE_TARGET: "preview", EXPO_PUBLIC_CONVEX_URL: dev })).toBeNull();
+  });
+
+  it("refuses the development variant on production", () => {
+    const env = { EAS_BUILD_PROFILE: "production", EXPO_PUBLIC_CONVEX_URL: prod, APP_VARIANT: "development" };
+    expect(releaseGuardProblem(env)).toMatch(/APP_VARIANT/);
+    expect(releaseGuardProblem({ ...env, EXPO_UPDATE_TARGET: undefined, APP_VARIANT: undefined })).toBeNull();
+  });
+});
+
 describe("applyVariant", () => {
   const base = {
     name: "Endless AI Quiz",

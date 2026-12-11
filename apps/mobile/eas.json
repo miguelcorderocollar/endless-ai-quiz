@@ -1,9 +1,11 @@
 {
   // EAS Build profiles. The command is `eas build --platform android --profile <name>`.
-  // Nothing here is a secret. The Convex URL is public client config, and it is set
-  // per profile below on purpose: `EXPO_PUBLIC_*` is inlined into the binary, so a
-  // profile that could inherit the wrong value would ship the wrong backend.
-  // `app.config.ts` fails the build when a profile and its URL disagree.
+  // Nothing here is a secret. `EXPO_PUBLIC_CONVEX_URL` is public client config, and
+  // lives in the EAS environment each profile names (`environment`): development and
+  // preview hold the dev URL, production the production URL. `EXPO_PUBLIC_*` is
+  // inlined into the bundle, so `app.config.ts` fails a build or an update whose
+  // URL disagrees with its profile. Updates read no profile: use
+  // `npm run update:preview|production`, never a bare `eas update`.
   // Commands and the reasoning: "The native build" in docs/deployment.md.
   "cli": {
     "version": ">= 16.0.0",
@@ -20,9 +22,9 @@
       "developmentClient": true,
       "distribution": "internal",
       "channel": "development",
+      "environment": "development",
       "env": {
-        "APP_VARIANT": "development",
-        "EXPO_PUBLIC_CONVEX_URL": "https://careful-salmon-552.convex.cloud"
+        "APP_VARIANT": "development"
       },
       "android": {
         "buildType": "apk"
@@ -36,10 +38,8 @@
     "preview": {
       "distribution": "internal",
       "channel": "preview",
+      "environment": "preview",
       "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_CONVEX_URL": "https://careful-salmon-552.convex.cloud"
-      },
       "android": {
         "buildType": "apk"
       }
@@ -51,10 +51,8 @@
     "production": {
       "distribution": "store",
       "channel": "production",
+      "environment": "production",
       "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_CONVEX_URL": "https://moonlit-blackbird-812.convex.cloud"
-      },
       "android": {
         "buildType": "app-bundle"
       }
