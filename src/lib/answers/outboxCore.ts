@@ -214,6 +214,41 @@ export function shouldReconcile(
 }
 
 /**
+ * What the app knows when a drain resolves: whether it is still the session
+ * the drain started in (`sameSession`; the app bumps a counter on sign-out and
+ * sign-in, so out-and-back-in is a different session) and the handle that
+ * session has now, which can have been learned after the drain began.
+ */
+export type DrainSession = { sameSession: boolean; account: string | null };
+
+/**
+ * Whether a finished drain may write the server's rating and count onto the
+ * local progress (#217). Two conditions, both about the moment the drain
+ * resolves, not the moment it started:
+ *
+ * - **Same session.** A drain that outlived a sign-out, or a sign-out and
+ *   sign-in, carries the previous session's numbers; they must not reach the
+ *   guest or the next account. A handle cannot tell sessions apart (two
+ *   sessions can both have none yet), so the app compares a session counter.
+ * - **Nothing left to send.** The server's `ratingAfter` and answer count leave
+ *   out every answer that is still queued, among them the ones made after the
+ *   drain began. Applying them would undo those answers' optimistic move and
+ *   score the next one with a stale K. While any event this session could send
+ *   is queued, the local numbers stay as they are; the drain that sends the
+ *   last of them reports the exact totals. `pending` is read after the drain
+ *   removed what it settled.
+ */
+export function canReconcile(
+  session: DrainSession,
+  pending: readonly QueuedAnswer[],
+): boolean {
+  return (
+    session.sameSession &&
+    sendableEvents(pending, session.account).length === 0
+  );
+}
+
+/**
  * Forgets every watermark. Called from the outbox-clear path after a progress
  * reset is confirmed: a drain that was in flight across the wipe resolves with
  * a pre-reset `maxAt`, and without this the tie-or-newer check passes and the

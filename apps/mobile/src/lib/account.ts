@@ -45,11 +45,23 @@ import { getProgress, updateProgress } from "./progress";
  */
 
 /**
+ * Counts session changes: bumped on sign-out (`forgetProfile`) and on sign-in
+ * (`syncOnSignIn`). A drain captures it when it starts and applies its result
+ * only if it is unchanged when it resolves, which a handle cannot tell (#217).
+ */
+let sessionEpoch = 0;
+
+export function currentSession(): number {
+  return sessionEpoch;
+}
+
+/**
  * Runs once per sign-in: make sure the profile row exists, then claim or
  * reconcile. Called from `ClaimOnSignIn` in the root layout, whose latch stops
  * a re-render from seeding twice.
  */
 export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
+  sessionEpoch += 1;
   // The previous account's count must not score this one's answers, even if
   // this sync fails before it learns the new count (#215).
   if (getProgress().serverAnswered !== undefined) {
@@ -149,6 +161,7 @@ export function rememberProfile(profile: {
 
 /** On sign-out, so a guest never sees the previous account's name. */
 export function forgetProfile(): void {
+  sessionEpoch += 1;
   // The server's count belongs to the account that just left; the device
   // goes back to scoring with its own `answered` (#215).
   const { serverAnswered, ...guest } = getProgress();

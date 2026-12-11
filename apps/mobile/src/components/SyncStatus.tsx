@@ -5,6 +5,7 @@ import { StyleSheet, Text } from "react-native";
 
 import { answer as answerRef, me as meRef } from "@/lib/api";
 import { syncOnSignIn } from "@/lib/account";
+import { drainAndReconcile } from "@/lib/drainReconcile";
 import { convexClient } from "@/lib/backend";
 import {
   getNetworkServerSnapshot,
@@ -13,15 +14,11 @@ import {
   subscribeNetwork,
 } from "@/lib/network";
 import {
-  drainOutbox,
   getOutboxServerSnapshot,
   getOutboxSnapshot,
-  shouldReconcile,
   subscribeOutbox,
 } from "@/lib/outbox";
-import { reconcileFromDrain } from "@shared/lib/quiz/progress";
 import { readProfileCache } from "@/lib/profileCache";
-import { getProgress, updateProgress } from "@/lib/progress";
 import { label } from "@/theme";
 
 /**
@@ -49,15 +46,9 @@ export function OutboxFlusher() {
 
   useEffect(() => {
     if (!isAuthenticated || !network.online || !client) return;
-    const account = readProfileCache()?.handle ?? null;
-    const flush = () => drainOutbox((args) => client.mutation(answerRef, args), account).then(
-      ({ sent, lastRating, lastServerAnswered, maxAt }) => {
-        if (sent > 0 && lastRating !== null && shouldReconcile(account, maxAt)) {
-          updateProgress(
-            reconcileFromDrain(getProgress(), { lastRating, lastServerAnswered }),
-          );
-        }
-      },
+    const flush = () => drainAndReconcile(
+      (args) => client.mutation(answerRef, args),
+      readProfileCache()?.handle ?? null,
     );
     const stop = watchOutboxRetries(subscribeOutbox, getOutboxSnapshot, flush);
     void flush();

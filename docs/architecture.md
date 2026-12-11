@@ -241,7 +241,10 @@ restates a K.
 scored itself. A client counts `SavedProgress.answered`, everything the device
 played. They agree for an account that only plays here. They diverge in two
 places, both safe because the server's rating wins on every reconcile
-(`lastRating` after a drain, `syncOnSignIn`):
+(`lastRating` after a drain, `syncOnSignIn`). A drain reconciles only when it
+leaves nothing sendable queued for this account and the session did not change
+meanwhile (`canReconcile`, #217); otherwise the local numbers stand until the
+drain that empties the queue:
 
 - A guest who signs in is seeded with their totals but not their rating
   (`claimProgress` never imports a client rating): the account is 1000 with
