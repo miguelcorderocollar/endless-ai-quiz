@@ -76,8 +76,11 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
       // New account: the server keeps the device's totals but not its rating
       // (it never imports a client-chosen one), so the account starts at 1000
       // with placement K (#120). Take that rating now, so the optimistic
-      // updates start from the number the server will score from instead of
-      // jumping when the first batch drains. `answered` stays the device count.
+      // number starts from the server's. Known limitation: optimistic answers
+      // are scored with the device `answered` (never reset) while the server
+      // counts `serverAnswered` from 0, so the number snaps to the server's
+      // after every drain for dozens of answers. Same for an existing account
+      // (`answered` is set from `stats.answered`). Tracked in a follow-up issue.
       const stats = await client.query(myStatsRef, {});
       if (stats) updateProgress({ ...getProgress(), rating: stats.rating });
       return;

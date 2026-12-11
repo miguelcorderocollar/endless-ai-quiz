@@ -246,11 +246,15 @@ places, both safe because the server's rating wins on every reconcile
 - A guest who signs in is seeded with their totals but not their rating
   (`claimProgress` never imports a client rating): the account is 1000 with
   `serverAnswered: 0`, so the server places them again with K=224. The app
-  takes the server's 1000 at sign-in, so its optimistic updates start from the
-  same number; its `answered` stays the device count, so until the first batch
-  drains its optimistic steps are smaller than the server's. We chose to
-  re-place instead of trusting the device history: the device number is
-  untrusted, and a fast re-placement is cheap.
+  takes the server's 1000 at sign-in, so its optimistic number starts from the
+  same place. Known limitation: the app scores every optimistic answer with the
+  device's `answered`, which is never reset, while the server counts
+  `serverAnswered` from 0. The optimistic steps are therefore smaller than the
+  server's, and the displayed rating snaps to the server's after every drain,
+  for dozens of answers. An existing account behaves the same way, because
+  `syncOnSignIn` sets `answered` to `stats.answered`. Tracked in a follow-up
+  issue. We chose to re-place instead of trusting the device history: the
+  device number is untrusted, and a fast re-placement is cheap.
 - A user with events but no rollup (they predate `userStats`) is counted from
   their folded events on their next answer, not from zero; the same fold seeds
   the rollup, so it is paid once.
@@ -292,8 +296,11 @@ within 30 answers, and a random guesser does not pass 1100. `npm run simulate`
 A grid over `K0 = 24 + A` and half-life `h` (A 120-260, h 4-12) showed the
 trade: a larger A or h places a strong player faster but widens the error of
 a middle player at 30 answers (RMSE vs true skill 1200 about 70 at A=160, h=6,
-about 94 at A=200, h=12). A=200, h=10 clears the 1600 bar for every simulated
-perfect player with a margin and keeps a guesser under 1000, and its long-run
+about 94 at A=200, h=12). A=200, h=10 clears the 1600 bar for about 99.5% of
+simulated perfect players (mean about 1690; on 1000 players per seed range, 0-7
+ended below 1600, lowest 1569) and keeps about 99.9% of guessers at or under
+1100 (0-2 of 1000 above it, highest 1179). The 200 seeds in the table above
+happen to clear both bars outright. Its long-run
 spread is the same as before (about 50 RMSE at 300 answers). A linear taper
 needed a higher start for the same result, and #66's step left a perfect
 player at 1391.
