@@ -36,6 +36,12 @@ succeeds, so check it with `npx convex env list --deployment <name>` after a
 change. The auth variables (`JWKS`, `JWT_PRIVATE_KEY`, `SITE_URL`) are read by
 the auth library from `process.env` and are deliberately not declared.
 
+`GOOGLE_ID_TOKEN_AUDIENCES` (#112) is declared the same way. It is a
+comma-separated list of the Google OAuth client ids whose ID tokens the
+`google-id-token` provider accepts: the web client id, and the iOS one later.
+Unset means native Google sign-in refuses every token, which is the state of
+both deployments until #113. The setup is in [`auth-google.md`](auth-google.md).
+
 ## Mental model
 
 | Piece | What it is | Command |
