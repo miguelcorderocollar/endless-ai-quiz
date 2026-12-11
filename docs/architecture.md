@@ -173,7 +173,9 @@ app takes a Google ID token from the OS through
 `signIn("google-id-token", { idToken })`. A custom `ConvexCredentials`
 provider in `convex/auth.ts` verifies the token's signature against Google's
 keys, plus its issuer, audience, expiry and verified email, and signs in the
-account keyed by Google's `sub`. Convex Auth has no native-token flow of its
+account keyed by Google's `sub`. It never links accounts by email. It grants
+admin only for an email Google is authoritative for: `@gmail.com`, or a
+Workspace `hd` domain. Convex Auth has no native-token flow of its
 own: v1's providers redirect, and v2's Google method does too (convex-auth
 #927 is the open request). The browser redirect with an `endlessai://` deep
 link stays as the fallback. It is off until `GOOGLE_ID_TOKEN_AUDIENCES` is set

@@ -12,7 +12,13 @@
  * (https://developers.google.com/identity/gsi/web/guides/verify-google-id-token):
  * an RS256 signature by a key in Google's JWKS, `iss` is Google, `aud` is one
  * of our client ids, and `exp` has not passed. On top of that the email must
- * be verified, because the account is keyed and admin-checked by it.
+ * be verified. Accounts are keyed by `sub`, never by email; the email only
+ * grants admin when Google is authoritative for it (`isAuthoritativeGoogleEmail`).
+ *
+ * Not checked, deliberately: `azp` (on Android it is the Android client id;
+ * `aud` is the check Google asks for) and `nbf` (Google ID tokens carry `iat`,
+ * which is checked). No nonce is issued by the server yet, so a stolen token
+ * replays until `exp`; see `docs/auth-google.md` → Risks.
  *
  * WebCrypto only, no `jose`: Convex's default runtime has `crypto.subtle`, and
  * the root package does not depend on `jose` directly (it arrives only through
@@ -32,7 +38,30 @@ export type GoogleIdentity = {
   email: string;
   /** The client id the token was issued to (one of `audiences`). */
   aud: string;
+  /** Google Workspace domain (`hd` claim), or null for a consumer account. */
+  hd: string | null;
+  /**
+   * Whether Google is the authority for this address, so its
+   * `email_verified` can be trusted for identity decisions (admin, linking).
+   * See `isAuthoritativeGoogleEmail`.
+   */
+  emailAuthoritative: boolean;
 };
+
+/**
+ * Google vouches for `email_verified` only where it owns the mailbox: an
+ * `@gmail.com` address, or a Workspace account (the `hd` claim) whose address
+ * is in that domain. A consumer Google account can be registered on any
+ * address, say `boss@example.com`, and Google's "verified" then means only
+ * that someone once clicked a link sent there, not that they still control it.
+ * So an unauthoritative email is stored for contact only and never grants a
+ * role or joins an account.
+ */
+export function isAuthoritativeGoogleEmail(email: string, hd: string | null): boolean {
+  const address = email.toLowerCase();
+  if (address.endsWith("@gmail.com")) return true;
+  return hd !== null && hd.length > 0 && address.endsWith(`@${hd.toLowerCase()}`);
+}
 
 export type GoogleIdTokenFailure =
   | "malformed"
@@ -75,6 +104,7 @@ type Claims = {
   iat?: unknown;
   email?: unknown;
   email_verified?: unknown;
+  hd?: unknown;
   nonce?: unknown;
 };
 
@@ -173,7 +203,15 @@ export async function verifyGoogleIdToken(
     throw new GoogleIdTokenError("nonce");
   }
 
-  return { sub: claims.sub, email: claims.email.toLowerCase(), aud: claims.aud };
+  const email = claims.email.toLowerCase();
+  const hd = typeof claims.hd === "string" && claims.hd.length > 0 ? claims.hd.toLowerCase() : null;
+  return {
+    sub: claims.sub,
+    email,
+    aud: claims.aud,
+    hd,
+    emailAuthoritative: isAuthoritativeGoogleEmail(email, hd),
+  };
 }
 
 /** Parses the comma-separated client id list from the backend env. */

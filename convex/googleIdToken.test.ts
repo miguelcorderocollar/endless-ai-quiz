@@ -13,6 +13,7 @@ import schema from "./schema";
 import {
   GoogleIdTokenError,
   googleKeyLookup,
+  isAuthoritativeGoogleEmail,
   parseAudiences,
   verifyGoogleIdToken,
   type KeyLookup,
@@ -81,6 +82,8 @@ describe("verifyGoogleIdToken", () => {
       sub: "109876543210",
       email: "player@example.com",
       aud: WEB_CLIENT,
+      hd: null,
+      emailAuthoritative: false,
     });
   });
 
@@ -109,6 +112,26 @@ describe("verifyGoogleIdToken", () => {
     const forger = googleTestKey("test-kid"); // same kid, different key
     expect(await reason(signGoogleToken(forger, googleClaims()))).toBe("signature");
     expect(await reason(signGoogleToken(googleTestKey("other"), googleClaims()))).toBe("unknown-key");
+  });
+
+  it("rejects a malformed, truncated or blank signature as a bad signature", async () => {
+    const [h, b, sig] = signGoogleToken(key, googleClaims()).split(".");
+    for (const bad of ["A", "AAAA", "", sig!.slice(0, -4), "!!"]) {
+      expect(await reason(`${h}.${b}.${bad}`)).toBe("signature");
+    }
+  });
+
+  it("returns the Workspace domain and whether Google is authoritative for the email", async () => {
+    const gmail = await verifyGoogleIdToken(
+      signGoogleToken(key, googleClaims({ email: "Someone@Gmail.com" })),
+      options,
+    );
+    expect(gmail).toMatchObject({ email: "someone@gmail.com", hd: null, emailAuthoritative: true });
+    const workspace = await verifyGoogleIdToken(
+      signGoogleToken(key, googleClaims({ email: "boss@corp.example", hd: "Corp.Example" })),
+      options,
+    );
+    expect(workspace).toMatchObject({ hd: "corp.example", emailAuthoritative: true });
   });
 
   it("rejects a tampered payload", async () => {
@@ -167,6 +190,19 @@ describe("verifyGoogleIdToken", () => {
   });
 });
 
+describe("isAuthoritativeGoogleEmail", () => {
+  it("trusts Gmail, and Workspace addresses inside their hd domain only", () => {
+    expect(isAuthoritativeGoogleEmail("a@gmail.com", null)).toBe(true);
+    expect(isAuthoritativeGoogleEmail("a@GMAIL.COM", null)).toBe(true);
+    expect(isAuthoritativeGoogleEmail("boss@example.com", null)).toBe(false);
+    expect(isAuthoritativeGoogleEmail("boss@example.com", "example.com")).toBe(true);
+    expect(isAuthoritativeGoogleEmail("boss@example.com", "other.com")).toBe(false);
+    expect(isAuthoritativeGoogleEmail("a@notgmail.com", null)).toBe(false);
+    expect(isAuthoritativeGoogleEmail("a@evil-gmail.com", null)).toBe(false);
+    expect(isAuthoritativeGoogleEmail("boss@sub.example.com", "example.com")).toBe(false);
+  });
+});
+
 describe("parseAudiences", () => {
   it("splits, trims and drops empties; unset is empty", () => {
     expect(parseAudiences(undefined)).toEqual([]);
@@ -221,11 +257,11 @@ describe("google-id-token provider", () => {
     vi.unstubAllGlobals();
   });
 
-  function setup(audiences: string | undefined) {
+  function setup(audiences: string | undefined, adminEmails = "") {
     const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
     vi.stubEnv("JWT_PRIVATE_KEY", privateKey.export({ type: "pkcs8", format: "pem" }).toString());
     vi.stubEnv("CONVEX_SITE_URL", "https://auth-test.invalid");
-    vi.stubEnv("ADMIN_EMAILS", "");
+    vi.stubEnv("ADMIN_EMAILS", adminEmails);
     if (audiences !== undefined) vi.stubEnv("GOOGLE_ID_TOKEN_AUDIENCES", audiences);
     const fetchJwks = vi.fn(
       async () =>
@@ -263,8 +299,7 @@ describe("google-id-token provider", () => {
     expect(await asUser.query(api.users.me, {})).toMatchObject({ role: "user", isAnonymous: false });
 
     const user = await t.run((ctx) => ctx.db.get(userId));
-    expect(user).toMatchObject({ email: "player@example.com" });
-    expect(user!.emailVerificationTime).toBeTypeOf("number");
+    expect(user).toMatchObject({ email: "player@example.com", role: "user" });
 
     // A second sign-in with the same Google account is the same user.
     const again = await signInWith(t, live({ email: "player@example.com" }));
@@ -293,6 +328,52 @@ describe("google-id-token provider", () => {
     await expect(signInWith(t, "not-a-token")).rejects.toThrow(/Google sign-in failed/);
     await expect(signInWith(t, undefined)).rejects.toThrow(/Google sign-in failed/);
     expect(await t.run((ctx) => ctx.db.query("users").collect())).toHaveLength(0);
+  });
+
+  it("never links two Google accounts that share an email", async () => {
+    const t = setup(WEB_CLIENT);
+    // A Gmail address too: even where Google is authoritative, the account is
+    // the `sub`, and a second `sub` is a second user.
+    for (const email of ["shared@example.com", "shared@gmail.com"]) {
+      await signInWith(t, live({ sub: `a-${email}`, email }));
+      await signInWith(t, live({ sub: `b-${email}`, email }));
+    }
+    const users = await t.run((ctx) => ctx.db.query("users").collect());
+    expect(users).toHaveLength(4);
+    expect(users.every((u) => u.emailVerificationTime === undefined)).toBe(true);
+  });
+
+  it("grants admin through Google only for an email Google is authoritative for", async () => {
+    const t = setup(WEB_CLIENT, "boss@example.com,boss@gmail.com,boss@corp.example");
+    const roleAfterSignIn = async (claims: Record<string, unknown>) => {
+      const { tokens } = await signInWith(t, live(claims));
+      const sub = JSON.parse(Buffer.from(tokens!.token.split(".")[1]!, "base64url").toString()) as {
+        sub: string;
+      };
+      const asUser = t.withIdentity({ subject: sub.sub, issuer: "https://auth-test.invalid" });
+      await asUser.mutation(api.users.ensureProfile, {});
+      return (await asUser.query(api.users.me, {}))!.role;
+    };
+    // A consumer Google account registered on someone else's address.
+    expect(await roleAfterSignIn({ sub: "squatter", email: "boss@example.com" })).toBe("user");
+    expect(await roleAfterSignIn({ sub: "gmail", email: "boss@gmail.com" })).toBe("admin");
+    expect(await roleAfterSignIn({ sub: "workspace", email: "boss@corp.example", hd: "corp.example" })).toBe(
+      "admin",
+    );
+  });
+
+  it("backfills admin only for a password account, never for a Google one", async () => {
+    const t = setup(WEB_CLIENT, "boss@example.com");
+    const { tokens } = await signInWith(t, live({ sub: "squatter", email: "boss@example.com" }));
+    const subject = (
+      JSON.parse(Buffer.from(tokens!.token.split(".")[1]!, "base64url").toString()) as { sub: string }
+    ).sub;
+    const userId = subject.split("|")[0] as Id<"users">;
+    // A row without a role (a legacy row, or a future provider that sets none).
+    await t.run((ctx) => ctx.db.patch(userId, { role: undefined }));
+    const asUser = t.withIdentity({ subject, issuer: "https://auth-test.invalid" });
+    await asUser.mutation(api.users.ensureProfile, {});
+    expect((await asUser.query(api.users.me, {}))!.role).toBe("user");
   });
 
   it("never lands in a password account with the same, unverified, email", async () => {

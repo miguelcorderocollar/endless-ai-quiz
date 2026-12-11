@@ -61,13 +61,12 @@ const googleKeys = googleKeyLookup();
  * accepted client ids every token fails the audience check, so pushing this
  * to production changes nothing for anyone.
  *
- * Linking: the email is marked verified (Google proved it), so Convex Auth
- * links to an existing user only when that user's email is *also* verified.
- * Password accounts here never verify their email, so a Google sign-in never
- * lands in a password account that someone else may have registered with the
- * victim's address. Migrating those accounts is a separate, explicit step.
- * Role, tier and handle are not set here: `users:ensureProfile` fills them,
- * with the role derived from the verified email.
+ * Linking: none by email. Each Google account (`sub`) is its own user, so a
+ * Google sign-in never lands in a password account someone registered with the
+ * victim's address, nor in another Google account sharing a non-Gmail address.
+ * Admin: only when Google is authoritative for the email (`@gmail.com`, or a
+ * Workspace `hd` domain) and it is in `ADMIN_EMAILS`. Tier and handle come from
+ * `users:ensureProfile` as for every account.
  */
 const GoogleIdToken = ConvexCredentials<DataModel>({
   id: GOOGLE_ID_TOKEN_PROVIDER,
@@ -92,14 +91,18 @@ const GoogleIdToken = ConvexCredentials<DataModel>({
       }
       throw cause;
     }
-    // `emailVerified` is not a users column. Convex Auth's default upsert reads
-    // it (it stamps `emailVerificationTime` and allows linking to other
-    // verified users only), then strips it before writing. Hence the cast.
-    const profile = { email: identity.email, emailVerified: true } as { email: string };
+    // No `emailVerified`: Convex Auth 0.0.96 would then link this Google
+    // account to any existing user with the same verified email, and Google's
+    // `email_verified` is only authoritative for Gmail and Workspace (`hd`)
+    // addresses. Every Google `sub` is its own user. The role is set here, at
+    // creation, so `users:ensureProfile` never derives it from this email.
     const { user } = await createAccount(ctx, {
       provider: GOOGLE_ID_TOKEN_PROVIDER,
       account: { id: identity.sub },
-      profile,
+      profile: {
+        email: identity.email,
+        role: identity.emailAuthoritative && isAdminEmail(identity.email) ? "admin" : "user",
+      },
     });
     return { userId: user._id };
   },
