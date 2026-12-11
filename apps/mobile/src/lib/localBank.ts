@@ -14,7 +14,7 @@ import type { Question } from "@shared/lib/questions/schema";
  * answer), and validated by the same `questionSchema` on read. `npm run
  * validate` fails when the committed file drifts.
  *
- * It is imported rather than fetched: Metro resolves the import at bundle time
+ * It is imported rather than fetched (#106: the only source of questions on first launch): Metro resolves the import at bundle time
  * and the OS has it on disk from install.
  *
  * Remote refresh (#105). When online, `refreshRemoteBank` fetches the web's
@@ -97,6 +97,6 @@ export async function refreshRemoteBank(
   }
 }
 
-// The draw is not here. `drawPage` in `@shared/lib/quiz/core` takes this bank
-// and does the filtering, no-repeat and Elo matching for both apps and Convex
-// (#104); this file only knows where the bank lives.
+// The draw is not here. `startRun` (`playRun.ts`) takes this bank through the
+// shared `playableBank` and `firstQuestion`, and `sessionReducer` does every
+// later draw (#106); this file only knows where the bank lives.
