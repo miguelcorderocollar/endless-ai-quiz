@@ -18,7 +18,7 @@ Convex import it (architecture invariant 6):
 | --- | --- | --- |
 | Which question next (no repeats, category filter, Elo-matched) | `nextQuestion`, `firstQuestion` | web `PlayQuiz.tsx` and the session reducer, native `index.tsx` |
 | The play session: pick, reveal, Next or exhausted, resume (#178) | `sessionReducer`, `restore`, `progressAfter`, `filterKey`, `type Phase` (`session.ts`) | web `src/lib/web/usePlaySession.ts`; native imports `Phase` and `filterKey` only and still runs its own loop around a server queue (adopting the reducer is the Phase B WP11 issue) |
-| A page of questions | `drawPage`, `drawPageOf` | native offline draw, Convex `questions:draw` |
+| A page of questions | `drawPage`, `drawPageOf` | the app's only draw (the bundled bank, no Convex call) |
 | Is the pick right | `grade` | both screens, Convex `answers:reveal` and `answers:answer` |
 | Option order per presentation (#54) | `presentOptions(question, seed)`, `presentationSeed` | both screens. Web keeps the seed per session (`seedFor`, sessionStorage) so a reload keeps the order and keys 1-4/A-D follow it; native draws a seed each time a question is shown and keeps none, so a cold restart mid-question shows a new order (intended, not a parity gap) |
 | The progress update after an answer (Elo, counters, done list, recent) | `applyAnswer` | both screens |
@@ -65,12 +65,12 @@ Each of these was a real gap. What follows is what replaced it, because the
    committed rather than regenerated per build, because a Metro bundle is built
    by Gradle and nothing in the Next build can refresh it — so `npm run validate`
    fails when it drifts, which is what stops it going stale quietly.
-   The quiz screen draws from it with `drawPage` from the shared core, the
-   function `questions:draw` itself calls (`localBank.ts` only holds the bank), so
-   the offline page obeys the same filter, the same seen-ids and the same Elo
-   matching as the live one. The quiz screen tries
-   Convex first and falls back on any failure, which is not a labelled degraded
-   mode because there is nothing to label: same rows, same rules.
+   The quiz screen plays only from it (#106): `startRun` (`src/lib/playRun.ts`)
+   takes `playableBank` (bank minus the done list, inside the filter) and
+   `nextQuestion` from the shared core, and `sessionReducer` runs pick, reveal
+   and Next, the same functions as the web. There is no Convex draw, so a guest
+   makes zero Convex calls and a cold start offline shows a question at once.
+   Signed in, a pick still goes through the outbox so the server re-grades it.
 2. **Queue answers and sync on reconnect.** The replay rules were the substantive
    part, and they are now shared rather than ported. `src/lib/answers/outboxCore.ts`
    owns ordering, the cap, sanitising, stop-at-first-failure, per-account

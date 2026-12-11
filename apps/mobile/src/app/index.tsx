@@ -1,15 +1,8 @@
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
+import { useCallback, useMemo, useReducer, useState, useSyncExternalStore } from "react";
 import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,248 +14,160 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useConvexAuth } from "convex/react";
-import { answer as answerRef, draw as drawRef } from "@/lib/api";
+import { answer as answerRef } from "@/lib/api";
 import { currentHandle } from "@/lib/account";
 import { drainAndReconcile } from "@/lib/drainReconcile";
 import { Masthead } from "@/components/Masthead";
 import { Rise, staggerDelay, usePrefersReducedMotion } from "@/components/rise";
-import { toQuestions } from "@/lib/bank";
+import { asCategoryKeys } from "@/lib/bank";
 import { convexClient } from "@/lib/backend";
 import { localBank } from "@/lib/localBank";
+import { enqueueAnswer, newEventId } from "@/lib/outbox";
+import { startRun, type Run } from "@/lib/playRun";
 import {
-  enqueueAnswer,
-  newEventId,
-} from "@/lib/outbox";
-import {
-  filterStore,
-  hydrateProgress,
-  progressStore,
+  EMPTY_PROGRESS,
+  getFilter,
+  getProgress,
+  hasHydrated,
+  subscribeProgress,
   updateProgress,
 } from "@/lib/progress";
-import { usePersistedStore } from "@/lib/usePersistedStore";
+import { grade, presentOptions } from "@shared/lib/quiz/core";
 import {
-  applyAnswer,
-  drawPage as drawFromBank,
-  filterBank,
-  grade,
-  nextQuestion,
-  presentOptions,
-  presentationSeed,
-} from "@shared/lib/quiz/core";
-import { filterKey as filterKeyOf, type Phase } from "@shared/lib/quiz/session";
+  filterKey as filterKeyOf,
+  pickedCorrect,
+  progressAfter,
+  sessionReducer,
+  type SessionState,
+} from "@shared/lib/quiz/session";
 import type { CategoryKey } from "@shared/lib/questions/categories";
-import type { Question } from "@shared/lib/questions/schema";
 import { sourceHref, sourceLabel } from "@shared/lib/questions/source";
 import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
 
-/** Questions per server draw (#25). Matches the web's page size. */
-const PAGE = 20;
-
-/** Top up once the buffer drops below this, so `next` rarely waits on a query. */
-const REORDER_AT = 5;
-
 const LETTERS = ["A", "B", "C", "D"] as const;
 
+/**
+ * The quiz plays from the bundled bank and nothing else (#106, architecture
+ * section 2): no Convex draw, no top-up, no wait. The layout holds the splash
+ * until progress and the bank are hydrated, so the first question is drawn in
+ * the first render, offline or not. Signed in, a pick still goes through the
+ * outbox so the server re-grades it; only the draw is local.
+ *
+ * Keyed by the filter: a new category filter is a new run, like the web's.
+ */
 export default function QuizScreen() {
+  const filter = useSyncExternalStore(subscribeProgress, getFilter, getFilter);
+  return <Play key={filterKeyOf(filter)} filter={filter} />;
+}
+
+function Play({ filter }: { filter: string[] }) {
   const reduceMotion = usePrefersReducedMotion();
-
-  const progress = usePersistedStore(progressStore);
-  const filter = usePersistedStore(filterStore);
-
-  // The queue lives in a ref because `advance` reads it after an await, where
-  // a state closure would be stale. `queueLen` mirrors it purely to re-render.
-  const queueRef = useRef<Question[]>([]);
-  const seenRef = useRef<Set<string>>(new Set());
-  const [queueLen, setQueueLen] = useState(0);
-
-  const [current, setCurrent] = useState<Question | null>(null);
-  // Seed for the option order of `current` (#54), drawn each time a question is
-  // shown, so a re-render and the reveal keep the order and a replay does not.
-  const [optionSeed, setOptionSeed] = useState(0);
-  const [phase, setPhase] = useState<Phase>("question");
-  const [picked, setPicked] = useState<string | null>(null);
-  const [exhausted, setExhausted] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const client = convexClient();
-  const { isAuthenticated } = useConvexAuth();
-
-  const filterKey = filterKeyOf(filter);
+  const progress = useSyncExternalStore(
+    subscribeProgress,
+    hasHydrated() ? getProgress : () => EMPTY_PROGRESS,
+    () => EMPTY_PROGRESS,
+  );
   const categories = useMemo(
-    () => new Set<CategoryKey>(filter),
+    () => new Set<CategoryKey>(asCategoryKeys(filter)),
     [filter],
   );
 
-  const setQueue = useCallback((next: Question[]) => {
-    queueRef.current = next;
-    setQueueLen(next.length);
-  }, []);
+  // The run is fixed at mount: the done list and bank it started from stay put,
+  // so an answer mid-run never reshuffles what is left. A bank that fails to
+  // parse throws here and lands in the error panel below.
+  const [startup] = useState<{ run: Run } | { error: string }>(() => {
+    try {
+      return {
+        run: startRun(localBank(), {
+          done: getProgress().completed,
+          categories,
+          rating: getProgress().rating,
+          random: Math.random,
+        }),
+      };
+    } catch (cause) {
+      return {
+        error: cause instanceof Error ? cause.message : "The bank would not load",
+      };
+    }
+  });
 
-  useEffect(() => {
-    void hydrateProgress();
-  }, []);
-
-  /**
-   * One draw, from wherever it can be had. Convex first, the bundled bank
-   * second.
-   *
-   * The fallback is not a degraded mode that has to be labelled: it is the same
-   * filter, the same Elo-matched weighting (`drawPage` from the shared core, the function the
-   * server's own draw calls) and the same schema-validated rows, so the only
-   * difference is whether the question came over the wire. Before the bank was
-   * bundled, a cold offline launch had nothing to show at all — which is the
-   * one case offline play exists for.
-   */
-  const drawPage = useCallback(
-    async (opts: { seen: Set<string>; filter: CategoryKey[]; rating: number }) => {
-      const keys = new Set<CategoryKey>(opts.filter);
-      const local = () =>
-        drawFromBank(
-          localBank(),
-          { seen: opts.seen, categories: keys, rating: opts.rating },
-          PAGE,
-          Math.random,
-        );
-      if (!client) return local();
-      try {
-        // `excludeIds` is the server's no-repeat list; it keeps only the last
-        // 1000, so an ancient answer can resurface on a very long run. Same
-        // misses-come-back behaviour as the web draw.
-        const rows = await client.query(drawRef, {
-          excludeIds: [...opts.seen].slice(-1000),
-          count: PAGE,
-          categories: opts.filter.length > 0 ? opts.filter : undefined,
-          ratingHint: opts.rating,
-        });
-        return toQuestions(rows);
-      } catch {
-        // Unreachable is not the end of the quiz: the whole bank is in the
-        // binary, and the fallback draws from it with the same rules.
-        return local();
-      }
-    },
-    [client],
+  if ("error" in startup) {
+    return <Frame rating={progress.rating}><ErrorPanel message={startup.error} onRetry={() => router.replace("/")} /></Frame>;
+  }
+  const { run } = startup;
+  if (run.status === "playing") {
+    return (
+      <Frame rating={progress.rating}>
+        <Session
+          playable={run.playable}
+          categories={categories}
+          initial={run.state}
+          reduceMotion={reduceMotion}
+        />
+      </Frame>
+    );
+  }
+  return (
+    <Frame rating={progress.rating}>
+      {run.status === "complete" ? <Exhausted /> : <EmptyFilter />}
+    </Frame>
   );
+}
 
-  const show = useCallback(
-    (question: Question) => {
-      seenRef.current.add(question.id);
-      setCurrent(question);
-      setOptionSeed(presentationSeed(Math.random));
-      setPicked(null);
-      setPhase("question");
-      setQueue(queueRef.current.filter((q) => q.id !== question.id));
-    },
-    [setQueue],
+function Frame({ rating, children }: { rating: number; children: React.ReactNode }) {
+  return (
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <View style={styles.frame}>
+        <Masthead rating={rating} />
+        {children}
+      </View>
+    </SafeAreaView>
   );
+}
 
-  // Filter change restarts the stream: the drawn page was picked for the old
-  // categories, and the web app keys its session the same way (#12).
-  useEffect(() => {
-    seenRef.current = new Set();
-    setQueue([]);
-    setCurrent(null);
-    setExhausted(false);
-    setLoading(true);
-  }, [filterKey, setQueue]);
-
-  // Draw for the first question, and top up in the background whenever the
-  // buffer runs low. `drawn` guards against overlapping queries: `drawPage` is
-  // an await, and two in flight on the same seen set would return the same page.
-  const drawn = useRef(false);
-  useEffect(() => {
-    if (drawn.current) return;
-    drawn.current = true;
-    void (async () => {
-      try {
-        const fresh = await drawPage({
-          seen: seenRef.current,
-          filter,
-          rating: progress.rating,
-        });
-        setQueue(fresh);
-        const first = nextQuestion(
-          fresh,
-          { seen: seenRef.current, categories, rating: progress.rating },
-          Math.random,
-        );
-        if (first) show(first);
-        else setExhausted(true);
-      } catch (cause) {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Could not reach the quiz server",
-        );
-      } finally {
-        drawn.current = false;
-        setLoading(false);
-      }
-    })();
-    // Deliberately first-draw only; the low-buffer effect below owns refills.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterKey, drawPage]);
-
-  useEffect(() => {
-    if (exhausted || error || queueLen >= REORDER_AT) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const fresh = await drawPage({
-          seen: seenRef.current,
-          filter,
-          rating: progress.rating,
-        });
-        if (cancelled) return;
-        setQueue([
-          ...queueRef.current,
-          ...filterBank(fresh, { seen: seenRef.current, categories: new Set() }),
-        ]);
-      } catch {
-        // A failed top-up is not fatal: the buffer is still playable, and the
-        // next reveal will try again. Only a failure to draw *anything* ends
-        // the run, which is what `exhausted` is for.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [queueLen, exhausted, error, drawPage, filter, progress.rating, setQueue]);
+function Session({
+  playable,
+  categories,
+  initial,
+  reduceMotion,
+}: {
+  playable: Run["playable"];
+  categories: ReadonlySet<CategoryKey>;
+  initial: SessionState;
+  reduceMotion: boolean;
+}) {
+  const progress = useSyncExternalStore(subscribeProgress, getProgress, () => EMPTY_PROGRESS);
+  const [state, dispatch] = useReducer(sessionReducer, initial);
+  const client = convexClient();
+  const { isAuthenticated } = useConvexAuth();
 
   const answer = useCallback(
     (option: string) => {
-      if (phase !== "question" || !current) return;
-      const { correct } = grade(current, option);
+      // Graded on the device, instantly (invariant 5). Null when the state
+      // does not take the pick (already revealed), so a double tap scores once.
+      const updated = progressAfter(state, option, progress, Date.now());
+      if (updated === null) return;
 
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {
         /* haptics are a nicety, and a device without a vibrator rejects */
       });
 
-      setPicked(option);
-      setPhase("revealed");
-
+      dispatch({ type: "answer", option });
       // No local streak: the server owns it, and the web leaves it alone for
-      // the same reason (`applyAnswer` does not touch it either). A guest's
-      // streak reads whatever the last reconcile left behind, on both apps.
-      updateProgress(
-        applyAnswer(progress, { question: current, correct, now: Date.now() }),
-      );
+      // the same reason (`applyAnswer` does not touch it either).
+      updateProgress(updated);
 
-      // Signed in: the server is truth for Elo and owns the event log (#3/#4).
-      // The local update above already happened so feedback is instant.
-      //
-      // Every signed-in answer goes through the outbox, including the live ones:
-      // a mutation that fails is indistinguishable from one whose response was
-      // lost, and only the outbox's exact `eventId` dedupe tells them apart on
-      // replay. Enqueue-then-drain, so a dead connection parks the event instead
-      // of dropping it, and the same queue is what `OutboxFlusher` retries when
-      // the network comes back. A guest stays local-only, which is what #2 wants.
+      // Signed in: the server is truth for Elo and re-grades every pick
+      // (invariant 4). Every answer goes through the outbox, live ones too: a
+      // failed mutation is indistinguishable from one whose response was lost,
+      // and only the exact `eventId` dedupe tells them apart on replay.
+      // A guest stays local-only.
       if (isAuthenticated && client) {
         const account = currentHandle();
         enqueueAnswer({
           eventId: newEventId(),
-          questionId: current.id,
+          questionId: state.current.id,
           picked: option,
           account,
           at: Date.now(),
@@ -273,117 +178,68 @@ export default function QuizScreen() {
         );
       }
     },
-    [client, current, isAuthenticated, phase, progress],
+    [client, isAuthenticated, progress, state],
   );
 
-  const advance = useCallback(async () => {
-    if (phase !== "revealed") return;
+  const advance = useCallback(() => {
+    dispatch({
+      type: "next",
+      bank: playable,
+      categories,
+      rating: progress.rating,
+      random: Math.random,
+    });
+  }, [categories, playable, progress.rating]);
 
-    const fromBuffer = nextQuestion(
-      queueRef.current,
-      { seen: seenRef.current, categories, rating: progress.rating },
-      Math.random,
-    );
-    if (fromBuffer) {
-      show(fromBuffer);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const fresh = await drawPage({
-        seen: seenRef.current,
-        filter,
-        rating: progress.rating,
-      });
-      const combined = [...queueRef.current, ...fresh];
-      const next = nextQuestion(
-        combined,
-        { seen: seenRef.current, categories, rating: progress.rating },
-        Math.random,
-      );
-      if (!next) {
-        setQueue([]);
-        setExhausted(true);
-        return;
-      }
-      // Keep the page remainder, not just the pick: dropping it costs a full
-      // redraw at the next buffer exhaustion for questions already on hand.
-      // `show` filters the stale mirror, so the leftovers go in after it.
-      show(next);
-      setQueue(combined.filter((q) => q.id !== next.id));
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Could not reach the quiz server",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [categories, drawPage, filter, phase, progress.rating, setQueue, show]);
-
+  const { current, phase, picked } = state;
   const shownOptions = useMemo(
-    () => (current ? presentOptions(current, optionSeed).options : []),
-    [current, optionSeed],
+    () => presentOptions(current, state.seed).options,
+    [current, state.seed],
   );
-  const href = current ? sourceHref(current.source) : null;
-  const sourceText = current ? sourceLabel(current.source) : null;
+  if (state.exhausted) return <Exhausted />;
+
+  const href = sourceHref(current.source);
+  const sourceText = sourceLabel(current.source);
   const motion = !reduceMotion;
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      <View style={styles.frame}>
-        <Masthead rating={progress.rating} />
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.body}
+      showsVerticalScrollIndicator={false}
+    >
+      <Rise enabled={motion}>
+        <Text style={styles.question}>{current.text}</Text>
+      </Rise>
 
-        {error ? (
-          <ErrorPanel message={error} onRetry={() => router.replace("/")} />
-        ) : exhausted && !current ? (
-          <Exhausted />
-        ) : !current ? (
-          <Loading />
-        ) : (
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.body}
-            showsVerticalScrollIndicator={false}
-          >
-            <Rise enabled={motion}>
-              <Text style={styles.question}>{current.text}</Text>
-            </Rise>
-
-            <View style={styles.options}>
-              {shownOptions.map((option, index) => (
-                <Rise key={option} delay={staggerDelay(index)} enabled={motion}>
-                  <Option
-                    letter={LETTERS[index]!}
-                    label={option}
-                    picked={picked === option}
-                    answer={grade(current, option).correct}
-                    revealed={phase === "revealed"}
-                    disabled={phase === "revealed"}
-                    onPress={() => answer(option)}
-                  />
-                </Rise>
-              ))}
-            </View>
-
-            {phase === "revealed" ? (
-              <Reveal
-                key={`reveal-${current.id}`}
-                motion={motion}
-                correct={picked !== null && grade(current, picked).correct}
-                explanation={current.explanation}
-                href={href}
-                sourceText={sourceText}
-                busy={loading}
-                onNext={() => void advance()}
-              />
-            ) : null}
-          </ScrollView>
-        )}
+      <View style={styles.options}>
+        {shownOptions.map((option, index) => (
+          <Rise key={option} delay={staggerDelay(index)} enabled={motion}>
+            <Option
+              letter={LETTERS[index]!}
+              label={option}
+              picked={picked === option}
+              answer={grade(current, option).correct}
+              revealed={phase === "revealed"}
+              disabled={phase === "revealed"}
+              onPress={() => answer(option)}
+            />
+          </Rise>
+        ))}
       </View>
-    </SafeAreaView>
+
+      {phase === "revealed" ? (
+        <Reveal
+          key={`reveal-${current.id}`}
+          motion={motion}
+          correct={pickedCorrect(state)}
+          explanation={current.explanation}
+          href={href}
+          sourceText={sourceText}
+          onNext={advance}
+        />
+      ) : null}
+    </ScrollView>
   );
 }
 
@@ -446,7 +302,6 @@ function Reveal({
   explanation,
   href,
   sourceText,
-  busy,
   onNext,
 }: {
   motion: boolean;
@@ -454,7 +309,6 @@ function Reveal({
   explanation: string;
   href: string | null;
   sourceText: string | null;
-  busy: boolean;
   onNext: () => void;
 }) {
   return (
@@ -476,7 +330,6 @@ function Reveal({
             accessibilityRole="button"
             accessibilityLabel="Next question"
             onPress={onNext}
-            disabled={busy}
             style={({ pressed }) => [
               styles.next,
               pressed && styles.nextPressed,
@@ -504,14 +357,6 @@ function Reveal({
   );
 }
 
-function Loading() {
-  return (
-    <View style={styles.center}>
-      <ActivityIndicator color={colors.signal} />
-    </View>
-  );
-}
-
 function Exhausted() {
   return (
     <View style={styles.body}>
@@ -532,6 +377,26 @@ function Exhausted() {
   );
 }
 
+function EmptyFilter() {
+  return (
+    <View style={styles.body}>
+      <Text style={[label, styles.kicker]}>empty bank</Text>
+      <Text style={styles.title}>Nothing in these categories yet</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push("/categories")}
+        style={({ pressed }) => [
+          styles.next,
+          styles.exhaustedAction,
+          pressed && styles.nextPressed,
+        ]}
+      >
+        <Text style={styles.nextLabel}>pick other categories</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function ErrorPanel({
   message,
   onRetry,
@@ -541,14 +406,9 @@ function ErrorPanel({
 }) {
   return (
     <View style={styles.body}>
-      <Text style={[label, styles.kicker]}>offline</Text>
-      <Text style={styles.title}>Can't reach the quiz</Text>
+      <Text style={[label, styles.kicker]}>couldn't start</Text>
+      <Text style={styles.title}>The question bank would not load</Text>
       <Text style={styles.copy}>{message}</Text>
-      <Text style={styles.copy}>
-        Answers you give offline are queued and sent when you are back, so
-        nothing is lost — the bank ships inside the app, so the quiz keeps going
-        too.
-      </Text>
       <Pressable
         accessibilityRole="button"
         onPress={onRetry}
@@ -569,7 +429,6 @@ const styles = StyleSheet.create({
   frame: { flex: 1, paddingHorizontal: GUTTER, paddingBottom: BOTTOM_INSET },
   scroll: { flex: 1 },
   body: { flexGrow: 1, paddingTop: 12, paddingBottom: 32 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
   question: {
     fontFamily: fonts.display,

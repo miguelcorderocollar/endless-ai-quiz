@@ -23,19 +23,6 @@ import type { ConvexQuestionRow } from "./bank";
  * `npm run typecheck` at the repo root still owns the backend. If these
  * signatures ever need to change, that is the check that catches it.
  */
-export type DrawArgs = {
-  excludeIds: string[];
-  count?: number;
-  categories?: string[];
-  ratingHint?: number;
-};
-
-export const draw = makeFunctionReference<
-  "query",
-  DrawArgs,
-  ConvexQuestionRow[]
->("questions:draw");
-
 export const counts = makeFunctionReference<
   "query",
   Record<string, never>,
