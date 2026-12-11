@@ -10,7 +10,7 @@ narrows only after the data and the clients have moved.
 
 | Table | Shape | Bound |
 |---|---|---|
-| `userProgress` | one per user: `doneIds` (public ids answered correctly), `ratingSeries` (`stride`, `pending`, `points`), `recent`, `histogramSlot` | 2,100 done ids, 200 points, 50 recent: about 29 KB, measured in `convex/rollups.test.ts` |
+| `userProgress` | one per user: `doneIds` (public ids answered correctly), `ratingSeries` (`stride`, `pending`, `points`), `recent`, `histogramSlot` | `doneIds` capped at `DONE_IDS_MAX` (5,000), 200 points, 50 recent. Measured in `convex/rollups.test.ts` on rows built through the writers: 29.0 KiB at 2,100 done ids, 58.1 KiB at the cap |
 | `ratingHistogram` | one per shard: `buckets` (the bins of `src/lib/quiz/histogram.ts`), `total` | `HISTOGRAM_BINS` numbers |
 
 The helpers live in `convex/lib/rollups.ts`. `recordProgress` folds a batch of
@@ -21,10 +21,21 @@ reset and account deletion.
 - `doneIds` stores public ids (`con-0042`, 8 bytes) rather than
   `Id<"questions">` (32 bytes). With document ids a 2,100-question bank would
   pass 64 KB.
+- The real bound on `doneIds` is every id ever issued, not the current bank,
+  because ids are never reused. The ceiling is `DONE_IDS_MAX` = 5,000
+  (`src/lib/questions/limits.ts`), well under Convex's 8,192-element array
+  limit. At the cap the writer stops appending and logs a warning, so a
+  long-time player's rollup degrades and their answer never fails.
+  `npm run validate` warns at 80% of the ceiling and errors at it
+  (`id-ceiling`, `src/lib/content/checks/idCeiling.ts`). It counts the highest
+  number issued per prefix, so deleted ids still count. Today that is about
+  1,250.
 - The rating series halves when it passes 200 points and doubles its stride,
   so the points stay evenly spaced in answers for any career length.
-- A player is in the histogram once they have `HISTOGRAM_MIN_ANSWERS` (20)
-  server-scored answers, the same bar as the population query it replaces.
+- A player is in the histogram once their stored `userStats.serverAnswered`
+  reaches `HISTOGRAM_MIN_ANSWERS` (20). That is the same field and bar as the
+  population query it replaces. It is never `serverCountOf`, which falls back
+  to `answered` for legacy rows and would admit device-imported totals.
 - The histogram starts with one shard. Each player's slot (shard and bin) is
   stored on their `userProgress`, and a move always leaves the recorded slot.
   That makes `HISTOGRAM_SHARDS` safe to raise later without a migration.
@@ -36,14 +47,23 @@ reset and account deletion.
    Reset and deletion already clean them up, so no row can outlive its owner.
 2. **Write (#109).** `answers:submitBatch` calls `recordProgress` and
    `moveInHistogram` once per batch. The legacy `answers:answer` becomes a
-   one-item batch, so it writes the rollups too.
+   one-item batch, so it writes the rollups too. `recordProgress` is not
+   idempotent: every answer adds a rating point and a recent entry. Pass it
+   only the events the batch actually inserted, after the `by_user_event`
+   replay lookup. It skips an `eventId` that is already in `recent`, but that
+   backstop only sees the last 50 answers.
 3. **Backfill (#111).** An internal mutation with scheduler continuation
    builds `userProgress` and histogram slots from each user's events: dev
    (`careful-salmon-552`) first, then prod. A check script compares `doneIds`
    with the old fold and the histogram total with the eligible count. The
    backfill rebuilds each row from the events, so a row the write path created
    before it ran ends up as the full fold, and an account that answers after
-   it is kept current by phase 2.
+   it is kept current by phase 2. It sets histogram slots only through
+   `moveInHistogram`, never by writing `histogramSlot` directly: the counts
+   follow the recorded slots, and a slot written around them drifts. A
+   decrement that finds an empty bin is clamped at zero and logs a
+   `ratingHistogram: … drift` warning. Check the logs for it after the run,
+   because the clamp alone would hide the drift.
 4. **Switch reads.** `answers:myCompleted`, `answers:myRecent`,
    `stats:history` and `stats:population` read the rollups instead of
    `answerEvents` or a `userStats` scan. Keep the old functions answering

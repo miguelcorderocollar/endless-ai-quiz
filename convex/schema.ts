@@ -127,7 +127,7 @@ export default defineSchema({
   /**
    * Per-user progress rollup (#108, architecture decision 6), one doc per
    * user, read by a new device (once) and the profile instead of scanning
-   * `answerEvents`. Every array is bounded: `doneIds` by the bank (public ids,
+   * `answerEvents`. Every array is bounded: `doneIds` by `DONE_IDS_MAX` (public ids,
    * not `Id<"questions">`, which would be four times larger), `points` by
    * `SERIES_MAX_POINTS` and `recent` by `RECENT_MAX` (`convex/lib/rollups.ts`).
    * A maximal doc is measured in `convex/rollups.test.ts`. A new table, so
@@ -144,7 +144,11 @@ export default defineSchema({
       points: v.array(v.object({ at: v.number(), rating: v.number() })),
     }),
     /** The last answers, newest first. */
-    recent: v.array(v.object({ questionId: v.string(), correct: v.boolean(), at: v.number() })),
+    recent: v.array(v.object({
+      questionId: v.string(), correct: v.boolean(), at: v.number(),
+      /** The outbox id, when the answer had one: a replay backstop. */
+      eventId: v.optional(v.string()),
+    })),
     /** Where this player is counted in `ratingHistogram`; absent while not eligible. */
     histogramSlot: v.optional(v.object({ shard: v.number(), bucket: v.number() })),
     updatedAt: v.number(),

@@ -2,15 +2,15 @@
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { getDocumentSize } from "convex/values";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import {
-  HISTOGRAM_MIN_ANSWERS, RECENT_MAX, SERIES_MAX_POINTS, type RatingSeries, type ScoredAnswer,
+  DONE_IDS_MAX, HISTOGRAM_MIN_ANSWERS, RECENT_MAX, SERIES_MAX_POINTS, type RatingSeries, type ScoredAnswer,
   appendRating, applyAnswers, emptyProgress, emptySeries, getProgress, moveInHistogram,
-  readHistogram, recordProgress, removeRollups, shardFor, slotFor,
+  normalizedBuckets, readHistogram, recordProgress, removeRollups, shardFor, slotFor,
 } from "./lib/rollups";
 import { HISTOGRAM_BINS, bucketForRating } from "../src/lib/quiz/histogram";
 
@@ -83,6 +83,31 @@ describe("applyAnswers", () => {
     expect(p.recent[0]!.questionId).toBe(publicId(79));
     expect(before).toEqual(emptyProgress());
   });
+
+  it("stops the done list at DONE_IDS_MAX with a warning instead of throwing", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const full = applyAnswers(emptyProgress(), Array.from({ length: DONE_IDS_MAX }, (_, i) => answer(i)));
+    expect(full.doneIds).toHaveLength(DONE_IDS_MAX);
+    expect(warn).not.toHaveBeenCalled();
+
+    const next = applyAnswers(full, [answer(DONE_IDS_MAX), answer(DONE_IDS_MAX + 1)]);
+    expect(next.doneIds).toHaveLength(DONE_IDS_MAX);
+    expect(next.doneIds.at(-1)).toBe(publicId(DONE_IDS_MAX - 1));
+    // The answers still count everywhere else.
+    expect(next.recent[0]!.questionId).toBe(publicId(DONE_IDS_MAX + 1));
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toContain("2 correct answer(s) not added");
+    warn.mockRestore();
+  });
+
+  it("skips an answer whose eventId is already in recent (replay backstop)", () => {
+    const once = applyAnswers(emptyProgress(), [answer(1, { eventId: "e1" }), answer(2, { eventId: "e2" })]);
+    const replayed = applyAnswers(once, [answer(1, { eventId: "e1" }), answer(2, { eventId: "e2" }), answer(3, { eventId: "e3" })]);
+    expect(replayed.recent.map((r) => r.eventId)).toEqual(["e3", "e2", "e1"]);
+    expect(replayed.ratingSeries.points).toHaveLength(3);
+    // Within one batch too.
+    expect(applyAnswers(emptyProgress(), [answer(1, { eventId: "x" }), answer(1, { eventId: "x" })]).recent).toHaveLength(1);
+  });
 });
 
 describe("userProgress", () => {
@@ -100,26 +125,47 @@ describe("userProgress", () => {
     expect(await t.run((ctx) => ctx.db.query("userProgress").collect())).toHaveLength(1);
   });
 
-  it("a maximal document (2,100 done, 200 points, 50 recent) is under 64 KB", async () => {
+  /** A row built only through the writers: `n` correct answers with outbox ids, then a histogram slot. */
+  async function grownRow(n: number) {
     const t = setup();
     const userId = await t.run((ctx) => ctx.db.insert("users", {}));
-    const stored = await t.run(async (ctx) => {
-      await ctx.db.insert("userProgress", {
-        userId,
-        doneIds: Array.from({ length: 2_100 }, (_, i) => publicId(i)),
-        ratingSeries: {
-          stride: 1_024, pending: 1_023,
-          // Full-precision floats and millisecond timestamps: the widest a point gets.
-          points: Array.from({ length: SERIES_MAX_POINTS }, (_, i) => ({ at: 1_765_000_000_000 + i, rating: 1_234.567_891_234 + i })),
-        },
-        recent: Array.from({ length: RECENT_MAX }, (_, i) => ({ questionId: publicId(i), correct: i % 2 === 0, at: 1_765_000_000_000 + i })),
-        histogramSlot: { shard: 0, bucket: HISTOGRAM_BINS - 1 },
-        updatedAt: 1_765_000_000_000,
-      });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const row = await t.run(async (ctx) => {
+      const BATCH = 1_000;
+      for (let start = 0; start < n; start += BATCH) {
+        const batch = Array.from({ length: Math.min(BATCH, n - start) }, (_, k) => {
+          const i = start + k;
+          // Full-precision ratings, millisecond times and UUID-length outbox ids: the widest entries get.
+          return answer(i, {
+            at: 1_765_000_000_000 + i, ratingAfter: 1_234.567_891_234 + i,
+            eventId: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+          });
+        });
+        await recordProgress(ctx, userId, batch, 1_765_000_000_000 + start);
+      }
+      await moveInHistogram(ctx, (await getProgress(ctx, userId))!, { shard: 0, bucket: HISTOGRAM_BINS - 1 }, 1);
       return (await getProgress(ctx, userId))!;
     });
-    const bytes = getDocumentSize(stored);
-    console.log(`maximal userProgress: ${bytes} bytes (${(bytes / 1024).toFixed(1)} KiB) of a 65,536-byte budget`);
+    warn.mockRestore();
+    return row;
+  }
+
+  it("a maximal document (2,100 done, 200 points, 50 recent) is under 64 KB", async () => {
+    const row = await grownRow(2_100);
+    expect(row.doneIds).toHaveLength(2_100);
+    expect(row.ratingSeries.points.length).toBeGreaterThan(SERIES_MAX_POINTS / 2);
+    expect(row.ratingSeries.points.length).toBeLessThanOrEqual(SERIES_MAX_POINTS);
+    expect(row.recent).toHaveLength(RECENT_MAX);
+    const bytes = getDocumentSize(row);
+    console.log(`userProgress with 2,100 done: ${bytes} bytes (${(bytes / 1024).toFixed(1)} KiB) of 65,536`);
+    expect(bytes).toBeLessThan(64 * 1024);
+  });
+
+  it("at the DONE_IDS_MAX ceiling the document is still under 64 KB", async () => {
+    const row = await grownRow(DONE_IDS_MAX + 100);
+    expect(row.doneIds).toHaveLength(DONE_IDS_MAX);
+    const bytes = getDocumentSize(row);
+    console.log(`userProgress at the ceiling (${DONE_IDS_MAX} done): ${bytes} bytes (${(bytes / 1024).toFixed(1)} KiB) of 65,536`);
     expect(bytes).toBeLessThan(64 * 1024);
   });
 });
@@ -130,6 +176,8 @@ describe("ratingHistogram", () => {
   it("counts only players past the minimum answers", () => {
     expect(slotFor("u", { rating: 1500, serverAnswered: HISTOGRAM_MIN_ANSWERS - 1 })).toBeNull();
     expect(slotFor("u", eligible(1500))).toEqual({ shard: 0, bucket: bucketForRating(1500) });
+    // A legacy row without the field is not eligible, whatever `answered` says.
+    expect(slotFor("u", { rating: 1500 })).toBeNull();
     // Sharding is deterministic and in range.
     expect(shardFor("k57abc", 4)).toBe(shardFor("k57abc", 4));
     expect(shardFor("k57abc", 4)).toBeGreaterThanOrEqual(0);
@@ -139,11 +187,15 @@ describe("ratingHistogram", () => {
   it("is created on the first entry, then moves a player between bins and out", async () => {
     const t = setup();
     const [a, b] = await t.run(async (ctx) => [await ctx.db.insert("users", {}), await ctx.db.insert("users", {})]);
+    // A distinct `now` per call, so a shard write always shows in `updatedAt`.
+    let clock = 0;
     const enter = (userId: Id<"users">, slot: ReturnType<typeof slotFor>) => t.run(async (ctx) => {
-      const p = await recordProgress(ctx, userId, [], 1);
-      await moveInHistogram(ctx, p, slot, 1);
+      const now = ++clock;
+      const p = await recordProgress(ctx, userId, [], now);
+      await moveInHistogram(ctx, p, slot, now);
       return readHistogram(ctx);
     });
+    const shardWrittenAt = () => t.run(async (ctx) => (await ctx.db.query("ratingHistogram").first())?.updatedAt);
 
     // Not eligible yet: nothing is written.
     expect((await enter(a, slotFor(a, { rating: 1500, serverAnswered: 5 }))).total).toBe(0);
@@ -156,10 +208,11 @@ describe("ratingHistogram", () => {
     expect(h.buckets[bucketForRating(1500)]).toBe(2);
 
     // A rating move inside a bin writes nothing; across bins it moves the count.
-    const docBefore = await t.run((ctx) => ctx.db.query("ratingHistogram").first());
+    const writtenAt = await shardWrittenAt();
     h = await enter(a, slotFor(a, eligible(1510)));
-    expect((await t.run((ctx) => ctx.db.query("ratingHistogram").first()))!.updatedAt).toBe(docBefore!.updatedAt);
+    expect(await shardWrittenAt()).toBe(writtenAt);
     h = await enter(a, slotFor(a, eligible(1900)));
+    expect(await shardWrittenAt()).toBeGreaterThan(writtenAt!);
     expect(h.buckets[bucketForRating(1500)]).toBe(1);
     expect(h.buckets[bucketForRating(1900)]).toBe(1);
     expect(h.total).toBe(2);
@@ -172,6 +225,34 @@ describe("ratingHistogram", () => {
     expect(h.total).toBe(1);
     expect((await t.run((ctx) => getProgress(ctx, a)))!.histogramSlot).toBeUndefined();
     expect(await t.run((ctx) => ctx.db.query("ratingHistogram").collect())).toHaveLength(1);
+  });
+
+  it("normalizes a shard's buckets to the current bin count", () => {
+    expect(normalizedBuckets([])).toEqual(new Array(HISTOGRAM_BINS).fill(0));
+    // Short (fewer bins than now): padded with zeros, counts kept in place.
+    const short = normalizedBuckets([1, 2, 3]);
+    expect(short).toHaveLength(HISTOGRAM_BINS);
+    expect(short.slice(0, 4)).toEqual([1, 2, 3, 0]);
+    // Long (more bins than now): the overflow folds into the last bin, so no player is lost.
+    const long = normalizedBuckets(Array.from({ length: HISTOGRAM_BINS + 3 }, () => 1));
+    expect(long).toHaveLength(HISTOGRAM_BINS);
+    expect(long.at(-1)).toBe(4);
+    expect(long.reduce((a, b) => a + b, 0)).toBe(HISTOGRAM_BINS + 3);
+  });
+
+  it("warns instead of going below zero when a decrement finds nothing", async () => {
+    const t = setup();
+    const userId = await t.run((ctx) => ctx.db.insert("users", {}));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await t.run(async (ctx) => {
+      const p = await recordProgress(ctx, userId, [], 1);
+      // A slot written around moveInHistogram: the counts never saw it.
+      await ctx.db.patch(p._id, { histogramSlot: { shard: 0, bucket: 4 } });
+      await moveInHistogram(ctx, (await getProgress(ctx, userId))!, null, 2);
+    });
+    expect(String(warn.mock.calls[0]?.[0])).toContain("drift");
+    expect((await t.run((ctx) => readHistogram(ctx))).total).toBe(0);
+    warn.mockRestore();
   });
 
   it("a recorded slot on another shard is left, so raising the shard count is safe", async () => {

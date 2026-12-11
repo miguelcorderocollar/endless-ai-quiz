@@ -1,6 +1,9 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { HISTOGRAM_BINS, bucketForRating } from "../../src/lib/quiz/histogram";
+import { DONE_IDS_MAX } from "../../src/lib/questions/limits";
+
+export { DONE_IDS_MAX };
 
 /**
  * The rollups behind decision 6 of `docs/architecture.md` (#108): small
@@ -46,11 +49,14 @@ export type RatingPoint = { at: number; rating: number };
  * spaced in answers however long the player plays.
  */
 export type RatingSeries = { stride: number; pending: number; points: RatingPoint[] };
-export type RecentAnswer = { questionId: string; correct: boolean; at: number };
+/** `eventId` is the outbox id, when the answer carried one: the replay backstop in `applyAnswers`. */
+export type RecentAnswer = { questionId: string; correct: boolean; at: number; eventId?: string };
 export type HistogramSlot = { shard: number; bucket: number };
 
 /** One server-scored answer, as the rollups need it. `questionId` is the public id. */
-export type ScoredAnswer = { questionId: string; correct: boolean; at: number; ratingAfter: number };
+export type ScoredAnswer = {
+  questionId: string; correct: boolean; at: number; ratingAfter: number; eventId?: string;
+};
 
 /** The fields of a `userProgress` row that answers change. */
 export type ProgressFields = {
@@ -82,19 +88,42 @@ export function appendRating(series: RatingSeries, point: RatingPoint): RatingSe
  * old fold's (`answers:myCompleted`): a question answered correctly once stays
  * done, a later miss does not undo it. Returns new arrays; the input is not
  * changed.
+ *
+ * Never throws on size. At `DONE_IDS_MAX` the done list stops growing, with a
+ * logged warning: the rollup degrades (a few questions may be drawn again)
+ * instead of the answer transaction failing on the document limit.
+ *
+ * An answer whose `eventId` is already in `recent` is skipped, as a backstop
+ * against a replayed batch. It only sees the last `RECENT_MAX` answers, so the
+ * caller must still pass only events it actually inserted (see `recordProgress`).
  */
 export function applyAnswers(progress: ProgressFields, answers: readonly ScoredAnswer[]): ProgressFields {
   const done = new Set(progress.doneIds);
   const doneIds = [...progress.doneIds];
   let ratingSeries = progress.ratingSeries;
   let recent = progress.recent;
+  const seen = new Set(recent.flatMap((r) => (r.eventId ? [r.eventId] : [])));
+  let dropped = 0;
   for (const a of answers) {
+    if (a.eventId) {
+      if (seen.has(a.eventId)) continue;
+      seen.add(a.eventId);
+    }
     if (a.correct && !done.has(a.questionId)) {
-      done.add(a.questionId);
-      doneIds.push(a.questionId);
+      if (doneIds.length < DONE_IDS_MAX) {
+        done.add(a.questionId);
+        doneIds.push(a.questionId);
+      } else {
+        dropped++;
+      }
     }
     ratingSeries = appendRating(ratingSeries, { at: a.at, rating: a.ratingAfter });
-    recent = [{ questionId: a.questionId, correct: a.correct, at: a.at }, ...recent].slice(0, RECENT_MAX);
+    const entry: RecentAnswer = { questionId: a.questionId, correct: a.correct, at: a.at };
+    if (a.eventId) entry.eventId = a.eventId;
+    recent = [entry, ...recent].slice(0, RECENT_MAX);
+  }
+  if (dropped > 0) {
+    console.warn(`userProgress: done list is at DONE_IDS_MAX (${DONE_IDS_MAX}); ${dropped} correct answer(s) not added`);
   }
   return { doneIds, ratingSeries, recent };
 }
@@ -106,7 +135,14 @@ export async function getProgress(ctx: QueryCtx | MutationCtx, userId: Id<"users
   return rows[0] ?? null;
 }
 
-/** Folds answers into the user's progress: one insert or one patch. */
+/**
+ * Folds answers into the user's progress: one insert or one patch.
+ *
+ * Not idempotent by itself: every answer adds a rating point and a recent
+ * entry. Pass only the events this transaction actually inserted, after the
+ * `by_user_event` replay lookup, never the raw batch. Answers carrying an
+ * `eventId` already in `recent` are skipped as a backstop (`applyAnswers`).
+ */
 export async function recordProgress(
   ctx: MutationCtx,
   userId: Id<"users">,
@@ -133,13 +169,19 @@ export function shardFor(userId: string, shards = HISTOGRAM_SHARDS): number {
   return h % shards;
 }
 
-/** Where a player belongs in the histogram now, or null while not eligible. */
+/**
+ * Where a player belongs in the histogram now, or null while not eligible.
+ * Takes the `userStats` row as stored: eligibility reads its own
+ * `serverAnswered` field, exactly as `stats:population` filters on it, and
+ * never `serverCountOf`, which falls back to `answered` for a legacy row and
+ * would count device-imported totals. A row without the field is not eligible.
+ */
 export function slotFor(
   userId: string,
-  stats: { rating: number; serverAnswered: number },
+  stats: Pick<Doc<"userStats">, "rating" | "serverAnswered">,
   shards = HISTOGRAM_SHARDS,
 ): HistogramSlot | null {
-  if (stats.serverAnswered < HISTOGRAM_MIN_ANSWERS) return null;
+  if ((stats.serverAnswered ?? 0) < HISTOGRAM_MIN_ANSWERS) return null;
   return { shard: shardFor(userId, shards), bucket: bucketForRating(stats.rating) };
 }
 
@@ -153,7 +195,7 @@ async function shardDoc(ctx: QueryCtx | MutationCtx, shard: number) {
 }
 
 /** A shard's buckets at the current geometry: padded, or trimmed into the last bin. */
-function normalizedBuckets(buckets: readonly number[]): number[] {
+export function normalizedBuckets(buckets: readonly number[]): number[] {
   const out = new Array<number>(HISTOGRAM_BINS).fill(0);
   buckets.forEach((n, i) => {
     const j = Math.min(i, HISTOGRAM_BINS - 1);
@@ -165,9 +207,14 @@ function normalizedBuckets(buckets: readonly number[]): number[] {
 async function bumpShard(ctx: MutationCtx, slot: HistogramSlot, by: 1 | -1, now: number) {
   const doc = await shardDoc(ctx, slot.shard);
   const buckets = normalizedBuckets(doc?.buckets ?? []);
-  // Never below zero: a slot recorded against a since-reset shard is a no-op.
+  // Never below zero, but say so: a decrement with nothing to take means the
+  // histogram and the recorded slots have drifted (a slot written around
+  // `moveInHistogram`, or a shard reset), and the clamp alone would hide it.
   const before = buckets[slot.bucket] ?? 0;
-  if (by < 0 && before === 0) return;
+  if (by < 0 && before === 0) {
+    console.warn(`ratingHistogram: shard ${slot.shard} bin ${slot.bucket} is already 0; drift between slots and counts`);
+    return;
+  }
   buckets[slot.bucket] = before + by;
   const total = buckets.reduce((sum, n) => sum + n, 0);
   if (doc) await ctx.db.patch(doc._id, { buckets, total, updatedAt: now });
@@ -179,6 +226,9 @@ async function bumpShard(ctx: MutationCtx, slot: HistogramSlot, by: 1 | -1, now:
  * now (null: out of the histogram), and records the new slot on their progress.
  * Writes nothing when the slot did not change, which is most answers: a bin is
  * 80 rating points wide. Call it after `recordProgress`, once per batch.
+ *
+ * The only writer of `histogramSlot`. A backfill (#111) goes through it too:
+ * writing a slot directly would leave the counts and the slots out of step.
  */
 export async function moveInHistogram(
   ctx: MutationCtx,
