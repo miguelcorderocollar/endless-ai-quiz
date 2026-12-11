@@ -1,19 +1,15 @@
 import { router } from "expo-router";
-import { useQuery } from "convex/react";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-} from "react";
+import { useQuery, useConvexAuth } from "convex/react";
+import { useCallback, useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { counts as countsRef, myStats as myStatsRef } from "@/lib/api";
-import { useConvexAuth } from "convex/react";
+import { myStats as myStatsRef } from "@/lib/api";
+import { localBank } from "@/lib/localBank";
+import { progressStore } from "@/lib/progress";
 import { filterStore } from "@/lib/progress";
 import { usePersistedStore } from "@/lib/usePersistedStore";
-import { countsCacheStore, writeCountsCache } from "@/lib/profileCache";
-import { accuracyByCategory } from "@shared/lib/quiz/categoryAccuracy";
+import { accuracyByCategory, localCategoryRows } from "@shared/lib/quiz/categoryAccuracy";
 import { CATEGORIES, type CategoryKey } from "@shared/lib/questions/categories";
 import { SyncStatus } from "@/components/SyncStatus";
 import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
@@ -30,30 +26,26 @@ import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
  */
 export default function CategoriesScreen() {
   const filter = usePersistedStore(filterStore);
-  const cachedCounts = usePersistedStore(countsCacheStore);
+  const progress = usePersistedStore(progressStore);
   const { isAuthenticated } = useConvexAuth();
-  const countRows = useQuery(countsRef, {});
   const stats = useQuery(myStatsRef, isAuthenticated ? {} : "skip");
 
   const selected = useMemo(() => new Set(filter), [filter]);
 
-  const rows = countRows ?? cachedCounts;
+  // Counts come from the bundled bank, as on the web: no query, so a guest
+  // (and a plane) needs no backend here (#222). Accuracy for a guest is the
+  // device ring; a signed-in player's lifetime rollup replaces it below.
+  const local = useMemo(
+    () => localCategoryRows(localBank(), progress.recent),
+    [progress.recent],
+  );
 
-  // Write-through, in an effect and never during render. `writeCountsCache`
-  // notifies the `useSyncExternalStore` that owns the mirror, so calling it
-  // while rendering is a render loop for the same reason the profile's is — see
-  // the note there.
-  useEffect(() => {
-    if (countRows) writeCountsCache(countRows);
-  }, [countRows]);
+  const countByCategory = useMemo(
+    () => new Map(local.counts.map((row) => [row.category, row.count])),
+    [local],
+  );
 
-  const countByCategory = useMemo(() => {
-    const byCategory = new Map<string, number>();
-    for (const row of rows ?? []) byCategory.set(row.category, row.count);
-    return byCategory;
-  }, [rows]);
-
-  const byCategory = accuracyByCategory(stats?.byCategory);
+  const byCategory = accuracyByCategory(isAuthenticated ? (stats?.byCategory ?? local.accuracy) : local.accuracy);
 
   const toggle = useCallback(
     (key: CategoryKey) => {

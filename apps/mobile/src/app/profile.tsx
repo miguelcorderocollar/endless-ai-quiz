@@ -116,8 +116,8 @@ export default function ProfileScreen() {
   const stats = useQuery(myStatsRef, isAuthenticated ? {} : "skip");
   const completed = useQuery(myCompletedRef, isAuthenticated ? {} : "skip");
   const liveHistory = useQuery(historyRef, isAuthenticated ? {} : "skip");
-  const livePopulation = useQuery(populationRef, {});
-  const bank = useQuery(listRef, {});
+  const livePopulation = useQuery(populationRef, isAuthenticated ? {} : "skip");
+  const bank = useQuery(listRef, isAuthenticated ? {} : "skip");
   // Stale-while-revalidate for the two chart queries: the mirrors paint on
   // the first frame so a revisit never goes black-then-chart, and the live
   // values overwrite them (and the disk) when they land. Skeletons are only
@@ -226,6 +226,7 @@ export default function ProfileScreen() {
   const displayMe = identity ?? cachedProfile;
   const name = displayMe?.displayName ?? displayMe?.handle ?? null;
   const guest = !isAuthenticated || anonymous;
+  const guestSettled = !isLoading && !isAuthenticated;
   // Offline, auth never settles: `isLoading` stays true and the identity query
   // hangs, so gating the header on loading alone would leave a signed-in
   // player looking at a blank header for the whole flight. The web treats
@@ -455,6 +456,12 @@ export default function ProfileScreen() {
                     height={plot.height}
                   />
                 )
+              ) : guestSettled && !population ? (
+                // No population query for a guest (#222: guests make zero
+                // Convex calls). A cached snapshot (#119) will fill this in.
+                <Text style={styles.note}>
+                  Sign in to see how your Elo compares with other players.
+                </Text>
               ) : population === undefined && !offline ? (
                 <DistributionSkeleton />
               ) : (
