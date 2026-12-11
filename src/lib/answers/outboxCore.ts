@@ -213,6 +213,39 @@ export function shouldReconcile(
   return true;
 }
 
+/** Who is signed in right now, as the app reads it when a drain resolves. */
+export type DrainSession = { signedIn: boolean; account: string | null };
+
+/**
+ * Whether a finished drain may write the server's rating and count onto the
+ * local progress (#217). Two conditions, both about the moment the drain
+ * resolves, not the moment it started:
+ *
+ * - **Same session.** The drain belongs to `account`. If the player signed out
+ *   meanwhile (or into somebody else), its numbers are the previous account's
+ *   and must not reach the guest's progress. `signedIn` is separate from the
+ *   handle because a signed-in device can still have no handle cached (`null`),
+ *   which a guest also reads as.
+ * - **Nothing left to send.** The server's `ratingAfter` and answer count leave
+ *   out every answer that is still queued, among them the ones made after the
+ *   drain began. Applying them would undo those answers' optimistic move and
+ *   score the next one with a stale K. While any event this account could send
+ *   is queued, the local numbers stay as they are; the drain that sends the
+ *   last of them reports the exact totals. `pending` is read after the drain
+ *   removed what it settled.
+ */
+export function canReconcile(
+  account: string | null,
+  session: DrainSession,
+  pending: readonly QueuedAnswer[],
+): boolean {
+  return (
+    session.signedIn &&
+    session.account === account &&
+    sendableEvents(pending, account).length === 0
+  );
+}
+
 /**
  * Forgets every watermark. Called from the outbox-clear path after a progress
  * reset is confirmed: a drain that was in flight across the wipe resolves with

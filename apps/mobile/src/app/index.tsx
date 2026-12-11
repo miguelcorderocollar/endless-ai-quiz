@@ -24,17 +24,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useConvexAuth } from "convex/react";
 import { answer as answerRef, draw as drawRef } from "@/lib/api";
 import { currentHandle } from "@/lib/account";
+import { drainAndReconcile } from "@/lib/drainReconcile";
 import { Masthead } from "@/components/Masthead";
-import { reconcileFromDrain } from "@shared/lib/quiz/progress";
 import { Rise, staggerDelay, usePrefersReducedMotion } from "@/components/rise";
 import { asCategoryKeys, toQuestions } from "@/lib/bank";
 import { convexClient } from "@/lib/backend";
 import { localBank } from "@/lib/localBank";
 import {
-  drainOutbox,
   enqueueAnswer,
   newEventId,
-  shouldReconcile,
 } from "@/lib/outbox";
 import {
   EMPTY_PROGRESS,
@@ -96,6 +94,9 @@ export default function QuizScreen() {
 
   const client = convexClient();
   const { isAuthenticated } = useConvexAuth();
+  // Read when a drain resolves, not when it started (#217).
+  const signedInRef = useRef(isAuthenticated);
+  signedInRef.current = isAuthenticated;
 
   const filterKey = filterKeyOf(filter);
   const categories = useMemo(
@@ -276,16 +277,11 @@ export default function QuizScreen() {
           account,
           at: Date.now(),
         });
-        void drainOutbox(
+        void drainAndReconcile(
           (args) => client.mutation(answerRef, args),
           account,
-        ).then(({ sent, lastRating, lastServerAnswered, maxAt }) => {
-          if (sent > 0 && lastRating !== null && shouldReconcile(account, maxAt)) {
-            updateProgress(
-              reconcileFromDrain(getProgress(), { lastRating, lastServerAnswered }),
-            );
-          }
-        });
+          () => ({ signedIn: signedInRef.current, account: currentHandle() }),
+        );
       }
     },
     [client, current, isAuthenticated, phase, progress],
