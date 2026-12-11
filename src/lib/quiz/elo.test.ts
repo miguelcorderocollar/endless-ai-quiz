@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { difficultyRating, displayRating, scoreAnswer, tierFor } from "./elo";
+import { difficultyRating, displayRating, kFactor, scoreAnswer, tierFor } from "./elo";
 
 describe("elo", () => {
   it("maps difficulty to the documented question ratings", () => {
@@ -68,5 +68,16 @@ describe("elo", () => {
   it("judges the tier on the rating the player sees", () => {
     expect(tierFor(1799.6)).toBe("Post-Singularity"); // displays as 1800
     expect(tierFor(1799.4)).toBe("Reasoner");
+  });
+
+  it("moves a new player further than a settled one (K schedule, #66)", () => {
+    expect(kFactor(0)).toBe(40);
+    expect(kFactor(29)).toBe(40);
+    expect(kFactor(30)).toBe(24);
+    const fresh = scoreAnswer(1000, 2, true, 0).delta;
+    const settled = scoreAnswer(1000, 2, true, 30).delta;
+    expect(fresh / settled).toBeCloseTo(40 / 24, 10);
+    // No count means the settled K, so old call sites keep their numbers.
+    expect(scoreAnswer(1000, 2, true).delta).toBeCloseTo(settled, 10);
   });
 });

@@ -161,7 +161,18 @@ export const answer = mutation({
 
     await rateLimiter.limit(ctx, "answer", { key: userId, throws: true });
 
-    const { delta, rating } = scoreAnswer(ratingBefore, question.difficulty, correct);
+    // Answers the server has already scored, for the cold-start K (#66).
+    const answeredBefore = legacySeed
+      ? 0
+      : stats
+        ? stats.serverAnswered ?? (stats.seeded ? 0 : stats.answered)
+        : 0;
+    const { delta, rating } = scoreAnswer(
+      ratingBefore,
+      question.difficulty,
+      correct,
+      answeredBefore,
+    );
     const now = Date.now();
 
     // Stats before the event insert: the first-answer fold must not include

@@ -225,6 +225,12 @@ there is no migration). Round only to show a rating, with `displayRating` in
 plays simulated players through the real draw and Elo to show where each skill
 level settles.
 
+The K-factor is 40 for a player's first 30 answers and 24 after (`kFactor`),
+read from the answer count already stored (`SavedProgress.answered`,
+`userStats.serverAnswered`), so no schema change. It is the cold-start rule
+only; placement by question difficulty and a per-player uncertainty are left
+to #120.
+
 ### 8. Leaderboard and integrity
 
 Be honest about what can be protected. Answers have to be on the device for

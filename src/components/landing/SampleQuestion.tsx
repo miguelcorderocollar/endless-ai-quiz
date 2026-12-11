@@ -24,7 +24,7 @@ export function SampleQuestion({ question }: { question: Question }) {
   const moreRef = useRef<HTMLAnchorElement | null>(null);
   const revealed = picked !== null;
   const correct = revealed && grade(question, picked).correct;
-  const after = displayRating(scoreAnswer(STARTING_ELO, question.difficulty, correct).rating);
+  const after = displayRating(scoreAnswer(STARTING_ELO, question.difficulty, correct, 0).rating);
   const href = sourceHref(question.source);
 
   // The options disable on reveal, which would drop keyboard focus on the body.

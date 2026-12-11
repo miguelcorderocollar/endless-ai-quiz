@@ -265,7 +265,12 @@ export function applyAnswer(
   result: AnswerResult,
 ): SavedProgress {
   const { question, correct, now } = result;
-  const { rating } = scoreAnswer(progress.rating, question.difficulty, correct);
+  const { rating } = scoreAnswer(
+    progress.rating,
+    question.difficulty,
+    correct,
+    progress.answered,
+  );
   return {
     ...progress,
     rating,

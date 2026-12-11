@@ -1,5 +1,13 @@
 export const STARTING_ELO = 1000;
 const K_FACTOR = 24;
+/** Cold start (#66): a new player's first answers move the rating further, so it finds its level sooner. */
+const K_PLACEMENT = 40;
+const PLACEMENT_ANSWERS = 30;
+
+/** Elo K for a player who has already given `answered` answers. */
+export function kFactor(answered: number): number {
+  return answered < PLACEMENT_ANSWERS ? K_PLACEMENT : K_FACTOR;
+}
 const MIN_ELO = 0;
 
 /** Difficulty 1 through 5 maps to a question rating, same scale as the player rating. */
@@ -32,11 +40,13 @@ export function scoreAnswer(
   playerRating: number,
   difficulty: number,
   correct: boolean,
+  /** Answers already given; selects the K schedule. Omitted means settled (the base K). */
+  answered: number = PLACEMENT_ANSWERS,
 ): EloResult {
   const questionRating = difficultyRating(difficulty);
   const expected = 1 / (1 + 10 ** ((questionRating - playerRating) / 400));
   const result = correct ? 1 : 0;
-  const delta = K_FACTOR * (result - expected);
+  const delta = kFactor(answered) * (result - expected);
   // Unrounded (#66): a win worth less than half a point used to round to
   // nothing, so a strong player's rating stalled. Round only to display.
   const rating = Math.max(MIN_ELO, playerRating + delta);

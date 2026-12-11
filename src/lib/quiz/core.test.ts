@@ -241,8 +241,8 @@ describe("applyAnswer", () => {
   it("moves the rating by exactly the Elo formula", () => {
     const right = applyAnswer(base, { question: q, correct: true, now: NOW });
     const wrong = applyAnswer(base, { question: q, correct: false, now: NOW });
-    expect(right.rating).toBe(scoreAnswer(1000, 3, true).rating);
-    expect(wrong.rating).toBe(scoreAnswer(1000, 3, false).rating);
+    expect(right.rating).toBe(scoreAnswer(1000, 3, true, 0).rating);
+    expect(wrong.rating).toBe(scoreAnswer(1000, 3, false, 0).rating);
     expect(right.rating).toBeGreaterThan(1000);
     expect(wrong.rating).toBeLessThan(1000);
   });
