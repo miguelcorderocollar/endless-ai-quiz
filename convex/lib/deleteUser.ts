@@ -1,4 +1,5 @@
 import { resetUserRateLimits } from "../rateLimits";
+import { removeRollups } from "./rollups";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -40,6 +41,8 @@ export async function deleteUserBatch(ctx: MutationCtx, userId: Id<"users">) {
     await again();
     return;
   }
+  // The progress rollup (#108) and the player's place in the histogram.
+  await removeRollups(ctx, userId);
   const account = await ctx.db.query("authAccounts")
     .withIndex("userIdAndProvider", q => q.eq("userId", userId)).first();
   if (account) {

@@ -36,6 +36,12 @@ succeeds, so check it with `npx convex env list --deployment <name>` after a
 change. The auth variables (`JWKS`, `JWT_PRIVATE_KEY`, `SITE_URL`) are read by
 the auth library from `process.env` and are deliberately not declared.
 
+`GOOGLE_ID_TOKEN_AUDIENCES` (#112) is declared the same way. It is a
+comma-separated list of the Google OAuth client ids whose ID tokens the
+`google-id-token` provider accepts: the web client id, and the iOS one later.
+Unset means native Google sign-in refuses every token, which is the state of
+both deployments until #113. The setup is in [`auth-google.md`](auth-google.md).
+
 ## Mental model
 
 | Piece | What it is | Command |
@@ -315,12 +321,82 @@ corrected one means shipping a new build. So a release profile must set
 `EXPO_PUBLIC_CONVEX_URL` to the **production** host (`moonlit-blackbird-812`),
 not the dev one — an APK pointed at `careful-salmon-552` is a public app reading
 and writing dev data that a later deploy can erase. `apps/mobile/src/lib/backend.ts`
-logs an error when a non-`__DEV__` bundle carries a `.convex.cloud` URL, which
+logs an error when a non-`__DEV__` bundle carries the dev deployment (`careful-salmon-552`; production is on `.convex.cloud` too, so the check matches the name), which
 is a runtime console message on the device — not a build failure, so it catches
 the mistake in review and on-device logs rather than at build time.
 
-Nothing else about the native app is a deployment concern: EAS Build compiles in
-the cloud, so there is no Android SDK on this machine and no native folder to
+### Build profiles, versions and updates (#130)
+
+`apps/mobile/eas.json` has three profiles. Each sets `EXPO_PUBLIC_CONVEX_URL` and
+an update `channel` itself, so a profile never inherits a backend:
+
+| Profile | Artifact | Convex | Channel |
+| --- | --- | --- | --- |
+| `development` | dev-client APK | `careful-salmon-552` | `development` |
+| `preview` | release APK, internal distribution | `careful-salmon-552` | `preview` |
+| `production` | AAB for Play | `moonlit-blackbird-812` | `production` |
+
+`EXPO_PUBLIC_CONVEX_URL` is not in `eas.json`: it lives in the EAS environments
+(`development`, `preview`, `production`), and each build profile names its
+`environment`. An update is different: `eas update` reads no profile, takes only
+the environment named by `--environment` plus any local `.env`, and sets no
+`EAS_BUILD_PROFILE`. So updates go through `npm run update:preview` and
+`npm run update:production` in `apps/mobile`, which pass `--channel X
+--environment X` and set `EXPO_UPDATE_TARGET=X`.
+
+`app.config.ts` runs when EAS evaluates the project, for builds and updates, and
+throws if `production` does not carry the production URL, if another profile or
+update target carries it, if `production` uses `APP_VARIANT=development`, or if
+it is evaluated by a bare `eas update`. The URL is public client config, not a
+secret (`EXPO_PUBLIC_*` variables cannot be secret). Not guarded: local `npm run
+build:apk` and `expo run:android --variant release` have no EAS environment, so
+their output must never be distributed.
+
+The `development` profile sets `APP_VARIANT=development`, which gives it its own
+application id `com.endlessai.quiz.dev`, name "Endless AI Quiz (dev)" and scheme
+`endlessai-dev`, so it installs beside the Play or preview build. `npm run android`
+and `npm run start:dev` set it too, so the dev client and Metro agree on the
+scheme. Google sign-in needs its own Android OAuth client for the `.dev` package
+(package name plus SHA-1) and redirect scheme (#112). This is a separate commit
+and can be reverted.
+
+**Versions.** `cli.appVersionSource` is `remote`: EAS stores the Android
+`versionCode` and `preview` and `production` use `autoIncrement`, so it rises on
+every build and a newer APK installs over an older one. `version` in `app.json` is
+the user-facing version, bumped by hand per release. **Runtime version:**
+`policy: "appVersion"`, so the runtime version equals `version` and an update
+reaches only builds of that `version`. The rule that keeps it safe: *any change to
+native code or a native dependency needs a `version` bump and a new build*;
+`eas update` is for JS and assets only. (`fingerprint` would detect that
+automatically, but Expo still calls it experimental in the deploy guide.) The
+minimum-supported-version gate (#131) should compare `version`, which the app can
+read at runtime; `versionCode` cannot be read without `expo-application`.
+
+**Updates.** `npm run update:<preview|production>` (`eas update --channel X --environment X`) publishes the JS bundle to the
+branch of the same name, and builds on that channel fetch it on launch. Production
+fixes ship with `npm run update:production -- --message "..."` (in `apps/mobile`) and apply on the next cold start.
+Roll back with `eas update:republish` of the previous update, or `eas update:rollback`.
+
+**Owner steps** (these need the Expo account; an agent does not run them):
+
+0. Create three EAS environments (`eas env:create` or the dashboard), each with
+   `EXPO_PUBLIC_CONVEX_URL`, visibility "plain text": `development` and
+   `preview` = `https://careful-salmon-552.convex.cloud`, `production` =
+   `https://moonlit-blackbird-812.convex.cloud`.
+
+1. `npx expo install expo-updates` in `apps/mobile`, commit the lockfile. Until
+   then `runtimeVersion` and `updates.url` are inert.
+2. `eas login`. The project id is already in `app.json` (`extra.eas.projectId`),
+   so `eas init` is not needed unless the project is not on the account.
+3. Seed the version counter: `eas build:version:set -p android` to the highest
+   `versionCode` ever installed (the side-loaded APK is 1).
+4. `eas build -p android --profile production`: the AAB (acceptance 1).
+5. `eas build -p android --profile preview`, install it, change JS, then
+   `npm run update:preview -- --message "..."` and relaunch twice (acceptance 2).
+6. Paste the build and update links in the PR for #130.
+
+Nothing else about the native app is a deployment concern: EAS Build compiles in the
+cloud, so there is no Android SDK on this machine and no native folder to
 commit. The Play listing itself is the $25 account plus the content rating and
 data safety forms, and none of that is set up yet.
 
