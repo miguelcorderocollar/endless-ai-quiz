@@ -22,7 +22,7 @@ export type PersistedStore<T> = {
   /**
    * Reads the key once. A value set before it resolves is never overwritten
    * (a slow disk must not clobber an answer given meanwhile), unless `merge`
-   * says how to combine the two. Notifies either way.
+   * says how to combine the two; after a `clear` it never merges. Notifies either way.
    */
   hydrate: () => Promise<void>;
   /** Optimistic write-through. A disk failure is swallowed: it costs history, not the answer. */
@@ -41,6 +41,7 @@ export function createPersistedStore<T>(options: {
   const { key, empty, sanitize, serialize = (value: T) => value, merge } = options;
   let value = empty;
   let loaded = false;
+  let cleared = false;
   const listeners = new Set<() => void>();
 
   const notify = () => {
@@ -70,7 +71,7 @@ export function createPersistedStore<T>(options: {
       if (!loaded) {
         value = stored;
         loaded = true;
-      } else if (merge) {
+      } else if (merge && !cleared) {
         value = merge(stored, value);
         write(value);
       }
@@ -85,6 +86,7 @@ export function createPersistedStore<T>(options: {
     clear() {
       value = empty;
       loaded = true;
+      cleared = true; // a late hydrate must not merge the stored value back
       void AsyncStorage.removeItem(key).catch(() => {});
       notify();
     },

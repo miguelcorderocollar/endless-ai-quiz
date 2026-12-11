@@ -55,12 +55,6 @@ export function writeHistory(points: HistoryPoint[]): void {
   if (points.length > 0) historyStore.set(points);
 }
 
-/** Subscribes to both, for the profile's chart tabs. */
-export function subscribeStats(listener: () => void): () => void {
-  const offs = [historyStore, populationStore].map((s) => s.subscribe(listener));
-  return () => offs.forEach((off) => off());
-}
-
 /** Awaited once by the root layout, next to the other hydrates. */
 export async function hydrateStatsCaches(): Promise<void> {
   await Promise.all([historyStore.hydrate(), populationStore.hydrate()]);

@@ -74,12 +74,6 @@ export function writeCountsCache(rows: CategoryCount[]): void {
   if (rows.length > 0) countsCacheStore.set(rows);
 }
 
-/** Subscribes to all three, for a screen that reads more than one. */
-export function subscribeCaches(listener: () => void): () => void {
-  const offs = stores.map((store) => store.subscribe(listener));
-  return () => offs.forEach((off) => off());
-}
-
 /** One read of all three keys, awaited once by the root layout. */
 export async function hydrateCaches(): Promise<void> {
   await Promise.all(stores.map((store) => store.hydrate()));

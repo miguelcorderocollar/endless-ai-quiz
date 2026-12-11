@@ -104,6 +104,11 @@ export function enqueueAnswer(event: QueuedAnswer): void {
   set(appendQueued(pending, event), retryAt);
 }
 
+/** Seeds the mirror from disk; the root layout calls it once, next to `hydrateProgress`.
+ * Until it resolves the queue reads empty, so a drain in that window sends nothing, and an
+ * answer enqueued meanwhile is merged after the stored queue rather than replacing it. */
+export const hydrateOutbox = store.hydrate;
+
 /**
  * Empties the queue, on disk as well as in memory. Same contract as the web
  * adapter's: called after a progress reset is confirmed server-side, so events
@@ -111,15 +116,14 @@ export function enqueueAnswer(event: QueuedAnswer): void {
  * resurrect the history that was just deleted.
  *
  * Bumps the drain generation and forgets the reconcile watermarks, for the
- * in-flight drain and the stale result it would otherwise apply.
+ * in-flight drain and the stale result it would otherwise apply. A clear before
+ * hydration also stops the stored queue being merged back in.
  */
-/** Seeds the mirror from disk; the root layout calls it once, next to `hydrateProgress`. */
-export const hydrateOutbox = store.hydrate;
 
 export function clearOutbox(): void {
   generation += 1;
   resetReconcile();
-  set([]);
+  store.clear();
 }
 
 /**

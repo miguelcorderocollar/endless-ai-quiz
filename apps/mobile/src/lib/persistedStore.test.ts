@@ -121,9 +121,13 @@ describe("createPersistedStore", () => {
 
   it("clear empties memory and disk, and a late hydrate does not bring it back", async () => {
     disk.set("k", '{"n":7}');
-    const store = make();
+    let release!: () => void;
+    gate.getItem = new Promise<void>((r) => (release = r));
+    const store = make({ merge: (stored: Box, current: Box) => ({ n: stored.n + current.n }) });
+    const pending = store.hydrate(); // has already read n:7 when clear lands
     store.clear();
-    await store.hydrate();
+    release();
+    await pending;
     expect(store.get()).toEqual({ n: 0 });
     expect(disk.has("k")).toBe(false);
   });
