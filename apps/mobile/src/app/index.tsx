@@ -94,9 +94,6 @@ export default function QuizScreen() {
 
   const client = convexClient();
   const { isAuthenticated } = useConvexAuth();
-  // Read when a drain resolves, not when it started (#217).
-  const signedInRef = useRef(isAuthenticated);
-  signedInRef.current = isAuthenticated;
 
   const filterKey = filterKeyOf(filter);
   const categories = useMemo(
@@ -280,7 +277,6 @@ export default function QuizScreen() {
         void drainAndReconcile(
           (args) => client.mutation(answerRef, args),
           account,
-          () => ({ signedIn: signedInRef.current, account: currentHandle() }),
         );
       }
     },

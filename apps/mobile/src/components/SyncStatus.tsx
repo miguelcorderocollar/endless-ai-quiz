@@ -46,21 +46,13 @@ export function OutboxFlusher() {
 
   useEffect(() => {
     if (!isAuthenticated || !network.online || !client) return;
-    const account = readProfileCache()?.handle ?? null;
-    // This effect re-runs on sign-out, so its cleanup marks every drain it
-    // started as belonging to a session that is gone (#217).
-    let active = true;
     const flush = () => drainAndReconcile(
       (args) => client.mutation(answerRef, args),
-      account,
-      () => ({ signedIn: active, account: readProfileCache()?.handle ?? null }),
+      readProfileCache()?.handle ?? null,
     );
     const stop = watchOutboxRetries(subscribeOutbox, getOutboxSnapshot, flush);
     void flush();
-    return () => {
-      active = false;
-      stop();
-    };
+    return stop;
   }, [isAuthenticated, network.online, client]);
 
   return null;

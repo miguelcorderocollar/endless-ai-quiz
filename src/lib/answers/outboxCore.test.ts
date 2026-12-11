@@ -10,28 +10,24 @@ const ev = (eventId: string, account: string | null): QueuedAnswer => ({
   at: 1,
 });
 
-const signedIn = { signedIn: true, account: "atlas" };
+const same = { sameSession: true, account: "atlas" };
 
 describe("canReconcile (#217)", () => {
-  it("applies when the same account is signed in and nothing is queued", () => {
-    expect(canReconcile("atlas", signedIn, [])).toBe(true);
+  it("applies in the same session when nothing is queued", () => {
+    expect(canReconcile(same, [])).toBe(true);
   });
 
   it("waits while an answer this account could send is still queued", () => {
-    expect(canReconcile("atlas", signedIn, [ev("e2", "atlas")])).toBe(false);
-    expect(canReconcile("atlas", signedIn, [ev("e2", null)])).toBe(false);
+    expect(canReconcile(same, [ev("e2", "atlas")])).toBe(false);
+    expect(canReconcile(same, [ev("e2", null)])).toBe(false);
   });
 
   it("ignores events parked for another account", () => {
-    expect(canReconcile("atlas", signedIn, [ev("e2", "nova")])).toBe(true);
+    expect(canReconcile(same, [ev("e2", "nova")])).toBe(true);
   });
 
-  it("never applies after sign-out, even when both handles read null", () => {
-    expect(canReconcile("atlas", { signedIn: false, account: null }, [])).toBe(false);
-    expect(canReconcile(null, { signedIn: false, account: null }, [])).toBe(false);
-  });
-
-  it("never applies to a different account than the one that drained", () => {
-    expect(canReconcile("atlas", { signedIn: true, account: "nova" }, [])).toBe(false);
+  it("never applies once the session changed, handle or no handle", () => {
+    expect(canReconcile({ sameSession: false, account: null }, [])).toBe(false);
+    expect(canReconcile({ sameSession: false, account: "atlas" }, [])).toBe(false);
   });
 });

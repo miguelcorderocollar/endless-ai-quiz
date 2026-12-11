@@ -30,8 +30,11 @@ async function load() {
   const outbox = await import("./outbox");
   const progress = await import("./progress");
   const drain = await import("./drainReconcile");
+  const account = await import("./account");
   await outbox.hydrateOutbox();
-  return { outbox, progress, drain };
+  const cache = await import("./profileCache");
+  cache.writeProfileCache({ handle: "atlas", displayName: null, role: "user", isAnonymous: false });
+  return { outbox, progress, drain, account };
 }
 
 /** A send that resolves when the test says so, so a drain can be held open. */
@@ -55,7 +58,6 @@ describe("drainAndReconcile (#217)", () => {
     await drain.drainAndReconcile(
       async () => ({ ratingAfter: 1100, serverAnswered: 6 }),
       "atlas",
-      () => ({ signedIn: true, account: "atlas" }),
     );
     expect(progress.getProgress()).toMatchObject({ rating: 1100, serverAnswered: 6 });
   });
@@ -71,7 +73,6 @@ describe("drainAndReconcile (#217)", () => {
         return { ratingAfter: 1100, serverAnswered: 6 };
       },
       "atlas",
-      () => ({ signedIn: true, account: "atlas" }),
     );
     // Mid-drain: the player answers again; the app moves rating and count
     // optimistically and queues the event.
@@ -87,43 +88,66 @@ describe("drainAndReconcile (#217)", () => {
     await drain.drainAndReconcile(
       async () => ({ ratingAfter: 1125, serverAnswered: 7 }),
       "atlas",
-      () => ({ signedIn: true, account: "atlas" }),
     );
     expect(progress.getProgress()).toMatchObject({ rating: 1125, serverAnswered: 7 });
   });
 
   it("a drain that finishes after sign-out leaves guest progress untouched", async () => {
-    const { outbox, progress, drain } = await load();
+    const { outbox, progress, drain, account } = await load();
     progress.updateProgress({ ...progress.getProgress(), rating: 1000, serverAnswered: 5 });
     outbox.enqueueAnswer(ev("e1", 1));
-    let session = { signedIn: true, account: "atlas" as string | null };
     const held = gate();
-    const pending = drain.drainAndReconcile(
-      async () => {
-        await held.open;
-        return { ratingAfter: 1400, serverAnswered: 90 };
-      },
-      "atlas",
-      () => session,
-    );
-    // Sign-out: the count is dropped and the identity is forgotten.
-    const { serverAnswered: _gone, ...guest } = progress.getProgress();
-    progress.updateProgress({ ...guest, rating: 980 });
-    session = { signedIn: false, account: null };
+    const pending = drain.drainAndReconcile(async () => {
+      await held.open;
+      return { ratingAfter: 1400, serverAnswered: 90 };
+    }, "atlas");
+    // Sign-out: the count and the identity are dropped (the guest is at 980).
+    account.forgetProfile();
+    progress.updateProgress({ ...progress.getProgress(), rating: 980 });
     held.release();
     await pending;
     expect(progress.getProgress()).toMatchObject({ rating: 980 });
     expect(progress.getProgress().serverAnswered).toBeUndefined();
   });
 
-  it("a drain from a handle-less session still does not reach a guest", async () => {
-    const { outbox, progress, drain } = await load();
+  it("signing out and back in mid-drain does not apply the old session's numbers", async () => {
+    const { outbox, progress, drain, account } = await load();
+    // Neither session has a handle yet: only the counter tells them apart.
     outbox.enqueueAnswer(ev("e1", 1, null));
-    await drain.drainAndReconcile(
-      async () => ({ ratingAfter: 1400, serverAnswered: 90 }),
-      null,
-      () => ({ signedIn: false, account: null }),
-    );
+    const held = gate();
+    const pending = drain.drainAndReconcile(async () => {
+      await held.open;
+      return { ratingAfter: 1400, serverAnswered: 90 };
+    }, null);
+    account.forgetProfile();
+    const offline = async () => {
+      throw new Error("offline");
+    };
+    await account.syncOnSignIn({ mutation: offline, query: offline } as never);
+    held.release();
+    await pending;
     expect(progress.getProgress().rating).toBe(1000);
+    expect(progress.getProgress().serverAnswered).toBeUndefined();
+  });
+
+  it("a skipped drain does not consume the watermark of the one that applies", async () => {
+    const { outbox, progress, drain } = await load();
+    outbox.enqueueAnswer(ev("e1", 10));
+    const held = gate();
+    const first = drain.drainAndReconcile(async () => {
+      await held.open;
+      return { ratingAfter: 1100, serverAnswered: 6 };
+    }, "atlas");
+    // Queued mid-drain with an older record time (clock skew): the first drain
+    // is skipped, and must not leave a newer watermark that blocks the next.
+    outbox.enqueueAnswer(ev("e2", 5));
+    held.release();
+    await first;
+    expect(progress.getProgress().rating).toBe(1000);
+    await drain.drainAndReconcile(
+      async () => ({ ratingAfter: 1125, serverAnswered: 7 }),
+      "atlas",
+    );
+    expect(progress.getProgress()).toMatchObject({ rating: 1125, serverAnswered: 7 });
   });
 });
