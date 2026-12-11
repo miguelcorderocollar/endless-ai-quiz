@@ -69,9 +69,21 @@ Each of these was a real gap. What follows is what replaced it, because the
    takes `playableBank` (bank minus the done list, inside the filter) and
    `firstQuestion` from the shared core, like the web's `PlayQuiz`, and `sessionReducer` runs pick, reveal
    and Next, the same functions as the web. There is no Convex draw, so the quiz screen makes no Convex call and a cold
-   start offline shows a question at once. The rest of the app still queries
-   while signed out (`categories.tsx` counts, `profile.tsx` population and list),
-   so "guests make zero Convex calls" is not yet true of the app: that is #222.
+   start offline shows a question at once. The other screens follow (#222):
+   `categories.tsx` takes its counts (and a guest's accuracy bars) from the bundled bank through
+   `localCategoryRows`, like the web, and every `useQuery` in `apps/mobile/src/app` and `components`
+   is skipped while signed out (the profile's population and list included; a guest sees a
+   sign-in note on the "all players" tab until #119 caches a snapshot).
+   `src/lib/quiz/guestNoConvex.test.ts` scans the source for any `useQuery` without the auth skip
+   and any `useMutation`; `app/account.tsx`, the sign-in flow, is the one exemption.
+   **The Convex client stays, and a cold start opens no socket.** `ConvexAuthProvider` needs the
+   `ConvexReactClient` to sign in at all, so the client is created on every launch. In convex 1.49 its
+   constructor only stores options; the WebSocket opens lazily on first access to `sync`
+   (`convex/dist/esm/react/client.js`). Signed out, nothing reads `sync`: skipped queries never
+   `watchQuery`, `setAuth` runs only with a session, and with no stored token there is no call. So a
+   signed-out cold start opens no socket (checked with a stub WebSocket). The one remaining case is a
+   socket left open after an in-session sign-out, which sends nothing. Pending device check:
+   airplane mode, signed out, categories and profile show no errors.
    Signed in, a pick still goes through the outbox so the server re-grades it.
 2. **Queue answers and sync on reconnect.** The replay rules were the substantive
    part, and they are now shared rather than ported. `src/lib/answers/outboxCore.ts`

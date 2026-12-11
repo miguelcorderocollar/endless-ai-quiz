@@ -23,12 +23,6 @@ import type { ConvexQuestionRow } from "./bank";
  * `npm run typecheck` at the repo root still owns the backend. If these
  * signatures ever need to change, that is the check that catches it.
  */
-export const counts = makeFunctionReference<
-  "query",
-  Record<string, never>,
-  { category: string; count: number }[]
->("questions:counts");
-
 /**
  * The whole published bank, for the profile's done list. The web reads this
  * instead of its own content files because the list has to reflect what is
