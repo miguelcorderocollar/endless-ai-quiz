@@ -16,12 +16,13 @@ import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 import type { Question } from "@/lib/questions/schema";
 import { loadBank } from "@/lib/questions/bankClient";
 import { DoneList } from "@/components/DoneList";
+import { GetTheAppCta, WhereProgressLives } from "@/components/GetTheApp";
 import { InstallRow } from "@/components/InstallPrompt";
 import { DoneListSkeleton, Shell } from "@/components/Skeletons";
 
 /**
  * The web profile is local only (#116, docs/architecture.md section 3): the
- * Elo, streak and done list on this device, read from localStorage. No account,
+ * Elo, streak and done list in this browser, read from localStorage. No account,
  * no sign-in and no Convex call. A player who signed in here before is told
  * their account lives in the app now; their data stays in Convex untouched,
  * and the leftover credentials are removed here (`retireLegacyAccount`).
@@ -71,9 +72,7 @@ export default function ProfilePage() {
       <main className="flex flex-1 flex-col pt-6">
         <p className="label text-muted">profile</p>
         <h1 className="mt-3 font-display text-3xl">Playing as guest</h1>
-        <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-          Your Elo and done list live on this device only.
-        </p>
+        <WhereProgressLives />
         {hadAccount ? (
           <p role="note" className="mt-4 max-w-sm text-sm leading-relaxed text-paper">
             Your account lives in the app now. Everything it recorded is kept
@@ -87,9 +86,11 @@ export default function ProfilePage() {
             {displayRating(progress.rating)}
           </p>
           <p className="label mt-4 text-muted">
-            {progress.answered} answered · streak {progress.streak} · on this device only
+            {progress.answered} answered · streak {progress.streak} · this browser only
           </p>
         </div>
+
+        <GetTheAppCta answered={progress.answered} />
 
         <div className="mt-8 border-t border-ink-line pt-6">
           <p className="label text-muted">done</p>
