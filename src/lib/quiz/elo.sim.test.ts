@@ -82,4 +82,14 @@ describe("ladder simulation on today's bank mix", () => {
     expect(settled[1]!).toBeLessThan(settled[2]!);
     [1000, 1200, 1400].forEach((skill, i) => expect(Math.abs(settled[i]! - skill)).toBeLessThan(60));
   });
+
+  it("a new player finds their level within the first 30 answers (K schedule)", () => {
+    // A true-1400 player starts at 1000; with the placement K the mean is 1285
+    // by answer 30 (measured with these seeds), so the bound has a wide margin.
+    const at30 = Array.from({ length: 20 }, (_, i) =>
+      simulateRun(bank, skillPlayer(1400), 30, seededRandom(9000 + i)).ratings.at(-1)!,
+    );
+    const mean = at30.reduce((a, b) => a + b, 0) / at30.length;
+    expect(mean).toBeGreaterThan(1150);
+  });
 });
