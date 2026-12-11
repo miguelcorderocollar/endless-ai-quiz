@@ -52,6 +52,13 @@ export default defineSchema({
     tier: v.optional(tierValidator),
     createdAt: v.optional(v.number()),
     deletionStartedAt: v.optional(v.number()),
+    /**
+     * Set while `resetProgress` is still deleting old events in batches (#65).
+     * Every history read skips events created at or before it, so the reset is
+     * instant for the player; `continueReset` clears it when the last batch is
+     * gone. Optional, so existing rows need no migration.
+     */
+    progressResetAt: v.optional(v.number()),
   })
     .index("email", ["email"])
     .index("by_handle", ["handle"]),

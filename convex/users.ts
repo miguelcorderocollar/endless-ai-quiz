@@ -1,11 +1,12 @@
 import { ConvexError, v } from "convex/values";
 
 import { internalMutation, mutation, query } from "./_generated/server";
-import type { MutationCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
 import {
-  currentSessionId, isAdminEmail, optionalUser, requireAuthUserId, requireUser,
+  currentSessionId, isAdminEmail, optionalUser, requireAuthUserId, requireUser, requireUserDoc,
 } from "./access";
+import {
+  deleteResetBatch, historyStart, rebuildMissingStats, scheduleResetBatch, userEvents,
+} from "./lib/history";
 import { rateLimiter } from "./rateLimits";
 import { roleValidator } from "./schema";
 import { STARTING_ELO } from "../src/lib/quiz/elo";
@@ -137,7 +138,9 @@ export const claimProgress = mutation({
   },
   returns: v.object({ seeded: v.boolean() }),
   handler: async (ctx, args) => {
-    const userId = await requireUser(ctx);
+    const user = await requireUserDoc(ctx);
+    const userId = user._id;
+    const since = historyStart(user);
 
     const existingStats = await ctx.db
       .query("userStats")
@@ -145,15 +148,9 @@ export const claimProgress = mutation({
       .take(1);
     if (existingStats.length > 0) return { seeded: false };
 
-    const hasEvents =
-      (
-        await ctx.db
-          .query("answerEvents")
-          .withIndex("by_user", (q) => q.eq("userId", userId))
-          .take(1)
-      ).length > 0;
+    const hasEvents = (await userEvents(ctx, userId, since).take(1)).length > 0;
     if (hasEvents) {
-      await rebuildStatsFromOwnEvents(ctx, userId);
+      await rebuildMissingStats(ctx, userId, since);
       return { seeded: false };
     }
 
@@ -182,100 +179,78 @@ export const claimProgress = mutation({
 });
 
 /**
- * Rebuilds a missing rollup from the account's own events only. Used when an
- * existing account predates userStats: the existing history stays (rating =
- * latest event, counts folded), device-local totals are ignored.
- */
-async function rebuildStatsFromOwnEvents(ctx: MutationCtx, userId: Id<"users">) {
-  let answered = 0;
-  let correct = 0;
-  let bestStreak = 0;
-  let trailingStreak = 0;
-  let rating = STARTING_ELO;
-  const byCategory: { category: string; answered: number; correct: number }[] = [];
-  let cursor: string | null = null;
-
-  for (let pages = 0; pages < 40; pages++) {
-    const page = await ctx.db
-      .query("answerEvents")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .paginate({ cursor, numItems: 500 });
-    for (const e of page.page) {
-      answered += 1;
-      rating = e.ratingAfter;
-      if (e.correct) {
-        correct += 1;
-        trailingStreak += 1;
-        bestStreak = Math.max(bestStreak, trailingStreak);
-      } else {
-        trailingStreak = 0;
-      }
-      const entry = byCategory.find((c) => c.category === e.category);
-      if (entry) {
-        entry.answered += 1;
-        if (e.correct) entry.correct += 1;
-      } else {
-        byCategory.push({
-          category: e.category,
-          answered: 1,
-          correct: e.correct ? 1 : 0,
-        });
-      }
-    }
-    if (page.isDone) break;
-    cursor = page.continueCursor;
-  }
-
-  await ctx.db.insert("userStats", {
-    userId,
-    rating,
-    answered,
-    serverAnswered: answered,
-    correct,
-    streak: trailingStreak,
-    bestStreak,
-    byCategory,
-    updatedAt: Date.now(),
-  });
-}
-
-/**
  * Wipes the caller's play history: all answer events and their rollup. The
  * account, handle, and role survive — only the points/history go. This is the
  * "start over" button and is irreversible by design.
+ *
+ * Bounded (#65): the rollup and the first `RESET_BATCH` events go now; a
+ * longer history is stamped with `progressResetAt` and deleted by
+ * `continueReset` in fresh transactions. Every history read already skips
+ * the stamped events, so the reset is complete for the player when this
+ * returns. `events` counts this call's batch; `done` is false while the
+ * continuation runs, and `resetStatus` reports when it has finished.
  */
 export const resetProgress = mutation({
   args: {},
-  returns: v.object({ events: v.number(), stats: v.number() }),
+  returns: v.object({ events: v.number(), stats: v.number(), done: v.boolean() }),
   handler: async (ctx) => {
-    const userId = await requireUser(ctx);
-    let events = 0;
+    const user = await requireUserDoc(ctx);
+    const userId = user._id;
+    const resetAt = Date.now();
+
     let stats = 0;
-
-    let cursor: string | null = null;
-    for (;;) {
-      const page = await ctx.db
-        .query("answerEvents")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .paginate({ cursor, numItems: 200 });
-      for (const doc of page.page) {
-        await ctx.db.delete(doc._id);
-        events++;
-      }
-      if (page.isDone) break;
-      cursor = page.continueCursor;
-    }
-
     const statRows = await ctx.db
       .query("userStats")
       .withIndex("by_user", (q) => q.eq("userId", userId))
-      .collect();
+      .take(10);
     for (const doc of statRows) {
       await ctx.db.delete(doc._id);
       stats++;
     }
 
-    return { events, stats };
+    // A reset while an earlier one is still cleaning up moves the stamp
+    // forward and starts a second chain beside the first. That is safe: each
+    // batch re-reads the current stamp, deletes from the start of its range
+    // (so no cursor goes stale) and only events at or before it, and the
+    // chain that finds the range empty clears the stamp; the other then
+    // finds no stamp and stops. Repeating a batch deletes nothing twice.
+    const { deleted, done } = await deleteResetBatch(ctx, userId, resetAt);
+    if (!done) {
+      await ctx.db.patch(userId, { progressResetAt: resetAt });
+      await scheduleResetBatch(ctx, userId);
+    } else if (user.progressResetAt !== undefined) {
+      // An earlier reset's chain is still running; its range is inside this one.
+      await ctx.db.patch(userId, { progressResetAt: undefined });
+    }
+    return { events: deleted, stats, done };
+  },
+});
+
+/** One batch of a pending reset, then the next, until the stamped range is empty. */
+export const continueReset = internalMutation({
+  args: { userId: v.id("users") },
+  returns: v.null(),
+  handler: async (ctx, { userId }) => {
+    const user = await ctx.db.get(userId);
+    // Account deletion removes every event anyway, with its own batches.
+    if (!user || user.deletionStartedAt !== undefined) return null;
+    const resetAt = user.progressResetAt;
+    if (resetAt === undefined) return null;
+    const { done } = await deleteResetBatch(ctx, userId, resetAt);
+    if (done) await ctx.db.patch(userId, { progressResetAt: undefined });
+    else await scheduleResetBatch(ctx, userId);
+    return null;
+  },
+});
+
+/** Whether the caller's last reset is still deleting old events. Guests: false. */
+export const resetStatus = query({
+  args: {},
+  returns: v.object({ pending: v.boolean() }),
+  handler: async (ctx) => {
+    const userId = await optionalUser(ctx);
+    const user = userId ? await ctx.db.get(userId) : null;
+    return { pending: historyStart(user) !== undefined };
   },
 });
 

@@ -168,14 +168,18 @@ export const sync = internalMutation({
     if (problems.length) throw new ConvexError(`sync refused, nothing written:\n${problems.join("\n")}`);
 
     const now = Date.now();
-    const existing = await ctx.db.query("questions").collect();
-    const byId = new Map(existing.map((d) => [d.questionId, d]));
+    // One index lookup per row (#65): a batch reads its own rows, not the
+    // table, so a full publish reads O(n) documents instead of O(n²/batch).
+    const docs = await Promise.all(args.questions.map((q) => ctx.db
+      .query("questions")
+      .withIndex("by_questionId", (x) => x.eq("questionId", q.questionId))
+      .first()));
 
     let inserted = 0;
     let updated = 0;
 
-    for (const q of args.questions) {
-      const doc = byId.get(q.questionId);
+    for (const [i, q] of args.questions.entries()) {
+      const doc = docs[i];
       if (!doc) {
         await ctx.db.insert("questions", {
           ...q,
