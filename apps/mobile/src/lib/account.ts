@@ -16,6 +16,8 @@ import {
   writeProfileCache,
 } from "./profileCache";
 import { clearStatsCaches } from "./statsCache";
+import { serverCountOf } from "@shared/lib/quiz/progress";
+
 import { getProgress, updateProgress } from "./progress";
 
 /**
@@ -75,14 +77,17 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
     if (result.seeded) {
       // New account: the server keeps the device's totals but not its rating
       // (it never imports a client-chosen one), so the account starts at 1000
-      // with placement K (#120). Take that rating now, so the optimistic
-      // number starts from the server's. Known limitation: optimistic answers
-      // are scored with the device `answered` (never reset) while the server
-      // counts `serverAnswered` from 0, so the number snaps to the server's
-      // after every drain for dozens of answers. Same for an existing account
-      // (`answered` is set from `stats.answered`). Tracked in a follow-up issue.
+      // with placement K (#120). Take that rating and the server's own count
+      // (0 for a seeded account), so optimistic answers use the same K as the
+      // server and the number does not snap after a drain (#215).
       const stats = await client.query(myStatsRef, {});
-      if (stats) updateProgress({ ...getProgress(), rating: stats.rating });
+      if (stats) {
+        updateProgress({
+          ...getProgress(),
+          rating: stats.rating,
+          serverAnswered: serverCountOf(stats),
+        });
+      }
       return;
     }
 
@@ -96,6 +101,7 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
         ...getProgress(),
         rating: stats.rating,
         answered: stats.answered,
+        serverAnswered: serverCountOf(stats),
         correct: stats.correct,
         streak: stats.streak,
         completed,
@@ -128,6 +134,10 @@ export function rememberProfile(profile: {
 
 /** On sign-out, so a guest never sees the previous account's name. */
 export function forgetProfile(): void {
+  // The server's count belongs to the account that just left; the device
+  // goes back to scoring with its own `answered` (#215).
+  const { serverAnswered, ...guest } = getProgress();
+  if (serverAnswered !== undefined) updateProgress(guest);
   clearProfileCache();
   clearStatsCaches();
 }

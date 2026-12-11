@@ -113,6 +113,9 @@ export const myStats = makeFunctionReference<
   {
     rating: number;
     answered: number;
+    /** Answers the server scored itself; absent on rows that predate it. */
+    serverAnswered?: number;
+    seeded?: boolean;
     correct: number;
     streak: number;
     bestStreak: number;

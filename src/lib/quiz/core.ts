@@ -17,7 +17,7 @@
 import { type Keyed, revealAnswer } from "../questions/bankCodec";
 import type { Question } from "../questions/schema";
 import { scoreAnswer } from "./elo";
-import { RECENT_CAP, type SavedProgress } from "./progress";
+import { RECENT_CAP, type SavedProgress, scoringCount } from "./progress";
 import { matchWeight, weightedSample } from "./weighting";
 
 /** What a draw needs to know about the player and the run. */
@@ -269,12 +269,15 @@ export function applyAnswer(
     progress.rating,
     question.difficulty,
     correct,
-    progress.answered,
+    scoringCount(progress),
   );
   return {
     ...progress,
     rating,
     answered: progress.answered + 1,
+    ...(progress.serverAnswered === undefined
+      ? {}
+      : { serverAnswered: progress.serverAnswered + 1 }),
     correct: progress.correct + (correct ? 1 : 0),
     completed:
       correct && !progress.completed.includes(question.id)
