@@ -2547,5 +2547,336 @@
     ],
     "status": "published",
     "addedAt": "2026-10-18"
+  },
+  {
+    "id": "bus-0095",
+    "text": "On which stock exchange did Anthropic's shares begin trading on November 19, 2026?",
+    "options": [
+      "NYSE",
+      "Nasdaq",
+      "London Stock Exchange",
+      "Hong Kong Stock Exchange"
+    ],
+    "answer": "Nasdaq",
+    "category": "business",
+    "tags": [
+      "anthropic",
+      "ipo"
+    ],
+    "difficulty": 2,
+    "explanation": "Anthropic priced its IPO on November 18, 2026 and said its Class A shares would begin trading on the Nasdaq Global Select Market on November 19 under the symbol ANT. It had filed its public S-1 in late October.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/anthropic-prices-initial-public-offering",
+      "label": "Anthropic prices initial public offering (Anthropic, Nov 2026)"
+    },
+    "answerAliases": [
+      "Nasdaq",
+      "Nasdaq Global Select Market"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0096",
+    "text": "Alongside its November 2026 IPO, Anthropic sold Class N shares in a private placement to seven companies. Which of these was one of them?",
+    "options": [
+      "Intel",
+      "Samsung Electronics",
+      "Micron Technology",
+      "Amazon"
+    ],
+    "answer": "Micron Technology",
+    "category": "business",
+    "tags": [
+      "anthropic",
+      "ipo",
+      "chips"
+    ],
+    "difficulty": 4,
+    "explanation": "The 2026 buyers were AMD, Broadcom, Google, Micron, Microsoft, NVIDIA and TSMC Partners, for about $26.0 billion of Class N stock at the IPO price. Amazon is an old Anthropic backer but is not on the list, which is why it works as a trap.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/ipo-close",
+      "label": "Anthropic announces closing of initial public offering (Anthropic, Nov 2026)"
+    },
+    "answerAliases": [
+      "Micron",
+      "Micron Technology, Inc."
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0097",
+    "text": "Which two banks acted as lead book-running managers for Anthropic's November 2026 IPO?",
+    "options": [
+      "J.P. Morgan and Citigroup",
+      "Barclays and Wells Fargo",
+      "UBS and Bank of America",
+      "Goldman Sachs and Morgan Stanley"
+    ],
+    "answer": "Goldman Sachs and Morgan Stanley",
+    "category": "business",
+    "tags": [
+      "anthropic",
+      "ipo",
+      "banks"
+    ],
+    "difficulty": 4,
+    "explanation": "Anthropic's 2026 IPO announcements name Goldman Sachs and Morgan Stanley as lead book-running managers. J.P. Morgan, Citigroup, Barclays and Wells Fargo were also on the underwriting list, so the wrong pairs are real participants, just not the leads.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/ipo-close",
+      "label": "Anthropic announces closing of initial public offering (Anthropic, Nov 2026)"
+    },
+    "answerAliases": [
+      "Goldman Sachs and Morgan Stanley",
+      "Goldman Sachs",
+      "Morgan Stanley"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0098",
+    "text": "In October 2026 Anthropic announced a Public Benefit Fund. Subject to stockholder approval, what share of its stock would be committed to it at the start?",
+    "options": [
+      "5%",
+      "1%",
+      "10%",
+      "20%"
+    ],
+    "answer": "5%",
+    "category": "business",
+    "tags": [
+      "anthropic",
+      "public-benefit",
+      "equity"
+    ],
+    "difficulty": 4,
+    "explanation": "In 2026 Anthropic committed 5% of its shares up front, with a further 2% at the board's discretion for each 50% rise in company value above a baseline. Combined with its founders' and employees' pledges, it said roughly 20% of shares would be dedicated to the public good, which is the figure that makes 20% a tempting wrong answer.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/public-benefit-fund",
+      "label": "Investing in the public benefit (Anthropic, Oct 2026)"
+    },
+    "answerAliases": [
+      "5%",
+      "5 percent",
+      "five percent"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0099",
+    "text": "In October 2026 Anthropic committed $150 million over three years to which federal science initiative, announced at a White House summit?",
+    "options": [
+      "The Stargate Project",
+      "Project Maven",
+      "The Genesis Mission",
+      "The National AI Research Resource"
+    ],
+    "answer": "The Genesis Mission",
+    "category": "business",
+    "tags": [
+      "anthropic",
+      "government",
+      "science"
+    ],
+    "difficulty": 3,
+    "explanation": "The money goes toward Claude, Claude Code and API credits for hundreds of Genesis Mission research projects at more than 15 agencies, including NASA, NIH and NSF. Anthropic first announced its partnership with the Department of Energy on the Genesis Mission in December 2025.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/genesis-mission-commitment",
+      "label": "Building on our commitment to American scientific discovery (Anthropic, Oct 2026)"
+    },
+    "answerAliases": [
+      "Genesis Mission",
+      "Genesis"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0100",
+    "text": "Anthropic launched Claude Frontier Academy in October 2026 with a $100 million commitment. What role does it aim to train 10,000 people for by the end of 2027?",
+    "options": [
+      "Prompt engineers",
+      "Frontier Deployed Engineers",
+      "AI safety researchers",
+      "Data labelers"
+    ],
+    "answer": "Frontier Deployed Engineers",
+    "category": "business",
+    "tags": [
+      "anthropic",
+      "training",
+      "enterprise"
+    ],
+    "difficulty": 3,
+    "explanation": "The 2026 Academy trains Frontier Deployed Engineers, people who make AI work inside a real business, to the same skill standard as Anthropic's own engineers. The first cohorts came from firms such as Accenture, Bain, Capgemini, Deloitte, McKinsey and Morgan Stanley.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/claude-frontier-academy",
+      "label": "Claude Frontier Academy (Anthropic, Oct 2026)"
+    },
+    "answerAliases": [
+      "Frontier Deployed Engineers",
+      "FDEs",
+      "Frontier Deployed Engineer"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0101",
+    "text": "In October 2026 which AI cloud company, whose Sandboxes product lets agents run the code they write, raised a $750 million Series D led by Accel?",
+    "options": [
+      "Baseten",
+      "Together AI",
+      "Replicate",
+      "Modal"
+    ],
+    "answer": "Modal",
+    "category": "business",
+    "tags": [
+      "modal",
+      "funding",
+      "ai-infrastructure"
+    ],
+    "difficulty": 3,
+    "explanation": "Modal rents out GPU computing power to developers. The October 14, 2026 round was led by Accel, with Kleiner Perkins joining and existing backers such as Menlo Ventures and General Catalyst taking part. Modal said usage had tripled since its May Series C, and its Sandboxes product alone had reached a $300 million run rate.",
+    "source": {
+      "kind": "url",
+      "url": "https://runtimewire.com/article/modal-750m-series-d-1b-run-rate",
+      "label": "Modal raises $750M at a $15.75B valuation (RuntimeWire, Oct 2026)"
+    },
+    "answerAliases": [
+      "Modal",
+      "Modal Labs"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0102",
+    "text": "On November 2, 2026 OpenAI signed a five-year deal with Inception42, which is a subsidiary of which Abu Dhabi AI company?",
+    "options": [
+      "G42",
+      "Mubadala",
+      "ADNOC",
+      "MGX"
+    ],
+    "answer": "G42",
+    "category": "business",
+    "tags": [
+      "openai",
+      "abu-dhabi",
+      "uae"
+    ],
+    "difficulty": 4,
+    "explanation": "G42 signed through its subsidiary Inception42 in 2026: a five-year agreement to bring OpenAI's Frontier platform to government, enterprise and education in the UAE. It was one of four Abu Dhabi agreements that day. The others involved the Abu Dhabi Government, Mubadala (the sovereign investor) and ADNOC, which are tempting wrong answers.",
+    "source": {
+      "kind": "url",
+      "url": "https://thenationalnews.com/news/uae/2026/11/02/abu-dhabi-agrees-openai-deals-to-boost-government-services-and-education",
+      "label": "Abu Dhabi agrees OpenAI deals (The National, Nov 2026)"
+    },
+    "answerAliases": [
+      "G42"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0103",
+    "text": "Which company announced a definitive agreement in November 2026 to acquire Cresta, a voice-first AI platform for customer service?",
+    "options": [
+      "Five9",
+      "Genesys",
+      "Salesforce",
+      "Twilio"
+    ],
+    "answer": "Salesforce",
+    "category": "business",
+    "tags": [
+      "salesforce",
+      "acquisition",
+      "voice-ai"
+    ],
+    "difficulty": 3,
+    "explanation": "Salesforce announced the Cresta deal on November 2, 2026, planning to pair its voice agents, which resolve complex customer calls end to end, with Service Cloud. Five9, Genesys and Twilio all sell customer-contact technology, but none of them announced this deal.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.verdict.co.uk/salesforce-to-acquire-cresta/",
+      "label": "Salesforce to acquire voice AI company Cresta (Verdict, Nov 2026)"
+    },
+    "answerAliases": [
+      "Salesforce"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0104",
+    "text": "Jeff Dean's Discovery Loop announced a $1.2 billion seed round in December 2026. Which two firms jointly led it?",
+    "options": [
+      "Sequoia Capital and Index Ventures",
+      "Radical Ventures and Khosla Ventures",
+      "Andreessen Horowitz and Thrive Capital",
+      "Accel and Founders Fund"
+    ],
+    "answer": "Radical Ventures and Khosla Ventures",
+    "category": "business",
+    "tags": [
+      "discovery-loop",
+      "jeff-dean",
+      "funding"
+    ],
+    "difficulty": 4,
+    "explanation": "Radical Ventures and Khosla Ventures jointly led the $1.2 billion seed round announced on December 2, 2026. Discovery Loop says it will use the money to accelerate scientific research. Jeff Dean founded it after more than two decades at Google.",
+    "source": {
+      "kind": "url",
+      "url": "https://siliconangle.com/2026/12/02/jeff-deans-discovery-loop-raises-1-2b-seed-round-to-accelerate-scientific-research/",
+      "label": "Jeff Dean's Discovery Loop raises $1.2B seed round (SiliconANGLE, Dec 2026)"
+    },
+    "answerAliases": [
+      "Radical Ventures and Khosla Ventures",
+      "Radical Ventures",
+      "Khosla Ventures"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0105",
+    "text": "Google's Gemini-powered intelligent eyewear opened for pre-order in November 2026, designed with Gentle Monster and Warby Parker. Which company engineered the frames?",
+    "options": [
+      "Qualcomm",
+      "Meta",
+      "Apple",
+      "Samsung"
+    ],
+    "answer": "Samsung",
+    "category": "business",
+    "tags": [
+      "google",
+      "samsung",
+      "wearables"
+    ],
+    "difficulty": 2,
+    "explanation": "Google's November 2026 roundup says the eyewear was designed with Gentle Monster and Warby Parker and engineered by Samsung, with a 12-megapixel camera, up to nine hours of battery and an outward LED indicator for bystanders.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-november-2026/",
+      "label": "Google AI announcements from November 2026 (Google)"
+    },
+    "answerAliases": [
+      "Samsung",
+      "Samsung Electronics"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
   }
 ]

@@ -20,7 +20,7 @@
   "person must judge, not pairs that are automatically wrong.",
   "Pass 4 adjudicated the remaining flags with AI judgement rather than human hands, since the pairs are unambiguous once read. noul is null where the pair was resolved by rewording, because the verdict that mattered was the second run, not the one that flagged it."
  ],
- "reviewedAt": "2026-12-06 (coding-tools batch #52: no new pair reached the 0.7 report line; 3 nearest neighbours recorded as distinct)",
+ "reviewedAt": "2026-12-06 (coding-tools batch #52: no new pair reached the 0.7 report line; 3 nearest neighbours recorded as distinct) | 2026-09-30 (110-draft batch: 2 new flags adjudicated, both related/keep)",
  "pairs": [
   {
    "a": "mem-0011",
@@ -1066,6 +1066,57 @@
    "noul": 0.36,
    "verdict": "distinct",
    "note": "Coding-tools batch (#52): below the 0.7 report line. tec-0030 asks what tasks SWE-agent/OpenHands tackle; oss-0083 asks what SWE-agent's paper says agents need (agent-computer interfaces). Different facts."
+  },
+  {
+   "a": "lab-0078",
+   "b": "ppl-0083",
+   "noul": 0.155,
+   "verdict": "related",
+   "resolution": "fixed",
+   "note": "Recent-news batch 2026-10/11: both come from the Oct 2026 Agent Skills donation. ppl-0083 originally named the Agentic AI Foundation, giving lab-0078 away; reworded so it no longer does. Different facts (which foundation vs who maintains it)."
+  },
+  {
+   "a": "lab-0081",
+   "b": "ppl-0082",
+   "noul": 0.12,
+   "verdict": "related",
+   "resolution": "fixed",
+   "note": "Recent-news batch 2026-10/11: the original ppl-0082 (Goldwasser, cited in the Dec 2026 Anthropic/OpenAI cryptography statement) leaked lab-0081 and covered the same document; replaced with an unrelated Huang GTC Berlin question."
+  },
+  {
+   "a": "mod-0095",
+   "b": "mod-0096",
+   "noul": 0.13,
+   "verdict": "related",
+   "note": "Both from the Nov 2026 Claude Fable 5.2 / Mythos 5.2 launch: how the two models relate vs the Fermat formalization result. Different facts, neither text gives the other away."
+  },
+  {
+   "a": "mod-0098",
+   "b": "mod-0099",
+   "noul": 0.145,
+   "verdict": "related",
+   "note": "Both about Meta Muse Spark Open (Oct 2026): license vs active parameter count. Different facts, neither text gives the other away."
+  },
+  {
+   "a": "lab-0019",
+   "b": "ppl-0077",
+   "noul": 0.11,
+   "verdict": "related",
+   "note": "Both answer Anthropic and concern DeepMind talent moves, but different people and months (June 2026 researchers vs Nov 2026 Jasjeet Sekhon)."
+  },
+  {
+   "a": "mod-0098",
+   "b": "oss-0008",
+   "noul": 0.295,
+   "verdict": "distinct",
+   "note": "Both ask a license question, but about Muse Spark Open (Muse Model License) vs BLOOM (RAIL). Different models, different facts."
+  },
+  {
+   "a": "bus-0103",
+   "b": "lab-0049",
+   "noul": 0.12,
+   "verdict": "distinct",
+   "note": "Both are 2026 acquisitions of AI companies (Salesforce-Cresta vs Nvidia-Hugging Face). Different buyer, target and fact."
   }
  ]
 }

@@ -2148,5 +2148,251 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "lab-0075",
+    "text": "In October 2026 the UK announced the AI Biosecurity Lab, with up to £200 million in company commitments. Which two AI labs made them?",
+    "options": [
+      "OpenAI and Anthropic",
+      "Google DeepMind and Meta",
+      "OpenAI and Google DeepMind",
+      "Anthropic and Mistral AI"
+    ],
+    "answer": "OpenAI and Anthropic",
+    "category": "labs",
+    "tags": [
+      "uk",
+      "biosecurity",
+      "openai",
+      "anthropic"
+    ],
+    "difficulty": 3,
+    "explanation": "The Cabinet Office announced on October 24, 2026 that the lab is backed by £100 million of government funding plus up to £200 million from OpenAI and Anthropic. It bills itself as the world's first dedicated AI biosecurity organisation, focused first on detecting biological threats earlier.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.gov.uk/government/news/introducing-the-ai-biosecurity-lab",
+      "label": "Introducing the AI Biosecurity Lab (GOV.UK, Oct 2026)"
+    },
+    "answerAliases": [
+      "OpenAI and Anthropic",
+      "OpenAI",
+      "Anthropic"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "lab-0076",
+    "text": "OpenAI's Control Room, described in November 2026, tracks research workloads and can halt a model's output within how long of a decision to intervene?",
+    "options": [
+      "10 seconds",
+      "5 minutes",
+      "35 seconds",
+      "1 hour"
+    ],
+    "answer": "35 seconds",
+    "category": "labs",
+    "tags": [
+      "openai",
+      "safety",
+      "control-room"
+    ],
+    "difficulty": 4,
+    "explanation": "In 2026 OpenAI said Control Room connects every research inference workload and halts model output within 35 seconds of a decision to stop or pause a job. It is built to fail closed: if Control Room itself goes down, model output stops too.",
+    "source": {
+      "kind": "url",
+      "url": "https://openai.com/index/control-room/",
+      "label": "Control Room (OpenAI, Nov 2026)"
+    },
+    "answerAliases": [
+      "35 seconds",
+      "35s"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "lab-0077",
+    "text": "In October 2026 Anthropic said it had begun giving employee-like access to a team from which nonprofit evaluator for risk assessments of its models?",
+    "options": [
+      "Apollo Research",
+      "METR",
+      "Epoch AI",
+      "Redwood Research"
+    ],
+    "answer": "METR",
+    "category": "labs",
+    "tags": [
+      "anthropic",
+      "metr",
+      "evaluations",
+      "safety"
+    ],
+    "difficulty": 3,
+    "explanation": "In 2026 Anthropic onboarded six METR employees with company hardware, office space and internal tool access roughly on par with its own risk assessment teams. METR will publish its own analysis of Anthropic's risk levels and practices, which is the point: an evaluator that is independent and free to publish.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/an-update-on-independent-evaluators",
+      "label": "An update on independent evaluators (Anthropic, Oct 2026)"
+    },
+    "answerAliases": [
+      "METR",
+      "Model Evaluation and Threat Research"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "lab-0078",
+    "text": "In October 2026 Anthropic donated its Agent Skills standard to a neutral foundation. Which one?",
+    "options": [
+      "The Apache Software Foundation",
+      "The PyTorch Foundation",
+      "The Eclipse Foundation",
+      "The Agentic AI Foundation"
+    ],
+    "answer": "The Agentic AI Foundation",
+    "category": "labs",
+    "tags": [
+      "anthropic",
+      "agent-skills",
+      "open-standard",
+      "agents"
+    ],
+    "difficulty": 3,
+    "explanation": "In 2026 Anthropic gave Agent Skills, along with its name, logo, GitHub organization and agentskills.io domain, to the Agentic AI Foundation under the Linux Foundation. Anthropic co-founded that foundation with Block and OpenAI, and had earlier donated the Model Context Protocol there too.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation",
+      "label": "Donating Agent Skills to the Agentic AI Foundation (Anthropic, Oct 2026)"
+    },
+    "answerAliases": [
+      "Agentic AI Foundation",
+      "AAIF"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "lab-0079",
+    "text": "Anthropic's coordinated vulnerability disclosure policy, as updated in November 2026, aimed to publish Critical and High findings from Claude after how many days?",
+    "options": [
+      "7 days",
+      "30 days",
+      "45 days",
+      "90 days"
+    ],
+    "answer": "30 days",
+    "category": "labs",
+    "tags": [
+      "anthropic",
+      "cybersecurity",
+      "disclosure"
+    ],
+    "difficulty": 4,
+    "explanation": "Under its November 2026 version, Anthropic targeted public disclosure 30 days after notifying the vendor for Critical and High vulnerabilities, 45 days for others, or when a patch ships, whichever comes first. 7 days is the compressed target for actively exploited vulnerabilities.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/coordinated-vulnerability-disclosure",
+      "label": "Coordinated vulnerability disclosure for Claude-discovered vulnerabilities (Anthropic)"
+    },
+    "answerAliases": [
+      "30 days",
+      "30"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "lab-0080",
+    "text": "The UN and which country co-hosted the Special Summit on AI Safety in November 2026, which issued the Bridgetown Call to Action?",
+    "options": [
+      "South Korea",
+      "France",
+      "Barbados",
+      "United Kingdom"
+    ],
+    "answer": "Barbados",
+    "category": "labs",
+    "tags": [
+      "policy",
+      "un",
+      "summit",
+      "ai-safety"
+    ],
+    "difficulty": 3,
+    "explanation": "The Bridgetown Special Summit on AI Safety, held on November 23, 2026, was co-hosted by the UN and Barbados. Its Call to Action asks states to develop a multilateral AI risk management framework within a year. South Korea, France and the UK hosted earlier AI summits (Seoul, Paris, Bletchley), which is the trap here.",
+    "source": {
+      "kind": "url",
+      "url": "https://news.un.org/en/story/2026/11/1168861",
+      "label": "UN chief urges talks on global AI safety framework (UN News, Nov 2026)"
+    },
+    "answerAliases": [
+      "Barbados",
+      "Bridgetown"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "lab-0081",
+    "text": "In a December 2026 joint statement, Anthropic and OpenAI said researchers testing unreleased models had separately found weaknesses in what?",
+    "options": [
+      "NIST's post-quantum standards",
+      "The Linux kernel's memory safety",
+      "Widely used model tokenizers",
+      "Some cryptography that protects the internet"
+    ],
+    "answer": "Some cryptography that protects the internet",
+    "category": "labs",
+    "tags": [
+      "anthropic",
+      "openai",
+      "cryptography",
+      "security"
+    ],
+    "difficulty": 4,
+    "explanation": "The December 2026 statement says the weaknesses are in underlying mathematics that has always existed, not in NIST's post-quantum standards, which rely on different math. Both labs reported them to the US government and moved to bring their own migration to post-quantum cryptography forward to the first half of 2027.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/joint-statement-cryptography",
+      "label": "Joint statement from Anthropic and OpenAI on recent advances in cryptography (Dec 2026)"
+    },
+    "answerAliases": [
+      "cryptography",
+      "internet cryptography"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "lab-0082",
+    "text": "In a November 30, 2026 post by Sam Altman and Greg Brockman, OpenAI proposed what as one of two principles for superintelligence standards?",
+    "options": [
+      "Evolving limits on how smart it gets relative to people",
+      "A global pause on frontier training runs",
+      "A single licensed lab per country",
+      "A ban on open-weight releases"
+    ],
+    "answer": "Evolving limits on how smart it gets relative to people",
+    "category": "labs",
+    "tags": [
+      "openai",
+      "superintelligence",
+      "policy"
+    ],
+    "difficulty": 4,
+    "explanation": "OpenAI's 2026 post, titled 'People must remain in control of the future', calls for evolving limits on how smart superintelligence becomes relative to people. Its second principle is that progress past successive capability thresholds should require demonstrating that sufficient safeguards are in place. It argues for a competitive ecosystem, not a pause.",
+    "source": {
+      "kind": "url",
+      "url": "https://openai.com/index/people-must-remain-in-control-of-the-future/",
+      "label": "People must remain in control of the future (OpenAI, Nov 2026)"
+    },
+    "answerAliases": [
+      "limits on how smart superintelligence becomes",
+      "evolving limits"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
   }
 ]
