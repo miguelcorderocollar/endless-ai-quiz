@@ -22,7 +22,8 @@ import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
  * The fun-mode filter (#12), and the web's `/categories` page: the same list, the
  * same bracket counts, and the same per-category accuracy bars. Tapping a
  * category narrows the draw, tapping again clears it, and "everything" empties
- * the set. It never touches Elo — only the draw reads it.
+ * the set. Only the draw reads it: filtered answers are scored like any other
+ * and move the Elo, which the copy says (#68).
  *
  * A dash is not a zero. A category you have never answered has no bar and no
  * percentage, and the arithmetic behind that distinction is shared with the web

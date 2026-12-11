@@ -9,7 +9,7 @@ import { firstQuestion } from "@/lib/quiz/core";
 import { purgeLegacyDrawCaches } from "@/lib/web/bankCache";
 import { retireLegacyAccount } from "@/lib/web/legacyAccount";
 import { readFilter, writeFilter } from "@/lib/web/filter";
-import { bankHasQuestions, playableBank, restLeftOutside } from "@/lib/quiz/localDraw";
+import { bankHasQuestions, playableBank } from "@/lib/quiz/localDraw";
 import { quizSession } from "@/lib/web/session";
 import { filterKey } from "@/lib/quiz/session";
 import { readProgress } from "@/lib/progress";
@@ -175,8 +175,9 @@ export function PlayQuiz() {
       <Shell>
         {complete ? (
           <SpentFrame
+            bank={bank}
             categories={categories}
-            restLeft={restLeftOutside(bank, categories, readProgress().completed)}
+            done={readProgress().completed}
             onPlayEverything={playEverything}
           />
         ) : (
@@ -199,6 +200,7 @@ export function PlayQuiz() {
       // A new filter is a new run, never a resumed one.
       key={filterKey(categories)}
       bank={playable}
+      fullBank={localBank!.questions}
       initial={initial!}
       categories={categories}
       onPlayEverything={playEverything}

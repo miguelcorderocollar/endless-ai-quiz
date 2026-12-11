@@ -73,6 +73,7 @@ describe("progress on hydrate", () => {
       answered: 0,
       correct: 0,
       streak: 0,
+      streakTracked: true,
       lastPlayed: "",
       completed: ["mod-0001"],
       recent: [],
@@ -101,7 +102,9 @@ describe("progress on hydrate", () => {
       recent: [{ id: "mod-0001", correct: true, at: 111 }],
     };
     const parsed = await loaded(old);
-    expect(parsed).toEqual(old);
+    // Unchanged but for the streak, which predates #68 and is rebuilt from
+    // the ring: one right answer at the end.
+    expect(parsed).toEqual({ ...old, streak: 1, streakTracked: true });
     expect("serverAnswered" in parsed).toBe(false);
   });
 

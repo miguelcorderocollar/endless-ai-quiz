@@ -1,4 +1,6 @@
 import { CATEGORIES, type CategoryKey } from "@/lib/questions/categories";
+import type { Question } from "@/lib/questions/schema";
+import { restLeftOutside } from "@/lib/quiz/localDraw";
 import { Button, ButtonLink } from "./Button";
 import { StatusFrame } from "./StatusFrame";
 
@@ -15,20 +17,23 @@ import { StatusFrame } from "./StatusFrame";
  * complete: "play everything" would only land on the same screen.
  */
 export function SpentFrame({
+  bank,
   categories,
-  restLeft,
+  done,
   onPlayEverything,
   className,
 }: {
+  /** The whole loaded bank, not the filtered draw: what lies outside the filter. */
+  bank: readonly Question[];
   /** The filter the run played inside; empty for the whole bank. */
   categories: ReadonlySet<CategoryKey>;
-  /** Whether the bank outside the filter still holds a question to play. */
-  restLeft: boolean;
+  /** Ids answered right (the local done list). */
+  done: readonly string[];
   /** Clears the filter and plays the whole bank. */
   onPlayEverything: () => void;
   className?: string;
 }) {
-  if (categories.size === 0 || !restLeft) {
+  if (!restLeftOutside(bank, categories, done)) {
     return (
       <StatusFrame
         className={className}
@@ -44,7 +49,12 @@ export function SpentFrame({
     );
   }
 
-  const labels = CATEGORIES.filter((c) => categories.has(c.key)).map((c) => c.label);
+  // Only the filtered categories the bank holds questions in: a picked but
+  // empty category was not "answered right", so it is not counted or named.
+  const held = new Set(bank.map((q) => q.category));
+  const labels = CATEGORIES.filter((c) => categories.has(c.key) && held.has(c.key)).map(
+    (c) => c.label,
+  );
   const one = labels.length === 1;
   return (
     <StatusFrame

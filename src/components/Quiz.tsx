@@ -2,9 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { loadedBank } from "@/lib/questions/bankClient";
 import { sourceHref } from "@/lib/questions/source";
-import { restLeftOutside } from "@/lib/quiz/localDraw";
 import type { Question } from "@/lib/questions/schema";
 import { usePlaySession } from "@/lib/web/usePlaySession";
 import { InstallBanner } from "./InstallPrompt";
@@ -22,12 +20,15 @@ import { useQuizKeyboard } from "./useQuizKeyboard";
  */
 export function Quiz({
   bank,
+  fullBank,
   initial,
   categories,
   onPlayEverything,
 }: {
   /** Everything the run may draw: the local bank minus the done list (`playableBank`). */
   bank: Question[];
+  /** The whole loaded bank, so a spent run can tell a done filter from a done bank (#68). */
+  fullBank: readonly Question[];
   initial: Question;
   /** Fun-mode filter (#12): the stream stays inside these. Answers still move the local Elo. */
   categories: Set<Question["category"]>;
@@ -65,8 +66,9 @@ export function Quiz({
       {exhausted ? (
         <SpentFrame
           className="pt-6"
+          bank={fullBank}
           categories={categories}
-          restLeft={restLeftOutside(loadedBank()?.questions ?? [], categories, progress.completed)}
+          done={progress.completed}
           onPlayEverything={onPlayEverything}
         />
       ) : (

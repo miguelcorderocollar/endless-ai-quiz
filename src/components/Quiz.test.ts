@@ -59,7 +59,7 @@ function bankOf(...questions: Question[]): LoadedBank {
 const mountPlay = () => act(async () => { root.render(createElement(PlayQuiz)); });
 const mountQuiz = (bank: Question[], initial: Question = bank[0]!) =>
   act(async () => { root.render(createElement(Quiz, {
-    bank, initial, categories: new Set<Question["category"]>(), onPlayEverything: () => {},
+    bank, fullBank: bank, initial, categories: new Set<Question["category"]>(), onPlayEverything: () => {},
   })); });
 /** Answers right and moves on until the run ends, returning the ids shown in order. */
 async function playOut(limit = 200): Promise<string[]> {
@@ -354,6 +354,43 @@ describe("the bank will not load (#91)", () => {
     expect(host.textContent).not.toContain("play everything");
   });
 
+  it("ends a filtered run on the category screen even with no page-load bank cache (#68)", async () => {
+    const history = fullQuestion({ category: "history" });
+    const concepts = fullQuestion();
+    bankOf(history, concepts);
+    // The run gets the whole bank from PlayQuiz, never from the cache.
+    mocks.loadedBank.mockReturnValue(null);
+    window.localStorage.setItem("endless-ai:filter:v1", JSON.stringify(["history"]));
+    await mountPlay();
+    await playOut();
+    expect(host.textContent).toContain("Every History question, answered right");
+    expect(host.textContent).not.toContain("Every question, answered right");
+  });
+
+  it("counts and names only the filtered categories the bank holds (#68)", async () => {
+    const history = fullQuestion({ category: "history" });
+    const models = fullQuestion({ category: "models" });
+    const concepts = fullQuestion();
+    bankOf(history, models, concepts);
+    updateProgress({ ...EMPTY_PROGRESS, completed: [history.id, models.id] });
+    // Papers is picked but empty in this bank: it was not "answered right".
+    window.localStorage.setItem("endless-ai:filter:v1", JSON.stringify(["history", "models", "papers"]));
+    await mountPlay();
+    expect(host.textContent).toContain("All 2 categories, answered right");
+    expect(host.textContent).toContain("History, Models: done.");
+    expect(host.textContent).not.toContain("Papers");
+  });
+
+  it("names the one held category when the rest of the filter is empty (#68)", async () => {
+    const history = fullQuestion({ category: "history" });
+    const concepts = fullQuestion();
+    bankOf(history, concepts);
+    updateProgress({ ...EMPTY_PROGRESS, completed: [history.id] });
+    window.localStorage.setItem("endless-ai:filter:v1", JSON.stringify(["history", "papers"]));
+    await mountPlay();
+    expect(host.textContent).toContain("Every History question, answered right");
+  });
+
   it("ends a filtered run on the category screen, not the bank one (#68)", async () => {
     const history = fullQuestion({ category: "history" });
     const concepts = fullQuestion();
@@ -392,7 +429,7 @@ describe("option order (#54)", () => {
     [...host.querySelectorAll("main ul button")].map((b) => b.querySelector("span")!.textContent);
   const mount = (q: Question) =>
     act(async () => { root.render(createElement(Quiz, {
-      bank: [q], initial: q, categories: new Set<Question["category"]>(), onPlayEverything: () => {},
+      bank: [q], fullBank: [q], initial: q, categories: new Set<Question["category"]>(), onPlayEverything: () => {},
     })); });
   const press = (key: string) =>
     act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key })); });
