@@ -25,6 +25,7 @@ import { useConvexAuth } from "convex/react";
 import { answer as answerRef, draw as drawRef } from "@/lib/api";
 import { currentHandle } from "@/lib/account";
 import { Masthead } from "@/components/Masthead";
+import { reconcileFromDrain } from "@shared/lib/quiz/progress";
 import { Rise, staggerDelay, usePrefersReducedMotion } from "@/components/rise";
 import { asCategoryKeys, toQuestions } from "@/lib/bank";
 import { convexClient } from "@/lib/backend";
@@ -278,9 +279,11 @@ export default function QuizScreen() {
         void drainOutbox(
           (args) => client.mutation(answerRef, args),
           account,
-        ).then(({ sent, lastRating, maxAt }) => {
+        ).then(({ sent, lastRating, lastServerAnswered, maxAt }) => {
           if (sent > 0 && lastRating !== null && shouldReconcile(account, maxAt)) {
-            updateProgress({ ...getProgress(), rating: lastRating });
+            updateProgress(
+              reconcileFromDrain(getProgress(), { lastRating, lastServerAnswered }),
+            );
           }
         });
       }

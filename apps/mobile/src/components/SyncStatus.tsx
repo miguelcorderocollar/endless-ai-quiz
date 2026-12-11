@@ -19,6 +19,7 @@ import {
   shouldReconcile,
   subscribeOutbox,
 } from "@/lib/outbox";
+import { reconcileFromDrain } from "@shared/lib/quiz/progress";
 import { readProfileCache } from "@/lib/profileCache";
 import { getProgress, updateProgress } from "@/lib/progress";
 import { label } from "@/theme";
@@ -50,9 +51,11 @@ export function OutboxFlusher() {
     if (!isAuthenticated || !network.online || !client) return;
     const account = readProfileCache()?.handle ?? null;
     const flush = () => drainOutbox((args) => client.mutation(answerRef, args), account).then(
-      ({ sent, lastRating, maxAt }) => {
+      ({ sent, lastRating, lastServerAnswered, maxAt }) => {
         if (sent > 0 && lastRating !== null && shouldReconcile(account, maxAt)) {
-          updateProgress({ ...getProgress(), rating: lastRating });
+          updateProgress(
+            reconcileFromDrain(getProgress(), { lastRating, lastServerAnswered }),
+          );
         }
       },
     );

@@ -5,6 +5,7 @@ import {
   EMPTY_OUTBOX,
   type OutboxState,
   type QueuedAnswer,
+  type DrainResult,
   type SendAnswer,
   resetReconcile,
   runDrain,
@@ -143,9 +144,9 @@ export function clearOutbox(): void {
 export async function drainOutbox(
   send: SendAnswer,
   account: string | null,
-): Promise<{ sent: number; lastRating: number | null; maxAt: number | null }> {
+): Promise<DrainResult> {
   const gen = generation;
-  const { sent, lastRating, maxAt, settledIds, retryAfter } = await runDrain(
+  const { sent, lastRating, lastServerAnswered, maxAt, settledIds, retryAfter } = await runDrain(
     current.pending,
     send,
     account,
@@ -156,5 +157,5 @@ export async function drainOutbox(
     const retryAt = retryAfter === undefined ? undefined : Date.now() + retryAfter;
     if (pending.length !== current.pending.length || current.retryAt !== retryAt) set(pending, retryAt);
   }
-  return { sent, lastRating, maxAt };
+  return { sent, lastRating, lastServerAnswered, maxAt };
 }

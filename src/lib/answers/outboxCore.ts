@@ -41,11 +41,17 @@ export type SendAnswer = (args: {
   questionId: string;
   picked: string;
   eventId: string;
-}) => Promise<{ ratingAfter: number }>;
+}) => Promise<{
+  ratingAfter: number;
+  /** The server's count after this answer (#215); absent from an older deployment. */
+  serverAnswered?: number;
+}>;
 
 export type DrainResult = {
   sent: number;
   lastRating: number | null;
+  /** The server's answer count after the last send, for the K schedule (#215). */
+  lastServerAnswered: number | null;
   maxAt: number | null;
 };
 
@@ -132,7 +138,7 @@ export function withoutSent(
  * damage to the sends already in flight instead of replaying the whole
  * snapshot behind a wipe.
  *
- * `lastRating` and `maxAt` exist so the caller can reconcile the local Elo to
+ * `lastRating`, `lastServerAnswered` and `maxAt` exist so the caller can reconcile the local Elo to
  * truth (see `shouldReconcile` — concurrent drains resolve in any order).
  */
 export async function runDrain(
@@ -145,6 +151,7 @@ export async function runDrain(
   let retryAfter: number | undefined;
   let sent = 0;
   let lastRating: number | null = null;
+  let lastServerAnswered: number | null = null;
   let maxAt: number | null = null;
   for (const event of sendableEvents(pending, account)) {
     if (!shouldContinue()) break;
@@ -155,6 +162,7 @@ export async function runDrain(
         eventId: event.eventId,
       });
       lastRating = result.ratingAfter;
+      lastServerAnswered = result.serverAnswered ?? null;
       maxAt = maxAt === null ? event.at : Math.max(maxAt, event.at);
       sent += 1;
       settledIds.add(event.eventId);
@@ -176,7 +184,7 @@ export async function runDrain(
       settledIds.add(event.eventId);
     }
   }
-  return { sent, lastRating, maxAt, settledIds, ...(retryAfter === undefined ? {} : { retryAfter }) };
+  return { sent, lastRating, lastServerAnswered, maxAt, settledIds, ...(retryAfter === undefined ? {} : { retryAfter }) };
 }
 
 /**

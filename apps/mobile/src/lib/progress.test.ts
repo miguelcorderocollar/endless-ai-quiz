@@ -80,3 +80,24 @@ describe("parseProgress", () => {
     expect(parseProgress(JSON.stringify({ recent: "nope" })).recent).toEqual([]);
   });
 });
+
+describe("parseProgress serverAnswered (#215)", () => {
+  it("loads an old save unchanged: no serverAnswered appears", () => {
+    const old = { rating: 1240, answered: 9, correct: 5, streak: 2, lastPlayed: "2026-01-01" };
+    const parsed = parseProgress(JSON.stringify(old));
+    expect(parsed.serverAnswered).toBeUndefined();
+    expect("serverAnswered" in parsed).toBe(false);
+    expect(parsed).toMatchObject(old);
+  });
+
+  it("keeps a valid count and floors it", () => {
+    expect(parseProgress(JSON.stringify({ serverAnswered: 7.9 })).serverAnswered).toBe(7);
+  });
+
+  it("drops a count that is not a usable number", () => {
+    for (const bad of ["7", -1, null, {}, [1]]) {
+      expect(parseProgress(JSON.stringify({ serverAnswered: bad })).serverAnswered).toBeUndefined();
+    }
+  });
+});
+

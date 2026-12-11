@@ -100,7 +100,7 @@ describe("drainOutbox on AsyncStorage", () => {
     }, "atlas");
 
     expect(sent).toEqual(["e1"]);
-    expect(result).toEqual({ sent: 1, lastRating: 1010, maxAt: 1 });
+    expect(result).toEqual({ sent: 1, lastRating: 1010, lastServerAnswered: null, maxAt: 1 });
     // e2 and e3 survive the drain, and they are still on disk for the next try.
     expect(getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual([
       "e2",
@@ -127,7 +127,7 @@ describe("drainOutbox on AsyncStorage", () => {
       return { ratingAfter: 1010 };
     }, "atlas");
     expect(attempts).toEqual(["bad", "ok"]);
-    expect(result).toEqual({ sent: 1, lastRating: 1010, maxAt: 2 });
+    expect(result).toEqual({ sent: 1, lastRating: 1010, lastServerAnswered: null, maxAt: 2 });
     expect(getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual(["new"]);
     const reloaded = await load();
     expect(reloaded.getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual([
@@ -240,3 +240,22 @@ it("retries a quota-retained queue on its deadline without another answer, and c
   await vi.advanceTimersByTimeAsync(1000);
   expect(send).toHaveBeenCalledTimes(calls);
 });
+
+describe("drainOutbox reports the server count (#215)", () => {
+  it("returns the count from the last send, counting a dropped event as nothing", async () => {
+    const { drainOutbox, enqueueAnswer } = await load();
+    const { ConvexError } = await import("convex/values");
+    enqueueAnswer(event({ eventId: "a", at: 1 }));
+    enqueueAnswer(event({ eventId: "bad", at: 2 }));
+    enqueueAnswer(event({ eventId: "b", at: 3 }));
+    let n = 10; // the server had scored 10 before this drain
+    const result = await drainOutbox(async ({ eventId }) => {
+      if (eventId === "bad") throw new ConvexError("Unknown question.");
+      n += 1;
+      return { ratingAfter: 1000 + n, serverAnswered: n };
+    }, "atlas");
+    // The device counted all three locally; the server scored two.
+    expect(result).toMatchObject({ sent: 2, lastRating: 1012, lastServerAnswered: 12 });
+  });
+});
+

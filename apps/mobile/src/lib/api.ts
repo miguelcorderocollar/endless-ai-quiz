@@ -103,6 +103,8 @@ export const answer = makeFunctionReference<
     ratingAfter: number;
     delta: number;
     deduped: boolean;
+    /** The server's answer count after this answer; absent from an older deployment. */
+    serverAnswered?: number;
   }
 >("answers:answer");
 
@@ -113,6 +115,9 @@ export const myStats = makeFunctionReference<
   {
     rating: number;
     answered: number;
+    /** Answers the server scored itself; absent on rows that predate it. */
+    serverAnswered?: number;
+    seeded?: boolean;
     correct: number;
     streak: number;
     bestStreak: number;
