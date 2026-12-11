@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   EMPTY_PROGRESS as SHARED_EMPTY_PROGRESS,
   RECENT_CAP,
+  sanitizeServerAnswered,
   type SavedProgress,
 } from "@shared/lib/quiz/progress";
 
@@ -58,7 +59,13 @@ export function parseProgress(raw: string | null): SavedProgress {
   if (!raw) return EMPTY_PROGRESS;
   try {
     const parsed = JSON.parse(raw) as Partial<SavedProgress>;
-    return { ...EMPTY_PROGRESS, ...parsed, recent: sanitizeRecent(parsed.recent) };
+    const { serverAnswered: _raw, ...rest } = parsed; // re-added below, sanitized
+    return {
+      ...EMPTY_PROGRESS,
+      ...rest,
+      ...sanitizeServerAnswered(parsed.serverAnswered),
+      recent: sanitizeRecent(parsed.recent),
+    };
   } catch {
     return EMPTY_PROGRESS;
   }

@@ -247,13 +247,15 @@ places, both safe because the server's rating wins on every reconcile
   (`claimProgress` never imports a client rating): the account is 1000 with
   `serverAnswered: 0`, so the server places them again with K=224. The app
   takes the server's 1000 at sign-in, so its optimistic number starts from the
-  same place. Known limitation: the app scores every optimistic answer with the
-  device's `answered`, which is never reset, while the server counts
-  `serverAnswered` from 0. The optimistic steps are therefore smaller than the
-  server's, and the displayed rating snaps to the server's after every drain,
-  for dozens of answers. An existing account behaves the same way, because
-  `syncOnSignIn` sets `answered` to `stats.answered`. Tracked in a follow-up
-  issue. We chose to re-place instead of trusting the device history: the
+  same place. The app also stores the server's count
+  (`SavedProgress.serverAnswered`, 0 for a seeded account) and scores
+  optimistic answers with it while signed in (`scoringCount` in
+  `src/lib/quiz/progress.ts`), so its steps match the server's and the
+  displayed rating does not snap after a drain (#215). An existing account is
+  the same: `syncOnSignIn` stores the server's count beside `answered`. Every drain then resets the count together with the rating: `answers.answer` returns `serverAnswered`, even on a deduped replay, so a dropped or evicted event, or a drain that raced the sign-in read, cannot leave it drifting. The
+  device's `answered` keeps counting everything played, for the profile; a
+  guest, an old save and a signed-out device have no `serverAnswered` and use
+  `answered`. We chose to re-place instead of trusting the device history: the
   device number is untrusted, and a fast re-placement is cheap.
 - A user with events but no rollup (they predate `userStats`) is counted from
   their folded events on their next answer, not from zero; the same fold seeds

@@ -12,6 +12,7 @@ import {
 } from "./lib/history";
 import { grade } from "../src/lib/quiz/core";
 import { STARTING_ELO, scoreAnswer } from "../src/lib/quiz/elo";
+import { serverCountOf } from "../src/lib/quiz/progress";
 
 /**
  * Casual online reveal, available to guests too. This does not award Elo:
@@ -77,6 +78,9 @@ export const answer = mutation({
   returns: v.object({
     correct: v.boolean(), ratingBefore: v.number(), ratingAfter: v.number(),
     delta: v.number(), deduped: v.boolean(),
+    // The account's server-scored answer count after this answer (#215).
+    // Older clients ignore the extra field.
+    serverAnswered: v.number(),
   }),
   handler: async (ctx, args) => {
     const user = await requireUserDoc(ctx);
@@ -111,6 +115,7 @@ export const answer = mutation({
           ratingAfter: replayed.ratingAfter,
           delta: roundDelta(replayed.ratingBefore, replayed.ratingAfter),
           deduped: true,
+          serverAnswered: await currentServerCount(ctx, userId),
         };
       }
     }
@@ -162,6 +167,7 @@ export const answer = mutation({
         ratingAfter: lastSame.ratingAfter,
         delta: roundDelta(lastSame.ratingBefore, lastSame.ratingAfter),
         deduped: true,
+        serverAnswered: await currentServerCount(ctx, userId),
       };
     }
 
@@ -176,7 +182,7 @@ export const answer = mutation({
     const answeredBefore = legacySeed
       ? 0
       : stats
-        ? stats.serverAnswered ?? (stats.seeded ? 0 : stats.answered)
+        ? serverCountOf(stats)
         : folded?.answered ?? 0;
     const { rating } = scoreAnswer(
       ratingBefore,
@@ -216,9 +222,25 @@ export const answer = mutation({
       // The actual move (the MIN_ELO floor can clip it), rounded like the dedupe paths.
       delta: roundDelta(ratingBefore, rating),
       deduped: false,
+      serverAnswered: answeredBefore + 1,
     };
   },
 });
+
+/**
+ * The answers the server has scored for this account, as `answers.answer`
+ * counts them for K: the rollup's `serverAnswered`, else the folded events of
+ * an account that predates the rollup. Read-only.
+ */
+async function currentServerCount(ctx: MutationCtx, userId: Id<"users">): Promise<number> {
+  const stats = await ctx.db
+    .query("userStats")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .take(1)
+    .then((rows) => rows[0]);
+  if (stats) return serverCountOf(stats);
+  return (await foldUserEvents(ctx, userId)).answered;
+}
 
 /** Current user's materialized rollup, or null before their first answer. */
 export const myStats = query({
@@ -338,7 +360,7 @@ async function upsertStats(
   await ctx.db.patch(existing._id, {
     rating: answer.rating,
     answered: existing.answered + 1,
-    serverAnswered: (existing.serverAnswered ?? (existing.seeded ? 0 : existing.answered)) + 1,
+    serverAnswered: serverCountOf(existing) + 1,
     correct: existing.correct + (answer.correct ? 1 : 0),
     streak,
     bestStreak: Math.max(existing.bestStreak, streak),

@@ -17,6 +17,13 @@ export const RECENT_CAP = 100;
 export type SavedProgress = {
   rating: number;
   answered: number;
+  /**
+   * The answers the server has scored for the signed-in account (its
+   * `userStats.serverAnswered`), kept so the optimistic Elo uses the same K
+   * count as the server (#215). Absent for a guest and for progress saved
+   * before this field existed; `scoringCount` then falls back to `answered`.
+   */
+  serverAnswered?: number;
   correct: number;
   streak: number;
   lastPlayed: string;
@@ -35,6 +42,47 @@ export const EMPTY_PROGRESS: SavedProgress = {
   completed: [],
   recent: [],
 };
+
+/**
+ * The count that selects K for the next answer: the server's own while signed
+ * in (the app stores it at sign-in), the device's `answered` for a guest or an
+ * old save. The one place the choice is made, so the optimistic update and the
+ * server score the same answers with the same K.
+ */
+export function scoringCount(progress: Pick<SavedProgress, "answered" | "serverAnswered">): number {
+  return progress.serverAnswered ?? progress.answered;
+}
+
+/**
+ * The server's count for an account's rollup row, as `answers.answer` reads it:
+ * `serverAnswered`, else 0 for a seeded account (it re-places from zero) and
+ * `answered` for an older, unseeded row.
+ */
+export function serverCountOf(stats: {
+  answered: number;
+  serverAnswered?: number;
+  seeded?: boolean;
+}): number {
+  return stats.serverAnswered ?? (stats.seeded ? 0 : stats.answered);
+}
+
+/**
+ * Applies what a drain learned from the server: its rating and, when it sent
+ * one, its answer count. Set together, so K and the rating never come from
+ * different moments (#215). Only a signed-in device has a drain.
+ */
+export function reconcileFromDrain(
+  progress: SavedProgress,
+  drained: { lastRating: number; lastServerAnswered: number | null },
+): SavedProgress {
+  return {
+    ...progress,
+    rating: drained.lastRating,
+    ...(drained.lastServerAnswered === null
+      ? {}
+      : { serverAnswered: drained.lastServerAnswered }),
+  };
+}
 
 function sanitizeRecent(value: unknown): RecentAnswer[] {
   if (!Array.isArray(value)) return [];
@@ -75,6 +123,13 @@ function sanitizeCompleted(value: unknown): string[] {
   return [...new Set(ids)];
 }
 
+/** Spread into a progress: the field when it is a usable count, nothing otherwise. */
+export function sanitizeServerAnswered(value: unknown): { serverAnswered?: number } {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? { serverAnswered: Math.floor(value) }
+    : {};
+}
+
 /**
  * Turns whatever came out of storage into a `SavedProgress`: every field is
  * checked and a bad one falls back to its empty value, so a value written by an
@@ -90,6 +145,7 @@ export function sanitizeProgress(raw: unknown): SavedProgress {
   return {
     rating: finite(value.rating, EMPTY_PROGRESS.rating, 0, 10_000),
     answered: count(value.answered),
+    ...sanitizeServerAnswered(value.serverAnswered),
     correct: count(value.correct),
     streak: count(value.streak) || EMPTY_PROGRESS.streak,
     lastPlayed: typeof value.lastPlayed === "string" ? value.lastPlayed : "",
