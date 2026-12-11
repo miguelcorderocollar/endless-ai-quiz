@@ -2818,5 +2818,404 @@
     ],
     "status": "published",
     "addedAt": "2026-10-18"
+  },
+  {
+    "id": "mod-0094",
+    "text": "Claude Haiku 5.5, launched by Anthropic in October 2026, is the first Haiku-class model to come with which feature?",
+    "options": [
+      "Extended thinking",
+      "Computer use",
+      "An adjustable effort setting",
+      "Vision input"
+    ],
+    "answer": "An adjustable effort setting",
+    "category": "models",
+    "tags": [
+      "anthropic",
+      "claude",
+      "haiku"
+    ],
+    "difficulty": 3,
+    "explanation": "The October 7, 2026 launch post calls Haiku 5.5 the first Haiku-class model with an adjustable effort setting, so users can trade cost against intelligence as they already could with Anthropic's larger models. It also describes the model as built for high-volume work like summarization, subagents and browser use.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/claude-haiku-5-5",
+      "label": "Introducing Claude Haiku 5.5 (Anthropic, Oct 2026)"
+    },
+    "answerAliases": [
+      "adjustable effort setting",
+      "effort setting",
+      "adjustable effort"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0095",
+    "text": "Anthropic released Claude Fable 5.2 and Claude Mythos 5.2 together in November 2026. How are the two related?",
+    "options": [
+      "Same underlying model, different safeguards",
+      "Fable is a cheaper, distilled Mythos",
+      "Mythos has a much longer context window",
+      "They were trained on different data"
+    ],
+    "answer": "Same underlying model, different safeguards",
+    "category": "models",
+    "tags": [
+      "anthropic",
+      "claude",
+      "safeguards"
+    ],
+    "difficulty": 3,
+    "explanation": "At the November 2026 launch, Anthropic said Fable and Mythos are the same underlying model. Fable ships with strong cybersecurity and biology safeguards, which lets Anthropic offer it to all users, while organizations doing beneficial cyber or biomedical work can apply for Mythos through its verification programs.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
+      "label": "Claude Fable 5.2 and Mythos 5.2 (Anthropic, Nov 2026)"
+    },
+    "answerAliases": [
+      "same underlying model",
+      "same model",
+      "different safeguards"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0096",
+    "text": "Anthropic's November 2026 launch of Claude Fable 5.2 and Mythos 5.2 said prerelease testing had them formalize the proof of which theorem in 30 hours?",
+    "options": [
+      "The Four Color Theorem",
+      "The Poincare conjecture",
+      "The Kepler conjecture",
+      "Fermat's Last Theorem"
+    ],
+    "answer": "Fermat's Last Theorem",
+    "category": "models",
+    "tags": [
+      "anthropic",
+      "claude",
+      "mathematics"
+    ],
+    "difficulty": 3,
+    "explanation": "Among the prerelease results Anthropic listed in 2026 for Fable 5.2 and Mythos 5.2 was formalizing the proof of Fermat's Last Theorem in 30 hours. Formalizing means translating a proof into a machine-checkable form, which is a different job from proving something new.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
+      "label": "Claude Fable 5.2 and Mythos 5.2 (Anthropic, Nov 2026)"
+    },
+    "answerAliases": [
+      "Fermat's Last Theorem",
+      "Fermat"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0097",
+    "text": "In November 2026 OpenAI said GPT-6.2 Astra was its first externally released model to reach the High threshold in which Preparedness Framework category?",
+    "options": [
+      "Biological and chemical",
+      "AI self-improvement",
+      "Cybersecurity",
+      "Persuasion"
+    ],
+    "answer": "AI self-improvement",
+    "category": "models",
+    "tags": [
+      "openai",
+      "gpt-6",
+      "preparedness"
+    ],
+    "difficulty": 4,
+    "explanation": "OpenAI defines High self-improvement as a model that is like giving every OpenAI researcher an extra capable research engineer, measured against a 2024 baseline. The GPT-6.2 models were already at the Critical cybersecurity threshold, so cyber was not the new milestone.",
+    "source": {
+      "kind": "url",
+      "url": "https://openai.com/index/introducing-gpt-6-2-astra-sol",
+      "label": "Introducing GPT-6.2 Astra and Sol (OpenAI, Nov 2026)"
+    },
+    "answerAliases": [
+      "AI self-improvement",
+      "self-improvement"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0098",
+    "text": "Meta released the weights of Muse Spark Open on Hugging Face in October 2026. Under which license?",
+    "options": [
+      "The Llama 4 Community License",
+      "Apache 2.0",
+      "The Muse Model License",
+      "MIT"
+    ],
+    "answer": "The Muse Model License",
+    "category": "models",
+    "tags": [
+      "meta",
+      "muse-spark",
+      "open-weights",
+      "license"
+    ],
+    "difficulty": 3,
+    "explanation": "Meta's PyTorch blog post from October 15, 2026 says the weights are available under the Muse Model License. That is a custom license rather than a standard open-source one, and it is not the Llama license even though Meta also trained the Llama family.",
+    "source": {
+      "kind": "url",
+      "url": "https://pytorch.org/blog/muse-spark-open/",
+      "label": "Muse Spark Is Now an Open-Weights Model (PyTorch Blog, Oct 2026)"
+    },
+    "answerAliases": [
+      "Muse Model License",
+      "Muse license"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0099",
+    "text": "Muse Spark Open, whose weights Meta released in October 2026, has 816B total parameters. About how many are active per token?",
+    "options": [
+      "17B",
+      "32B",
+      "37B",
+      "42B"
+    ],
+    "answer": "42B",
+    "category": "models",
+    "tags": [
+      "meta",
+      "muse-spark",
+      "parameters"
+    ],
+    "difficulty": 4,
+    "explanation": "Meta's October 2026 post describes Muse Spark Open as an 816B total, 42B active parameter model with a 1M-token context window. The wrong options are active counts people know from other releases: 17B (Llama 4 Maverick), 32B (Kimi K2) and 37B (DeepSeek-V3).",
+    "source": {
+      "kind": "url",
+      "url": "https://pytorch.org/blog/muse-spark-open/",
+      "label": "Muse Spark Is Now an Open-Weights Model (PyTorch Blog, Oct 2026)"
+    },
+    "answerAliases": [
+      "42B",
+      "42 billion"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0100",
+    "text": "Hugging Face's December 2026 launch post says Qwen4-35B-A3B brought a new hybrid design into production after an architectural preview in which earlier model?",
+    "options": [
+      "Qwen3.8-Flash-Next",
+      "Qwen3.8-27B",
+      "Qwen3-VL",
+      "QwQ-32B"
+    ],
+    "answer": "Qwen3.8-Flash-Next",
+    "category": "models",
+    "tags": [
+      "qwen",
+      "alibaba",
+      "open-weights"
+    ],
+    "difficulty": 4,
+    "explanation": "The post, published December 4, 2026, says Qwen4-35B-A3B follows the architectural preview in Qwen3.8-Flash-Next. It is a natively multimodal mixture-of-experts model with about 3.8B active parameters per token, a 1M-token context window and an Apache-2.0 license.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/qwen4",
+      "label": "Welcome Qwen 4 (Hugging Face blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "Qwen3.8-Flash-Next",
+      "Qwen3.8 Flash Next"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0101",
+    "text": "Ai2 released Molmo 3, with open weights, data and code, in December 2026. What capability did it add to the Molmo vision-language family?",
+    "options": [
+      "Autonomous web browsing",
+      "3D understanding and grounding",
+      "Text-to-video generation",
+      "Speech synthesis"
+    ],
+    "answer": "3D understanding and grounding",
+    "category": "models",
+    "tags": [
+      "ai2",
+      "molmo",
+      "vision-language",
+      "open-source"
+    ],
+    "difficulty": 3,
+    "explanation": "Released in 2026, Molmo 3 can estimate how far away an object is, find the same point across camera views and ground objects with points, masks or 3D boxes, while keeping Molmo 2's image and video understanding. It was the last of four open releases in Ai2's week-long Beyond the Model package.",
+    "source": {
+      "kind": "url",
+      "url": "https://allenai.org/blog/molmo3",
+      "label": "Molmo 3: Bringing 3D understanding and grounding (Ai2, Dec 2026)"
+    },
+    "answerAliases": [
+      "3D understanding",
+      "3D grounding",
+      "spatial reasoning"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0102",
+    "text": "Google's Gemini 4 models released in autumn 2026 are named Argon, Carbon, Neon and Hydrogen. What do the names have in common?",
+    "options": [
+      "They are star names",
+      "They are Greek letters",
+      "They are chemical elements",
+      "They are mountain names"
+    ],
+    "answer": "They are chemical elements",
+    "category": "models",
+    "tags": [
+      "google",
+      "gemini",
+      "naming"
+    ],
+    "difficulty": 1,
+    "explanation": "Argon, Carbon, Neon and Hydrogen are all chemical elements. Google released its Gemini 4 family under these names in autumn 2026, instead of the Pro, Flash and Ultra tiers of earlier Gemini generations.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-november-2026/",
+      "label": "Google AI announcements from November 2026 (Google)"
+    },
+    "answerAliases": [
+      "chemical elements",
+      "elements"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0103",
+    "text": "In October 2026 Google announced Gemini 4 Carbon but first put it in pre-release testing with the US government and trusted cyber defenders through which program?",
+    "options": [
+      "The Fairwind Program",
+      "Project Glasswing",
+      "Daybreak",
+      "The Cyber Verification Program"
+    ],
+    "answer": "The Fairwind Program",
+    "category": "models",
+    "tags": [
+      "google",
+      "gemini",
+      "cybersecurity"
+    ],
+    "difficulty": 4,
+    "explanation": "Google's October 2026 roundup says Carbon went into pre-release testing via the Fairwind Program before a broader launch. The other options are rival schemes with the same idea: Anthropic's Project Glasswing and Cyber Verification Program, and OpenAI's Daybreak for vetted defenders.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-october-2026/",
+      "label": "Google AI announcements from October 2026 (Google)"
+    },
+    "answerAliases": [
+      "Fairwind",
+      "Fairwind Program"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0104",
+    "text": "Google DeepMind's Genie 4 world model was opened to developers in the Gemini API in November 2026. What does it generate?",
+    "options": [
+      "Protein structure predictions",
+      "Photoreal still images only",
+      "Global weather forecasts",
+      "Real-time interactive worlds steered by text"
+    ],
+    "answer": "Real-time interactive worlds steered by text",
+    "category": "models",
+    "tags": [
+      "google",
+      "deepmind",
+      "genie",
+      "world-model"
+    ],
+    "difficulty": 2,
+    "explanation": "Genie 4 is a real-time world model: you steer a simulated scene as it unfolds with natural language, with native audio. Developers can generate continuous 720p worlds at 24 frames per second through the Gemini API.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.google/innovation-and-ai/technology/developers-tools/genie-4-in-gemini-api/",
+      "label": "Genie 4 now available through the Gemini API (Google)"
+    },
+    "answerAliases": [
+      "interactive worlds",
+      "real-time world generation",
+      "world model"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0105",
+    "text": "Gemini Omni 1.2 Flash became generally available in Google's API in November 2026. How long a video can it natively create?",
+    "options": [
+      "8 seconds",
+      "15 seconds",
+      "10 seconds",
+      "60 seconds"
+    ],
+    "answer": "15 seconds",
+    "category": "models",
+    "tags": [
+      "google",
+      "gemini",
+      "video"
+    ],
+    "difficulty": 3,
+    "explanation": "Google's November 2026 roundup says Omni 1.2 Flash introduced native 15-second video creation, along with stronger visual consistency and multi-turn conversational editing. Anyone with a Google account could make a few such clips per month in Google Vids.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-november-2026/",
+      "label": "Google AI announcements from November 2026 (Google)"
+    },
+    "answerAliases": [
+      "15 seconds",
+      "15-second"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0106",
+    "text": "In November 2026 OpenAI published research arguing its GPT-6 models can design what, using only reasoning and code?",
+    "options": [
+      "New proteins",
+      "Computer chips",
+      "Weather models",
+      "Battery chemistries"
+    ],
+    "answer": "New proteins",
+    "category": "models",
+    "tags": [
+      "openai",
+      "gpt-6",
+      "biology",
+      "science"
+    ],
+    "difficulty": 2,
+    "explanation": "OpenAI’s November 24, 2026 post says its models can design new protein shapes and their sequences using only reasoning and code. In lab tests with Onava, proteins based on GPT-6.2 designs showed evidence of binding across five targets, though specialized models still supplied sequences and helped select candidates.",
+    "source": {
+      "kind": "url",
+      "url": "https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities/",
+      "label": "GPT-6 models demonstrate intrinsic protein-design capabilities (OpenAI, Nov 2026)"
+    },
+    "answerAliases": [
+      "proteins",
+      "protein designs",
+      "protein structures"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
   }
 ]

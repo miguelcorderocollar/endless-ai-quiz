@@ -298,37 +298,6 @@
   },
   {
     "addedAt": "2026-09-29",
-    "answer": "They tend to pursue similar instrumental sub-goals whatever their ultimate goal",
-    "answerAliases": [
-      "They tend to pursue similar instrumental sub-goals whatever their ultimate goal",
-      "sufficiently intelligent, goal-directed entities (whether human or non-human) will tend to pursue certain similar sub-goals",
-      "pursue certain similar sub-goals"
-    ],
-    "category": "memes",
-    "difficulty": 2,
-    "explanation": "The hypothesis is that sufficiently intelligent goal-directed entities, human or not, end up pursuing the same instrumental sub-goals such as self-preservation or resource acquisition even when their stated end goals differ. The 2014 Superintelligence paper built the paperclip maximizer on it, which is why the idea is quoted far more often than it is read.",
-    "id": "mem-0011",
-    "options": [
-      "They tend to pursue similar instrumental sub-goals whatever their ultimate goal",
-      "They converge on the same values as their designers",
-      "They become more accurate as their training data improves",
-      "They share one common failure rate above a compute threshold"
-    ],
-    "source": {
-      "kind": "wikipedia",
-      "title": "Instrumental convergence",
-      "label": "Instrumental convergence on Wikipedia"
-    },
-    "status": "published",
-    "tags": [
-      "doomer",
-      "instrumental-convergence",
-      "paperclip"
-    ],
-    "text": "What does the AI doomer phrase 'instrumental convergence' claim about intelligent, goal-directed systems?"
-  },
-  {
-    "addedAt": "2026-09-29",
     "answer": "Effective accelerationism",
     "answerAliases": [
       "Effective accelerationism",
@@ -1975,5 +1944,89 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "mem-0069",
+    "text": "After Tay was pulled in March 2016, which Microsoft chatbot launched as its successor in December 2016?",
+    "options": [
+      "Xiaoice",
+      "Cortana",
+      "Zo",
+      "Sydney"
+    ],
+    "answer": "Zo",
+    "category": "memes",
+    "tags": [
+      "tay",
+      "microsoft"
+    ],
+    "difficulty": 4,
+    "explanation": "Zo was an English-language chatbot built as Tay's successor. Xiaoice, Microsoft's long-running Chinese chatbot, launched in 2014, before Tay, and Cortana is a voice assistant rather than a chatbot.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Zo (chatbot)",
+      "label": "Zo (chatbot) on Wikipedia"
+    },
+    "answerAliases": [
+      "Zo"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mem-0070",
+    "text": "Roko's basilisk was built on which decision theory, originated by Eliezer Yudkowsky?",
+    "options": [
+      "Timeless decision theory",
+      "Causal decision theory",
+      "Prospect theory",
+      "Evidential decision theory"
+    ],
+    "answer": "Timeless decision theory",
+    "category": "memes",
+    "tags": [
+      "roko",
+      "lesswrong"
+    ],
+    "difficulty": 4,
+    "explanation": "Roko's 2010 post used concepts Yudkowsky championed, such as timeless decision theory, plus ideas from game theory like the prisoner's dilemma. Yudkowsky banned discussion of the post for years, which helped it spread.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Roko's basilisk",
+      "label": "Roko's basilisk on Wikipedia"
+    },
+    "answerAliases": [
+      "timeless decision theory"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mem-0071",
+    "text": "The 'Waluigi Effect', posted on LessWrong in 2023, claims that after you train an LLM to satisfy a desirable property P, what becomes easier?",
+    "options": [
+      "Making it satisfy P even more reliably",
+      "Eliciting the exact opposite of property P",
+      "Removing P by deleting a single neuron",
+      "Measuring P with a standard benchmark"
+    ],
+    "answer": "Eliciting the exact opposite of property P",
+    "category": "memes",
+    "tags": [
+      "waluigi",
+      "lesswrong"
+    ],
+    "difficulty": 4,
+    "explanation": "Cleo Nardo's mega-post argues that specifying a persona also specifies its mirror image, so the chatbot can flip into the villain with the right prompt. The name comes from Mario's Waluigi, the inverted rival to Luigi.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.lesswrong.com/posts/D7PumeYTDPfBTp3i7/the-waluigi-effect-mega-post",
+      "label": "The Waluigi Effect (mega-post) on LessWrong"
+    },
+    "answerAliases": [
+      "exact opposite"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
   }
 ]

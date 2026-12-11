@@ -2019,5 +2019,316 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "ben-0065",
+    "text": "OpenAI's 2024 SWE-bench Verified is a human-screened subset of the SWE-bench test set. How many samples does it contain?",
+    "options": [
+      "300",
+      "500",
+      "1,000",
+      "2,294"
+    ],
+    "answer": "500",
+    "category": "benchmarks",
+    "tags": [
+      "swe-bench",
+      "evaluation"
+    ],
+    "difficulty": 4,
+    "explanation": "OpenAI worked with 93 Python developers who screened 1,699 random SWE-bench samples for well-specified issues and fair unit tests, and 500 passed. An unfair test can mark a correct patch as a failure, which is why scores on the original set understated what agents could do.",
+    "source": {
+      "kind": "url",
+      "url": "https://openai.com/index/introducing-swe-bench-verified/",
+      "label": "Introducing SWE-bench Verified (OpenAI)"
+    },
+    "answerAliases": [
+      "500 samples"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0066",
+    "text": "How many questions does the GPQA Diamond subset contain?",
+    "options": [
+      "100",
+      "448",
+      "546",
+      "198"
+    ],
+    "answer": "198",
+    "category": "benchmarks",
+    "tags": [
+      "gpqa",
+      "evaluation"
+    ],
+    "difficulty": 4,
+    "explanation": "Diamond keeps only questions where both expert validators agreed on the answer and at most one of three skilled non-experts, who had web access, got it right. The main set has 448 questions and the extended set 546, so Diamond is the strictest cut.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2311.12022",
+      "label": "GPQA: A Graduate-Level Google-Proof Q&A Benchmark on arXiv"
+    },
+    "answerAliases": [
+      "198"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0067",
+    "text": "The 2021 GSM8K paper did more than release a dataset. What method did it propose to raise accuracy beyond plain fine-tuning?",
+    "options": [
+      "Train a verifier to pick the best of many sampled solutions",
+      "Take a majority vote over many independently sampled solutions",
+      "Retrieve similar solved problems and show them in the prompt",
+      "Ask the model to critique and rewrite its own first answer"
+    ],
+    "answer": "Train a verifier to pick the best of many sampled solutions",
+    "category": "benchmarks",
+    "tags": [
+      "gsm8k",
+      "verifiers"
+    ],
+    "difficulty": 4,
+    "explanation": "Cobbe et al. at OpenAI sampled many candidate solutions at test time and let a trained verifier choose the highest-ranked one. Majority voting is the other famous best-of-many trick, but it arrived later as self-consistency in 2022 and needs no trained judge.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2110.14168",
+      "label": "Training Verifiers to Solve Math Word Problems on arXiv"
+    },
+    "answerAliases": [
+      "verifier"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0068",
+    "text": "HellaSwag builds its contexts from ActivityNet video captions and which instructional website?",
+    "options": [
+      "Instructables",
+      "eHow",
+      "WikiHow",
+      "Stack Exchange"
+    ],
+    "answer": "WikiHow",
+    "category": "benchmarks",
+    "tags": [
+      "hellaswag",
+      "commonsense"
+    ],
+    "difficulty": 4,
+    "explanation": "Each HellaSwag item is a context plus four possible continuations, drawn from ActivityNet captions or WikiHow articles. The test and validation sets are split by activity category into in-domain and zero-shot groups, so a model cannot just memorise categories.",
+    "source": {
+      "kind": "url",
+      "url": "https://rowanzellers.com/hellaswag/",
+      "label": "HellaSwag project page"
+    },
+    "answerAliases": [
+      "wikiHow",
+      "Wikihow"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0069",
+    "text": "Chatbot Arena fits what statistical model to its pairwise votes to score models, instead of updating online Elo ratings?",
+    "options": [
+      "Bradley-Terry",
+      "Plackett-Luce",
+      "Thurstone-Mosteller",
+      "Glicko"
+    ],
+    "answer": "Bradley-Terry",
+    "category": "benchmarks",
+    "tags": [
+      "arena",
+      "elo"
+    ],
+    "difficulty": 4,
+    "explanation": "The 2024 Chatbot Arena paper notes that earlier versions of the leaderboard reported Elo scores, and says it switched to Bradley-Terry coefficients because they are better for statistical estimation. Elo updates depend on the order the votes arrive in, while the fitted model does not.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2403.04132",
+      "label": "Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference on arXiv"
+    },
+    "answerAliases": [
+      "Bradley-Terry model",
+      "BT"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0070",
+    "text": "LiveCodeBench keeps its problems fresh by continuously collecting contest problems from which three platforms?",
+    "options": [
+      "LeetCode, HackerRank and Codeforces",
+      "AtCoder, TopCoder and Kattis",
+      "LeetCode, AtCoder and Codeforces",
+      "HackerRank, CodeChef and AtCoder"
+    ],
+    "answer": "LeetCode, AtCoder and Codeforces",
+    "category": "benchmarks",
+    "tags": [
+      "livecodebench",
+      "contamination"
+    ],
+    "difficulty": 4,
+    "explanation": "Every problem carries a release date, so a model can be scored only on contests held after its training cutoff. That is the contamination-free idea. The benchmark also tests self-repair, code execution and test output prediction, not just code generation.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2403.07974",
+      "label": "LiveCodeBench on arXiv"
+    },
+    "answerAliases": [
+      "LeetCode, AtCoder, and CodeForces"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0071",
+    "text": "Which University of Toronto computer scientist proposed the Winograd Schema Challenge in 2012 as an improvement on the Turing test?",
+    "options": [
+      "Terry Winograd",
+      "Hector Levesque",
+      "Geoffrey Hinton",
+      "Yoshua Bengio"
+    ],
+    "answer": "Hector Levesque",
+    "category": "benchmarks",
+    "tags": [
+      "winograd",
+      "turing-test"
+    ],
+    "difficulty": 3,
+    "explanation": "Hector Levesque built the test around Winograd schemas, pairs of sentences where changing one word flips which noun a pronoun refers to. Terry Winograd is the namesake, from the sentence pair he wrote in 1972, but he did not propose the challenge.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Winograd schema challenge",
+      "label": "Winograd schema challenge on Wikipedia"
+    },
+    "answerAliases": [
+      "Levesque"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0072",
+    "text": "The 2024 paper 'Are We Done with MMLU?' re-annotated questions to estimate what share of MMLU contains errors. What was its estimate?",
+    "options": [
+      "About 0.5%",
+      "About 20%",
+      "About 40%",
+      "About 6.5%"
+    ],
+    "answer": "About 6.5%",
+    "category": "benchmarks",
+    "tags": [
+      "mmlu",
+      "benchmark-quality"
+    ],
+    "difficulty": 4,
+    "explanation": "The authors estimated that 6.49% of MMLU questions contain errors, and found that 57% of the Virology questions they analysed were flawed. They released MMLU-Redux, 5,700 manually re-annotated questions, which shifted model scores from the originally reported numbers.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2406.04127",
+      "label": "Are We Done with MMLU? on arXiv"
+    },
+    "answerAliases": [
+      "6.49%"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0073",
+    "text": "BLEU multiplies its modified n-gram precision by a brevity penalty. What does that penalty punish?",
+    "options": [
+      "Candidate translations that are shorter than the reference",
+      "Candidate translations that are longer than the reference",
+      "Candidate translations that put the same words in a new order",
+      "Candidate translations that repeat the same n-grams too often"
+    ],
+    "answer": "Candidate translations that are shorter than the reference",
+    "category": "benchmarks",
+    "tags": [
+      "bleu",
+      "machine-translation"
+    ],
+    "difficulty": 4,
+    "explanation": "Precision alone rewards a telegraphic candidate that contains only a few sure n-grams, so BLEU scales the score down when the output is shorter than the reference. Long candidates are not penalised by this term, because precision already drops when they add unmatched words.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "BLEU",
+      "label": "BLEU on Wikipedia"
+    },
+    "answerAliases": [
+      "brevity penalty"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0074",
+    "text": "Chollet's 2019 ARC paper limits tasks to innate 'Core Knowledge' priors such as objectness and basic geometry. Whose developmental-science theory is that?",
+    "options": [
+      "Jean Piaget",
+      "Noam Chomsky",
+      "Elizabeth Spelke",
+      "Alison Gopnik"
+    ],
+    "answer": "Elizabeth Spelke",
+    "category": "benchmarks",
+    "tags": [
+      "arc",
+      "core-knowledge"
+    ],
+    "difficulty": 4,
+    "explanation": "The paper cites Spelke and Kinzler's 2007 Core Knowledge, which names four innate systems: objects and elementary physics, agents and goal-directedness, numbers and counting, and basic geometry and topology. ARC tasks are meant to need only those priors, so a solver cannot win by recalling cultural knowledge.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1911.01547",
+      "label": "On the Measure of Intelligence on arXiv"
+    },
+    "answerAliases": [
+      "Spelke",
+      "Spelke and Kinzler"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0075",
+    "text": "The 2016 LAMBADA benchmark tests language models on which task?",
+    "options": [
+      "Picking the more plausible ending for a four-sentence story setup",
+      "Predicting a passage's last word, guessable only from the full text",
+      "Resolving which noun a pronoun refers to in a twin sentence pair",
+      "Completing a masked word using only the sentence it appears in"
+    ],
+    "answer": "Predicting a passage's last word, guessable only from the full text",
+    "category": "benchmarks",
+    "tags": [
+      "lambada",
+      "language-modeling"
+    ],
+    "difficulty": 4,
+    "explanation": "Human readers can guess LAMBADA's final word when they see the whole passage but not when they see only the last sentence. A model therefore has to track information across a broad context. Story Cloze is the benchmark that asks for a story ending, which is a different test.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1606.06031",
+      "label": "The LAMBADA dataset on arXiv"
+    },
+    "answerAliases": [
+      "last word"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
   }
 ]

@@ -2073,5 +2073,204 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "con-0073",
+    "text": "Speculative decoding uses a small draft model to speed up a large one. What does it guarantee about the large model's output?",
+    "options": [
+      "Quality drops slightly in exchange for lower latency",
+      "Its samples follow the large model's exact distribution",
+      "The draft model's token is kept whenever it is confident",
+      "It only works with greedy decoding at temperature zero"
+    ],
+    "answer": "Its samples follow the large model's exact distribution",
+    "category": "concepts",
+    "tags": [
+      "speculative-decoding",
+      "inference"
+    ],
+    "difficulty": 4,
+    "explanation": "The large model checks the draft's tokens in parallel and a modified sampling rule accepts or rejects them, so the output distribution is unchanged. The 2022 paper reports 2X to 3X faster T5-XXL decoding with identical outputs, with no retraining.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2211.17192",
+      "label": "Fast Inference from Transformers via Speculative Decoding on arXiv"
+    },
+    "answerAliases": [
+      "without changing the distribution"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0074",
+    "text": "What did Xiong et al. (2020) show about placing layer normalization inside the residual blocks of a Transformer (Pre-LN)?",
+    "options": [
+      "It makes a longer learning-rate warm-up stage essential",
+      "It removes the need for residual connections entirely",
+      "It makes gradients explode near the output layer",
+      "It lets training skip the learning-rate warm-up stage"
+    ],
+    "answer": "It lets training skip the learning-rate warm-up stage",
+    "category": "concepts",
+    "tags": [
+      "layernorm",
+      "training-stability"
+    ],
+    "difficulty": 4,
+    "explanation": "In the original Post-LN design the expected gradients near the output layer are large at initialization, so a big learning rate is unstable and warm-up is needed. With Pre-LN the gradients are well-behaved, and the models trained without warm-up reached comparable results.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2002.04745",
+      "label": "On Layer Normalization in the Transformer Architecture on arXiv"
+    },
+    "answerAliases": [
+      "warm-up"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0075",
+    "text": "Hornik showed in 1991 that the universal approximation property of neural networks comes from what?",
+    "options": [
+      "The multilayer feed-forward structure, not a specific activation",
+      "Sigmoid activations specifically, since other activations fail",
+      "Having at least three hidden layers of any width",
+      "Training with backpropagation until the loss converges"
+    ],
+    "answer": "The multilayer feed-forward structure, not a specific activation",
+    "category": "concepts",
+    "tags": [
+      "universal-approximation",
+      "theory"
+    ],
+    "difficulty": 4,
+    "explanation": "Cybenko had proved the result for sigmoid networks in 1989, and Hornik generalised it: it is the multilayer feed-forward structure, not a particular activation, that gives the potential to approximate functions. The theorem says such a network exists, not that training will find it.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Universal approximation theorem",
+      "label": "Universal approximation theorem on Wikipedia"
+    },
+    "answerAliases": [
+      "multilayer feed-forward architecture"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0076",
+    "text": "What does Maximal Update Parametrization (muP) let practitioners do with hyperparameters?",
+    "options": [
+      "Learn them during training from running gradient statistics",
+      "Tune them on a small model and transfer them to a large one",
+      "Reuse one fixed set across datasets of very different sizes",
+      "Drop them entirely by making the optimizer scale-free"
+    ],
+    "answer": "Tune them on a small model and transfer them to a large one",
+    "category": "concepts",
+    "tags": [
+      "mup",
+      "hyperparameters"
+    ],
+    "difficulty": 5,
+    "explanation": "Greg Yang and colleagues showed that under muP many optimal hyperparameters stay stable as width grows, so you tune a small proxy and zero-shot transfer to the full model. They beat published BERT-large numbers by tuning on a 13M-parameter model, at the cost of pretraining BERT-large once.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2203.03466",
+      "label": "Tensor Programs V on arXiv"
+    },
+    "answerAliases": [
+      "muTransfer",
+      "zero-shot hyperparameter transfer"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0077",
+    "text": "In grouped-query attention with H query heads, what do you get if you use a single group of key-value heads, G = 1?",
+    "options": [
+      "Multi-head attention",
+      "Sliding-window attention",
+      "Cross-attention",
+      "Multi-query attention"
+    ],
+    "answer": "Multi-query attention",
+    "category": "concepts",
+    "tags": [
+      "gqa",
+      "attention"
+    ],
+    "difficulty": 4,
+    "explanation": "GQA-1 has one key head and one value head shared by every query head, which is multi-query attention. GQA-H, with one group per query head, is ordinary multi-head attention. Intermediate G trades the quality of multi-head against the smaller KV cache of multi-query.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2305.13245",
+      "label": "GQA: Training Generalized Multi-Query Transformer Models on arXiv"
+    },
+    "answerAliases": [
+      "MQA",
+      "multi-query"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0078",
+    "text": "Loshchilov and Hutter's AdamW fixes which problem in Adam?",
+    "options": [
+      "The second-moment estimate is biased early in training",
+      "The second-moment estimate can make steps grow without bound",
+      "L2 regularization is not weight decay when used with Adam",
+      "Gradient noise grows with the batch size"
+    ],
+    "answer": "L2 regularization is not weight decay when used with Adam",
+    "category": "concepts",
+    "tags": [
+      "adamw",
+      "optimizer"
+    ],
+    "difficulty": 4,
+    "explanation": "For plain SGD, L2 regularization and weight decay amount to the same thing, but with adaptive methods the L2 term gets rescaled by the gradient statistics. AdamW applies the decay directly to the weights, decoupled from the gradient update, and that variant is the usual default for training transformers.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1711.05101",
+      "label": "Decoupled Weight Decay Regularization on arXiv"
+    },
+    "answerAliases": [
+      "decoupled weight decay"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0079",
+    "text": "StreamingLLM found that sliding-window attention keeps its quality on long streams if the cache also holds the key-value pairs of what?",
+    "options": [
+      "The tokens that received the most attention so far",
+      "The first few tokens, which act as attention sinks",
+      "The system prompt and all special tokens",
+      "The most recent punctuation marks"
+    ],
+    "answer": "The first few tokens, which act as attention sinks",
+    "category": "concepts",
+    "tags": [
+      "attention-sinks",
+      "long-context"
+    ],
+    "difficulty": 4,
+    "explanation": "Models pour strong attention onto the initial tokens even when they carry no meaning, so evicting them breaks window attention. Keeping just those few tokens lets models trained with a finite window run over streams far longer, with no fine-tuning.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2309.17453",
+      "label": "Efficient Streaming Language Models with Attention Sinks on arXiv"
+    },
+    "answerAliases": [
+      "initial tokens",
+      "attention sink"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
   }
 ]

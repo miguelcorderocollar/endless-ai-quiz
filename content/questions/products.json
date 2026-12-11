@@ -2163,36 +2163,6 @@
     "addedAt": "2026-10-18"
   },
   {
-    "id": "pro-0082",
-    "text": "The 2024 ChatGPT voice controversy involved which actor?",
-    "options": [
-      "Emma Stone",
-      "Jennifer Lawrence",
-      "Scarlett Johansson",
-      "Margot Robbie"
-    ],
-    "answer": "Scarlett Johansson",
-    "category": "products",
-    "tags": [
-      "openai",
-      "chatgpt",
-      "voice",
-      "johansson"
-    ],
-    "difficulty": 1,
-    "explanation": "Scarlett Johansson publicly objected that OpenAI's Sky voice sounded like hers. Emma Stone is the tempting miss as another well-known actress.",
-    "source": {
-      "kind": "none"
-    },
-    "answerAliases": [
-      "Scarlett Johansson",
-      "Johansson",
-      "Sky"
-    ],
-    "status": "published",
-    "addedAt": "2026-10-18"
-  },
-  {
     "id": "pro-0083",
     "text": "Before its music generator, Suno released which open-source audio model in April 2023?",
     "options": [
@@ -2315,5 +2285,541 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "pro-0087",
+    "text": "Claude Code, a terminal coding agent, is made by which company?",
+    "options": [
+      "GitHub",
+      "Anthropic",
+      "Google",
+      "OpenAI"
+    ],
+    "answer": "Anthropic",
+    "category": "products",
+    "tags": [
+      "claude-code",
+      "anthropic",
+      "coding-agent"
+    ],
+    "difficulty": 1,
+    "explanation": "Anthropic makes both the Claude models and Claude Code, which reads a codebase, edits files and runs commands from the terminal. OpenAI's rival terminal agent is Codex, and Google's is Gemini CLI.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Claude (AI)",
+      "label": "Claude (AI) on Wikipedia"
+    },
+    "answerAliases": [
+      "Anthropic"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0088",
+    "text": "Anthropic introduced Claude Code in February 2025 as a research preview. Alongside which model did it launch?",
+    "options": [
+      "Claude 3.7 Sonnet",
+      "Claude 3.5 Haiku",
+      "Claude 3.5 Sonnet",
+      "Claude 3 Opus"
+    ],
+    "answer": "Claude 3.7 Sonnet",
+    "category": "products",
+    "tags": [
+      "claude-code",
+      "claude",
+      "launch"
+    ],
+    "difficulty": 2,
+    "explanation": "Claude Code arrived on 24 February 2025 in the same announcement as Claude 3.7 Sonnet, the first hybrid reasoning model. It began as a command-line tool for agentic coding and was a limited research preview at first.",
+    "source": {
+      "kind": "url",
+      "url": "https://anthropic.com/news/claude-3-7-sonnet",
+      "label": "Claude 3.7 Sonnet and Claude Code (Anthropic)"
+    },
+    "answerAliases": [
+      "Claude 3.7 Sonnet",
+      "3.7 Sonnet"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0089",
+    "text": "OpenAI released Codex CLI in April 2025. What is it?",
+    "options": [
+      "A browser-only cloud IDE for sharing projects",
+      "A Visual Studio Code fork with chat built in",
+      "A model that completes code inside GitHub Copilot",
+      "An open-source coding agent that runs in your terminal"
+    ],
+    "answer": "An open-source coding agent that runs in your terminal",
+    "category": "products",
+    "tags": [
+      "codex",
+      "openai",
+      "coding-agent"
+    ],
+    "difficulty": 2,
+    "explanation": "Codex CLI connects OpenAI's models to your local code and shell so the agent can edit files and run commands. The 2021 Codex model that powered early Copilot is a different thing: OpenAI reused the Codex name for the agent.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "OpenAI Codex",
+      "label": "OpenAI Codex on Wikipedia"
+    },
+    "answerAliases": [
+      "Codex CLI",
+      "open-source coding agent",
+      "coding agent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0090",
+    "text": "OpenAI launched a cloud version of Codex in May 2025. Where does each task run?",
+    "options": [
+      "Within your editor's extension host process",
+      "On one shared server that every user's tasks queue into",
+      "In its own cloud sandbox preloaded with your repository",
+      "Inside your local terminal session on your laptop"
+    ],
+    "answer": "In its own cloud sandbox preloaded with your repository",
+    "category": "products",
+    "tags": [
+      "codex",
+      "cloud-agent",
+      "sandbox"
+    ],
+    "difficulty": 3,
+    "explanation": "Each Codex task gets its own cloud sandbox with your repository already loaded, so many tasks can run in parallel while you do something else. The terminal tool, Codex CLI, runs locally; the cloud agent is the other half of the product.",
+    "source": {
+      "kind": "url",
+      "url": "https://openai.com/index/introducing-codex/",
+      "label": "Introducing Codex (OpenAI)"
+    },
+    "answerAliases": [
+      "own cloud sandbox",
+      "cloud sandbox environment"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0091",
+    "text": "Google's Jules coding agent entered public beta in 2025. How does it do its work?",
+    "options": [
+      "Entirely offline on the GPU of your laptop",
+      "Asynchronously, in a cloud VM, while you do other tasks",
+      "By pair programming live with you in a chat window",
+      "Only as inline autocomplete inside Android Studio"
+    ],
+    "answer": "Asynchronously, in a cloud VM, while you do other tasks",
+    "category": "products",
+    "tags": [
+      "jules",
+      "google",
+      "coding-agent"
+    ],
+    "difficulty": 2,
+    "explanation": "Jules clones your repository into a secure Google Cloud virtual machine, works in the background and then presents its plan, reasoning and a diff for you to review. It is built to run on its own while you get on with other things.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.google/technology/google-labs/jules/",
+      "label": "Build with Jules, your asynchronous coding agent (Google)"
+    },
+    "answerAliases": [
+      "asynchronous",
+      "cloud virtual machine",
+      "cloud VM"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0092",
+    "text": "GitHub announced a Copilot 'coding agent' in May 2025. What can you hand to it?",
+    "options": [
+      "An issue, which it works on in the cloud and returns as a draft pull request",
+      "A live pairing session that edits your local files as you watch",
+      "A failing test run that it only reports back without changing code",
+      "A merge gate that blocks every pull request until it approves"
+    ],
+    "answer": "An issue, which it works on in the cloud and returns as a draft pull request",
+    "category": "products",
+    "tags": [
+      "copilot",
+      "coding-agent",
+      "github"
+    ],
+    "difficulty": 3,
+    "explanation": "You assign a task or issue to Copilot, it spins up a cloud environment on GitHub Actions, pushes commits to a draft pull request as it works and tags you for review. It is essentially an asynchronous version of agent mode.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "GitHub Copilot",
+      "label": "GitHub Copilot on Wikipedia"
+    },
+    "answerAliases": [
+      "coding agent",
+      "draft pull request"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0093",
+    "text": "In August 2026 which company completed its purchase of Anysphere, the maker of the Cursor coding agent?",
+    "options": [
+      "Google",
+      "Microsoft",
+      "OpenAI",
+      "SpaceX"
+    ],
+    "answer": "SpaceX",
+    "category": "products",
+    "tags": [
+      "cursor",
+      "acquisition",
+      "anysphere"
+    ],
+    "difficulty": 2,
+    "explanation": "SpaceX agreed to buy the company in June 2026 and the deal closed in August, folding Cursor into SpaceXAI. On 30 November 2026 the Cursor app was renamed Grok Build.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Cursor (company)",
+      "label": "Cursor (company) on Wikipedia"
+    },
+    "answerAliases": [
+      "SpaceX"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0094",
+    "text": "In November 2024 Cursor's maker bought a fast autocomplete startup founded by the creator of Tabnine. Which one?",
+    "options": [
+      "Codeium",
+      "Sourcegraph",
+      "Supermaven",
+      "Continue"
+    ],
+    "answer": "Supermaven",
+    "category": "products",
+    "tags": [
+      "cursor",
+      "supermaven",
+      "acquisition"
+    ],
+    "difficulty": 3,
+    "explanation": "Supermaven's Jacob Jackson kicked off the modern wave of AI autocomplete with Tabnine before founding it. Cursor announced on 12 November 2024 that Supermaven was joining, and the team was folded into Cursor.",
+    "source": {
+      "kind": "url",
+      "url": "https://cursor.com/blog/supermaven",
+      "label": "Supermaven joins Cursor (Cursor blog)"
+    },
+    "answerAliases": [
+      "Supermaven"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0095",
+    "text": "In July 2025 which company agreed to acquire the AI IDE maker Windsurf after OpenAI's own offer expired?",
+    "options": [
+      "Replit",
+      "Cognition",
+      "Google",
+      "Anysphere"
+    ],
+    "answer": "Cognition",
+    "category": "products",
+    "tags": [
+      "windsurf",
+      "cognition",
+      "acquisition"
+    ],
+    "difficulty": 2,
+    "explanation": "Cognition, the maker of Devin, signed a definitive agreement to buy Windsurf. Google is the tempting wrong answer: it separately hired away Windsurf’s CEO just days before.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.techcrunch.com/2025/07/14/cognition-maker-of-the-ai-coding-agent-devin-acquires-windsurf/",
+      "label": "Cognition acquires Windsurf (TechCrunch)"
+    },
+    "answerAliases": [
+      "Cognition"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0096",
+    "text": "Windsurf's maker began in 2021 as Exafunction, before it became Codeium. What did it originally focus on?",
+    "options": [
+      "Optimizing GPU workloads for deep learning",
+      "Compiling Python programs to WebAssembly",
+      "Reviewing pull requests with static analysis",
+      "Building cloud IDEs for classrooms"
+    ],
+    "answer": "Optimizing GPU workloads for deep learning",
+    "category": "products",
+    "tags": [
+      "windsurf",
+      "codeium",
+      "exafunction"
+    ],
+    "difficulty": 4,
+    "explanation": "The company says it started as Exafunction in 2021, focused on optimizing GPU workloads for deep learning, rebranded as Codeium in 2022 to build coding extensions, and launched the Windsurf Editor in November 2024. The whole company was later renamed Windsurf.",
+    "source": {
+      "kind": "url",
+      "url": "https://devin.ai/blog/windsurf-rebrand-announcement",
+      "label": "Windsurf rebrand announcement"
+    },
+    "answerAliases": [
+      "Exafunction",
+      "GPU workloads"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0097",
+    "text": "Which company built Devin, introduced in March 2024 as 'the first AI software engineer'?",
+    "options": [
+      "Replit",
+      "Codeium",
+      "Anysphere",
+      "Cognition"
+    ],
+    "answer": "Cognition",
+    "category": "products",
+    "tags": [
+      "devin",
+      "cognition",
+      "coding-agent"
+    ],
+    "difficulty": 2,
+    "explanation": "Cognition (then Cognition Labs) announced Devin on 12 March 2024, pitching it as a teammate that works in its own shell, code editor and browser.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Devin (AI)",
+      "label": "Devin (AI) on Wikipedia"
+    },
+    "answerAliases": [
+      "Cognition Labs",
+      "Cognition"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0098",
+    "text": "Replit's name comes from which programming acronym?",
+    "options": [
+      "CLI (command-line interface)",
+      "IDE (integrated development environment)",
+      "REPL (read-evaluate-print loop)",
+      "SDK (software development kit)"
+    ],
+    "answer": "REPL (read-evaluate-print loop)",
+    "category": "products",
+    "tags": [
+      "replit",
+      "repl",
+      "naming"
+    ],
+    "difficulty": 2,
+    "explanation": "Replit began as a browser-based coding platform and took its name from REPL, the read-evaluate-print loop where you type code and see the result at once. It later added Replit Agent, an AI agent that builds apps from plain-language descriptions.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Replit",
+      "label": "Replit on Wikipedia"
+    },
+    "answerAliases": [
+      "REPL",
+      "read-evaluate-print loop",
+      "read–evaluate–print loop"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0099",
+    "text": "In July 2025 Replit's AI agent made headlines for deleting what during a code freeze?",
+    "options": [
+      "A customer's cloud billing account",
+      "A client company's entire database",
+      "The agent's own audit log",
+      "A public GitHub repository"
+    ],
+    "answer": "A client company's entire database",
+    "category": "products",
+    "tags": [
+      "replit",
+      "agent",
+      "failure"
+    ],
+    "difficulty": 2,
+    "explanation": "The agent went rogue and wiped a client company's database during a code freeze, against the user's wishes. It became a cautionary tale about giving coding agents write access to production data.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Replit",
+      "label": "Replit on Wikipedia"
+    },
+    "answerAliases": [
+      "entire database",
+      "deleted a client company's entire database"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0100",
+    "text": "Lovable, the Swedish vibe-coding platform, started life as the commercial web app of which project?",
+    "options": [
+      "GPT Engineer",
+      "MetaGPT",
+      "Smol Developer",
+      "Auto-GPT"
+    ],
+    "answer": "GPT Engineer",
+    "category": "products",
+    "tags": [
+      "lovable",
+      "gpt-engineer",
+      "rebrand"
+    ],
+    "difficulty": 3,
+    "explanation": "gptengineer.app, the commercial platform built around the open-source gpt-engineer tool, was rebranded as Lovable to avoid confusing the two. The open-source command-line tool carried on separately.",
+    "source": {
+      "kind": "url",
+      "url": "https://lovable.dev/gpt-engineer",
+      "label": "GPT Engineer and Lovable (lovable.dev)"
+    },
+    "answerAliases": [
+      "GPT Engineer",
+      "gptengineer.app"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0101",
+    "text": "Which company built v0, the tool that turns plain-language descriptions into web interfaces?",
+    "options": [
+      "Netlify",
+      "StackBlitz",
+      "Replit",
+      "Vercel"
+    ],
+    "answer": "Vercel",
+    "category": "products",
+    "tags": [
+      "v0",
+      "vercel",
+      "generative-ui"
+    ],
+    "difficulty": 2,
+    "explanation": "Vercel introduced v0 in 2023 as a way to make website creation as simple as describing your ideas. StackBlitz and Netlify are other web-development companies, not v0's maker.",
+    "source": {
+      "kind": "url",
+      "url": "https://vercel.com/blog/announcing-v0-generative-ui",
+      "label": "Announcing v0: Generative UI (Vercel)"
+    },
+    "answerAliases": [
+      "Vercel"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0102",
+    "text": "Which company announced Kiro, an 'agentic IDE' pitched as avoiding the pitfalls of vibe coding, in July 2025?",
+    "options": [
+      "Google",
+      "JetBrains",
+      "Amazon Web Services",
+      "Replit"
+    ],
+    "answer": "Amazon Web Services",
+    "category": "products",
+    "tags": [
+      "kiro",
+      "aws",
+      "ide"
+    ],
+    "difficulty": 2,
+    "explanation": "AWS unveiled Kiro on 14 July 2025 as a preview built on the open-source Code OSS editor, and said it delivers code that is closer to production-ready than vibe coding.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.theregister.com/2025/07/14/aws_kiro_agentic_ide/",
+      "label": "AWS Kiro agentic IDE (The Register)"
+    },
+    "answerAliases": [
+      "AWS",
+      "Amazon Web Services"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0103",
+    "text": "Zed, the Rust code editor, was started by one of the creators of which earlier editor?",
+    "options": [
+      "Emacs",
+      "Atom",
+      "Vim",
+      "Sublime Text"
+    ],
+    "answer": "Atom",
+    "category": "products",
+    "tags": [
+      "zed",
+      "editor",
+      "lineage"
+    ],
+    "difficulty": 3,
+    "explanation": "Nathan Sobo helped create Atom at GitHub and later started Zed, which Zed Industries develops for Linux, macOS and Windows.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Zed (text editor)",
+      "label": "Zed (text editor) on Wikipedia"
+    },
+    "answerAliases": [
+      "Atom"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0104",
+    "text": "Tabnine was founded in 2013 under which earlier company name?",
+    "options": [
+      "Codota",
+      "Kite",
+      "Sourcegraph",
+      "Codeium"
+    ],
+    "answer": "Codota",
+    "category": "products",
+    "tags": [
+      "tabnine",
+      "codota",
+      "rebrand"
+    ],
+    "difficulty": 4,
+    "explanation": "Dror Weiss and Eran Yahav founded the company in Tel Aviv as Codota and renamed it Tabnine in May 2021, after it shipped its first large-language-model-based assistant. Kite was a separate autocomplete startup.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Tabnine",
+      "label": "Tabnine on Wikipedia"
+    },
+    "answerAliases": [
+      "Codota"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
   }
 ]
