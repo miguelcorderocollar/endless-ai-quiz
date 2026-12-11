@@ -115,7 +115,7 @@ export const answer = mutation({
           ratingAfter: replayed.ratingAfter,
           delta: roundDelta(replayed.ratingBefore, replayed.ratingAfter),
           deduped: true,
-          serverAnswered: await currentServerCount(ctx, userId),
+          serverAnswered: await currentServerCount(ctx, userId, since),
         };
       }
     }
@@ -167,7 +167,7 @@ export const answer = mutation({
         ratingAfter: lastSame.ratingAfter,
         delta: roundDelta(lastSame.ratingBefore, lastSame.ratingAfter),
         deduped: true,
-        serverAnswered: await currentServerCount(ctx, userId),
+        serverAnswered: await currentServerCount(ctx, userId, since),
       };
     }
 
@@ -232,14 +232,18 @@ export const answer = mutation({
  * counts them for K: the rollup's `serverAnswered`, else the folded events of
  * an account that predates the rollup. Read-only.
  */
-async function currentServerCount(ctx: MutationCtx, userId: Id<"users">): Promise<number> {
+async function currentServerCount(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  since: number | undefined,
+): Promise<number> {
   const stats = await ctx.db
     .query("userStats")
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .take(1)
     .then((rows) => rows[0]);
   if (stats) return serverCountOf(stats);
-  return (await foldUserEvents(ctx, userId)).answered;
+  return (await foldEvents(ctx, userId, since)).answered;
 }
 
 /** Current user's materialized rollup, or null before their first answer. */
