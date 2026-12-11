@@ -166,8 +166,8 @@ Each of these was a real gap. What follows is what replaced it, because the
 
 - The quiz loop: draw, answer, immediate reveal, explanation, Learn link.
 - Elo, locally and reconciled to the server when signed in.
-- Category filter, including the fun-mode "does not affect Elo" rule, and the
-  per-category accuracy and bank-size columns on the picker.
+- Category filter, with the same copy on both pickers (filtered answers move the
+  Elo like any other, #68), and the per-category accuracy and bank-size columns.
 - Sign in / sign up / sign out, and the guest-to-account claim.
 - The profile: identity header, the Elo block, the you / all-players tabs over the
   chart and the distribution, the browsable done list.

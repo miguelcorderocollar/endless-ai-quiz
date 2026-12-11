@@ -36,7 +36,7 @@ describe("progress read from localStorage (#67)", () => {
 
   it("keeps every valid field", () => {
     const saved = {
-      rating: 1337.5, answered: 12, correct: 9, streak: 4, lastPlayed: "2026-11-20",
+      rating: 1337.5, answered: 12, correct: 9, streak: 4, streakTracked: true, lastPlayed: "2026-11-20",
       completed: ["con-1", "con-2"], recent: [{ id: "con-1", correct: true, at: 5 }],
     };
     expect(read(JSON.stringify(saved))).toEqual(saved);
@@ -62,6 +62,29 @@ describe("progress read from localStorage (#67)", () => {
     expect(got.streak).toBe(EMPTY_PROGRESS.streak);
     expect(got.lastPlayed).toBe("");
     expect(got.completed).toEqual(["con-1"]);
+  });
+
+  it("rebuilds the streak of a save from before it was tracked (#68)", () => {
+    const ring = (...verdicts: boolean[]) =>
+      verdicts.map((correct, i) => ({ id: `con-${i}`, correct, at: i }));
+    // Older builds wrote the constant 1 and never moved it. Read as is, it
+    // would show one right answer in a row forever; the ring says what is true.
+    expect(read(JSON.stringify({ streak: 1, recent: ring(true, false, true, true, true) })).streak).toBe(3);
+    expect(read(JSON.stringify({ streak: 1, recent: ring(true, true, false) })).streak).toBe(0);
+    expect(read(JSON.stringify({ streak: 1, answered: 4 })).streak).toBe(0);
+    // Once rebuilt, the save is marked and its streak is read as written.
+    const migrated = read(JSON.stringify({ streak: 1, recent: ring(false) }));
+    expect(migrated).toMatchObject({ streak: 0, streakTracked: true });
+    expect(read(JSON.stringify({ ...migrated, streak: 7 })).streak).toBe(7);
+  });
+
+  it("reads a tracked streak as written, even past the ring (#68)", () => {
+    // A server streak written at sign-in, or one longer than RECENT_CAP, is
+    // not second-guessed from the ring.
+    const recent = [{ id: "con-1", correct: false, at: 1 }];
+    expect(read(JSON.stringify({ streak: 250, streakTracked: true, recent })).streak).toBe(250);
+    expect(read(JSON.stringify({ streak: -2, streakTracked: true })).streak).toBe(0);
+    expect(read(JSON.stringify({ streak: 3.7, streakTracked: true })).streak).toBe(3);
   });
 
   it("never lets a non-finite or absurd rating reach the Elo math", () => {

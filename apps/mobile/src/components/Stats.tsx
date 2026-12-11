@@ -6,6 +6,7 @@ import {
   bucketForRating,
   CHART_MIN_SPAN,
   GRID_FRACTIONS,
+  histogramAxisLabels,
 } from "@shared/lib/quiz/histogram";
 import { colors, fonts, label } from "@/theme";
 
@@ -224,9 +225,12 @@ export function Distribution({
         ))}
       </View>
       <View style={[styles.axis, { width }]}>
-        <Text style={styles.axisLabel}>800</Text>
-        <Text style={styles.axisLabel}>1600</Text>
-        <Text style={styles.axisLabel}>2400</Text>
+        {/* From the real bin edges (#68), so each label sits on its edge. */}
+        {histogramAxisLabels().map((edge) => (
+          <Text key={edge} style={styles.axisLabel}>
+            {edge}
+          </Text>
+        ))}
       </View>
       <Text style={styles.caption}>
         {percentile !== null && rating !== null ? (

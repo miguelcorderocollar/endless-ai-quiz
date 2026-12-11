@@ -19,7 +19,9 @@ import { Shell } from "@/components/Skeletons";
 
 /**
  * Fun-mode filter (#12): pick 1+ categories, the stream stays inside them.
- * Never touches Elo or ranking. Per-category accuracy bars show where
+ * Filtered answers are scored like any other and move the local Elo; the copy
+ * says so (#68) rather than promising an unrated mode the web does not have.
+ * Per-category accuracy bars show where
  * you're strong and where you're not. Everything is computed on the device from
  * the local bank and progress: the web makes no Convex call (#116).
  */
@@ -83,9 +85,9 @@ export default function CategoriesPage() {
           {selected.length === 0 ? "Everything" : `${selected.length} selected`}
         </h1>
         <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
-          For fun only — filtering never touches your Elo or ranking. Right side is
-          your accuracy, the bracketed number is how many questions are in that
-          category. A dash means you have not answered it yet.
+          Filtered answers count like any other: they move your Elo on this device.
+          Right side is your accuracy, the bracketed number is how many questions
+          are in that category. A dash means you have not answered it yet.
         </p>
 
         {/* Instant paint (#31): the category list is static (CATEGORIES), so it

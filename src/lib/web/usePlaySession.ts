@@ -47,7 +47,7 @@ export function usePlaySession({
   /** Everything the run may draw: the local bank minus the done list (`playableBank`). */
   bank: Question[];
   initial: Question;
-  /** Fun-mode filter (#12): stream stays inside these, Elo untouched. */
+  /** Fun-mode filter (#12): the stream stays inside these. Answers still move the local Elo. */
   categories: ReadonlySet<Question["category"]>;
 }) {
   const progress = useSyncExternalStore(
