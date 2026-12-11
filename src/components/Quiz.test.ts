@@ -59,7 +59,7 @@ function bankOf(...questions: Question[]): LoadedBank {
 const mountPlay = () => act(async () => { root.render(createElement(PlayQuiz)); });
 const mountQuiz = (bank: Question[], initial: Question = bank[0]!) =>
   act(async () => { root.render(createElement(Quiz, {
-    bank, initial, categories: new Set<Question["category"]>(),
+    bank, initial, categories: new Set<Question["category"]>(), onPlayEverything: () => {},
   })); });
 /** Answers right and moves on until the run ends, returning the ids shown in order. */
 async function playOut(limit = 200): Promise<string[]> {
@@ -328,14 +328,40 @@ describe("the bank will not load (#91)", () => {
     expect(host.textContent).toContain("pick other categories");
   });
 
-  it("calls a finished filter complete even when other categories hold the progress", async () => {
+  it("calls a finished filter complete, and offers the rest of the bank (#68)", async () => {
     const history = fullQuestion({ category: "history" });
     const concepts = fullQuestion();
     bankOf(history, concepts);
     updateProgress({ ...EMPTY_PROGRESS, completed: [history.id] });
     window.localStorage.setItem("endless-ai:filter:v1", JSON.stringify(["history"]));
     await mountPlay();
+    expect(host.textContent).toContain("Every History question, answered right");
+    expect(host.textContent).not.toContain("Every question, answered right");
+
+    await click("play everything");
+    expect(heading()).toBe(concepts.text);
+    expect(window.localStorage.getItem("endless-ai:filter:v1")).toBe("[]");
+  });
+
+  it("calls a finished filter the whole bank when nothing outside it is left (#68)", async () => {
+    const history = fullQuestion({ category: "history" });
+    const concepts = fullQuestion();
+    bankOf(history, concepts);
+    updateProgress({ ...EMPTY_PROGRESS, completed: [history.id, concepts.id] });
+    window.localStorage.setItem("endless-ai:filter:v1", JSON.stringify(["history"]));
+    await mountPlay();
     expect(host.textContent).toContain("Every question, answered right");
+    expect(host.textContent).not.toContain("play everything");
+  });
+
+  it("ends a filtered run on the category screen, not the bank one (#68)", async () => {
+    const history = fullQuestion({ category: "history" });
+    const concepts = fullQuestion();
+    bankOf(history, concepts);
+    window.localStorage.setItem("endless-ai:filter:v1", JSON.stringify(["history"]));
+    await mountPlay();
+    await playOut();
+    expect(host.textContent).toContain("Every History question, answered right");
   });
 });
 
@@ -366,7 +392,7 @@ describe("option order (#54)", () => {
     [...host.querySelectorAll("main ul button")].map((b) => b.querySelector("span")!.textContent);
   const mount = (q: Question) =>
     act(async () => { root.render(createElement(Quiz, {
-      bank: [q], initial: q, categories: new Set<Question["category"]>(),
+      bank: [q], initial: q, categories: new Set<Question["category"]>(), onPlayEverything: () => {},
     })); });
   const press = (key: string) =>
     act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key })); });

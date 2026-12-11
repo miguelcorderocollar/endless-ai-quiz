@@ -64,6 +64,16 @@ describe("progress read from localStorage (#67)", () => {
     expect(got.completed).toEqual(["con-1"]);
   });
 
+  it("loads saves from before the streak was tracked (#68)", () => {
+    // Older builds wrote the constant 1 and never moved it; it loads as is.
+    expect(read(JSON.stringify({ rating: 1100, answered: 4, streak: 1 })).streak).toBe(1);
+    // No streak at all, or a broken one, is no streak, not a made-up one.
+    expect(read(JSON.stringify({ rating: 1100, answered: 4 })).streak).toBe(0);
+    expect(read(JSON.stringify({ streak: -2 })).streak).toBe(0);
+    expect(read(JSON.stringify({ streak: 3.7 })).streak).toBe(3);
+    expect(read(JSON.stringify({ streak: 0 })).streak).toBe(0);
+  });
+
   it("never lets a non-finite or absurd rating reach the Elo math", () => {
     expect(sanitizeProgress({ rating: Number.NaN }).rating).toBe(EMPTY_PROGRESS.rating);
     expect(sanitizeProgress({ rating: Infinity }).rating).toBe(EMPTY_PROGRESS.rating);

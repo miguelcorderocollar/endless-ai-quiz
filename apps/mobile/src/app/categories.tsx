@@ -104,7 +104,7 @@ export default function CategoriesScreen() {
         >
           <Text style={[label, styles.kicker]}>choose a category</Text>
           <Text style={styles.copy}>
-            For fun only — filtering never touches your Elo or ranking. The bar
+            Filtered answers count like any other: they move your Elo. The bar
             is your accuracy; the bracketed number is how many questions are in
             that category. A dash means you have not answered it yet.
           </Text>

@@ -51,3 +51,20 @@ export function bankHasQuestions(
 ): boolean {
   return filterBank(bank, { seen: new Set(), categories }).length > 0;
 }
+
+/**
+ * Whether the bank outside a category filter still holds a question that is
+ * not done (#68). It tells a spent filter ("this category is done, play the
+ * rest") from a spent bank ("everything is done"). False without a filter:
+ * there is no outside.
+ */
+export function restLeftOutside(
+  bank: readonly Question[],
+  categories: ReadonlySet<string>,
+  done: readonly string[],
+): boolean {
+  if (categories.size === 0) return false;
+  return playableBank(bank, { done, categories: new Set() }).some(
+    (q) => !categories.has(q.category),
+  );
+}

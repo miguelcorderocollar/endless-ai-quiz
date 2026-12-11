@@ -8,8 +8,8 @@ import type { LoadedBank } from "@/lib/questions/bankClient";
 import { firstQuestion } from "@/lib/quiz/core";
 import { purgeLegacyDrawCaches } from "@/lib/web/bankCache";
 import { retireLegacyAccount } from "@/lib/web/legacyAccount";
-import { readFilter } from "@/lib/web/filter";
-import { bankHasQuestions, playableBank } from "@/lib/quiz/localDraw";
+import { readFilter, writeFilter } from "@/lib/web/filter";
+import { bankHasQuestions, playableBank, restLeftOutside } from "@/lib/quiz/localDraw";
 import { quizSession } from "@/lib/web/session";
 import { filterKey } from "@/lib/quiz/session";
 import { readProgress } from "@/lib/progress";
@@ -21,6 +21,7 @@ import {
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 import { Button, ButtonLink } from "./Button";
 import { Quiz } from "./Quiz";
+import { SpentFrame } from "./SpentFrame";
 import { StatusFrame } from "./StatusFrame";
 import { QuizSkeleton, Shell } from "./Skeletons";
 
@@ -42,7 +43,7 @@ export { Shell };
  * makes no Convex call at all (#116).
  */
 export function PlayQuiz() {
-  const [filter] = useState<string[]>(() => readFilter());
+  const [filter, setFilter] = useState<string[]>(() => readFilter());
   // Subscribed, not read once: the frames below depend on it, and a reconnect
   // re-renders from "no connection" into the retryable frame.
   const network = useSyncExternalStore(
@@ -110,7 +111,15 @@ export function PlayQuiz() {
   }, []);
 
   // The filter is fixed per mount: picking categories navigates client-side
-  // back to `/`, which remounts with the fresh filter (no full reload).
+  // back to `/`, which remounts with the fresh filter (no full reload). The one
+  // change made in place is "play everything" from a spent filter (#68): it
+  // clears the filter and draws again from the whole bank.
+  const playEverything = useCallback(() => {
+    writeFilter([]);
+    setPlayable(null);
+    setInitial(null);
+    setFilter([]);
+  }, []);
 
   // The bank would not load (first visit with no cached copy, a dead
   // connection, the load timing out): nothing can be drawn or graded.
@@ -160,18 +169,15 @@ export function PlayQuiz() {
     // Decided from the bank, not from the done list (which may be elsewhere:
     // other categories): the filter matches questions, so
     // everything in it is done; it matches none, so the category is empty.
-    const complete = bankHasQuestions(localBank!.questions, categories);
+    const bank = localBank!.questions;
+    const complete = bankHasQuestions(bank, categories);
     return (
       <Shell>
         {complete ? (
-          <StatusFrame
-            kicker="bank complete"
-            title="Every question, answered right"
-            body={
-              <ButtonLink href="/profile" variant="secondary">
-                see your done list →
-              </ButtonLink>
-            }
+          <SpentFrame
+            categories={categories}
+            restLeft={restLeftOutside(bank, categories, readProgress().completed)}
+            onPlayEverything={playEverything}
           />
         ) : (
           <StatusFrame
@@ -188,5 +194,14 @@ export function PlayQuiz() {
     );
   }
 
-  return <Quiz bank={playable} initial={initial!} categories={categories} />;
+  return (
+    <Quiz
+      // A new filter is a new run, never a resumed one.
+      key={filterKey(categories)}
+      bank={playable}
+      initial={initial!}
+      categories={categories}
+      onPlayEverything={playEverything}
+    />
+  );
 }

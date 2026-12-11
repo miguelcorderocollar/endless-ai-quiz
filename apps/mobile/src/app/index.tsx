@@ -147,8 +147,8 @@ function Session({
       });
 
       dispatch({ type: "answer", option });
-      // No local streak: the server owns it, and the web leaves it alone for
-      // the same reason (`applyAnswer` does not touch it either).
+      // `applyAnswer` keeps a local streak with the server's rule (#68); a
+      // signed-in profile still shows the server's own.
       updateProgress(updated);
 
       // Signed in: the server is truth for Elo and re-grades every pick
