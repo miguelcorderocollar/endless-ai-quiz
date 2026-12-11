@@ -1995,7 +1995,7 @@
       "rotation matrix",
       "rotary"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2023,7 +2023,7 @@
     "answerAliases": [
       "divine benevolence"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2052,7 +2052,7 @@
       "3 karma",
       "at least 3 karma"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2080,7 +2080,7 @@
     "answerAliases": [
       "smoother"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2108,7 +2108,7 @@
     "answerAliases": [
       "Surpassing Human-Level Performance on ImageNet Classification"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2136,7 +2136,7 @@
     "answerAliases": [
       "reversing the order of the words in all source sentences"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2164,7 +2164,7 @@
     "answerAliases": [
       "human preferences"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2192,7 +2192,7 @@
     "answerAliases": [
       "insecure code"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2220,7 +2220,7 @@
     "answerAliases": [
       "10,000"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

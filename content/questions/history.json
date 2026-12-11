@@ -2041,7 +2041,7 @@
     "answerAliases": [
       "Fukushima"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2070,7 +2070,7 @@
       "zip code",
       "US Postal Service"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2098,7 +2098,7 @@
     "answerAliases": [
       "Stanley"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2126,7 +2126,7 @@
     "answerAliases": [
       "Libratus"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2155,7 +2155,7 @@
       "temporal-difference learning",
       "TD-Lambda"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2183,7 +2183,7 @@
     "answerAliases": [
       "CALO"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2211,7 +2211,7 @@
     "answerAliases": [
       "Chinook"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2240,7 +2240,7 @@
       "BellKor",
       "Pragmatic Chaos"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

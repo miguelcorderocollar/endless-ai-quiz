@@ -2099,7 +2099,7 @@
     "answerAliases": [
       "without changing the distribution"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2127,7 +2127,7 @@
     "answerAliases": [
       "warm-up"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2155,7 +2155,7 @@
     "answerAliases": [
       "multilayer feed-forward architecture"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2184,7 +2184,7 @@
       "muTransfer",
       "zero-shot hyperparameter transfer"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2213,7 +2213,7 @@
       "MQA",
       "multi-query"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2241,7 +2241,7 @@
     "answerAliases": [
       "decoupled weight decay"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2270,7 +2270,7 @@
       "initial tokens",
       "attention sink"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

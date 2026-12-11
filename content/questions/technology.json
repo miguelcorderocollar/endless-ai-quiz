@@ -2101,7 +2101,7 @@
       "predefined code paths",
       "dynamically direct their own processes"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2131,7 +2131,7 @@
       "agent harness",
       "context management"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2162,7 +2162,7 @@
       "orchestrator-worker",
       "subagents"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2192,7 +2192,7 @@
       "agent harness",
       "other types of agents"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2221,7 +2221,7 @@
     "answerAliases": [
       "Streamable HTTP"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2250,7 +2250,7 @@
     "answerAliases": [
       "USB-C"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2279,7 +2279,7 @@
     "answerAliases": [
       "Linux Foundation"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2310,7 +2310,7 @@
       "communicate with each other",
       "tools and context"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2340,7 +2340,7 @@
       "editors and coding agents",
       "code editors/IDEs and coding agents"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2370,7 +2370,7 @@
       "README for agents",
       "coding agents"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2400,7 +2400,7 @@
       "folders",
       "instructions, scripts, and resources"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2429,7 +2429,7 @@
     "answerAliases": [
       "Bash loop"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2459,7 +2459,7 @@
       "run coding agents in parallel",
       "isolated Git worktrees"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2490,7 +2490,7 @@
       "model providers",
       "providers"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2520,7 +2520,7 @@
       "curating",
       "context window"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2550,7 +2550,7 @@
       "agent mode",
       "executing commands"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

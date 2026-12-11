@@ -298,37 +298,6 @@
   },
   {
     "addedAt": "2026-09-29",
-    "answer": "They tend to pursue similar instrumental sub-goals whatever their ultimate goal",
-    "answerAliases": [
-      "They tend to pursue similar instrumental sub-goals whatever their ultimate goal",
-      "sufficiently intelligent, goal-directed entities (whether human or non-human) will tend to pursue certain similar sub-goals",
-      "pursue certain similar sub-goals"
-    ],
-    "category": "memes",
-    "difficulty": 2,
-    "explanation": "The hypothesis is that sufficiently intelligent goal-directed entities, human or not, end up pursuing the same instrumental sub-goals such as self-preservation or resource acquisition even when their stated end goals differ. The 2014 Superintelligence paper built the paperclip maximizer on it, which is why the idea is quoted far more often than it is read.",
-    "id": "mem-0011",
-    "options": [
-      "They tend to pursue similar instrumental sub-goals whatever their ultimate goal",
-      "They converge on the same values as their designers",
-      "They become more accurate as their training data improves",
-      "They share one common failure rate above a compute threshold"
-    ],
-    "source": {
-      "kind": "wikipedia",
-      "title": "Instrumental convergence",
-      "label": "Instrumental convergence on Wikipedia"
-    },
-    "status": "published",
-    "tags": [
-      "doomer",
-      "instrumental-convergence",
-      "paperclip"
-    ],
-    "text": "What does the AI doomer phrase 'instrumental convergence' claim about intelligent, goal-directed systems?"
-  },
-  {
-    "addedAt": "2026-09-29",
     "answer": "Effective accelerationism",
     "answerAliases": [
       "Effective accelerationism",
@@ -2001,7 +1970,7 @@
     "answerAliases": [
       "Zo"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2029,7 +1998,7 @@
     "answerAliases": [
       "timeless decision theory"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2057,7 +2026,7 @@
     "answerAliases": [
       "exact opposite"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

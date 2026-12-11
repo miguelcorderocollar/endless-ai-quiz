@@ -2838,7 +2838,7 @@
       "8 exponent bits",
       "bfloat16"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2866,7 +2866,7 @@
     "answerAliases": [
       "E5M2"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2895,7 +2895,7 @@
       "65,536",
       "256x256"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2925,7 +2925,7 @@
       "Fiji",
       "Fury X"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2954,7 +2954,7 @@
       "2:4",
       "two values must be zero"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2983,7 +2983,7 @@
       "TMA",
       "Tensor Memory Accelerator"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -3011,7 +3011,7 @@
     "answerAliases": [
       "power density"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

@@ -2163,36 +2163,6 @@
     "addedAt": "2026-10-18"
   },
   {
-    "id": "pro-0082",
-    "text": "The 2024 ChatGPT voice controversy involved which actor?",
-    "options": [
-      "Emma Stone",
-      "Jennifer Lawrence",
-      "Scarlett Johansson",
-      "Margot Robbie"
-    ],
-    "answer": "Scarlett Johansson",
-    "category": "products",
-    "tags": [
-      "openai",
-      "chatgpt",
-      "voice",
-      "johansson"
-    ],
-    "difficulty": 1,
-    "explanation": "Scarlett Johansson publicly objected that OpenAI's Sky voice sounded like hers. Emma Stone is the tempting miss as another well-known actress.",
-    "source": {
-      "kind": "none"
-    },
-    "answerAliases": [
-      "Scarlett Johansson",
-      "Johansson",
-      "Sky"
-    ],
-    "status": "published",
-    "addedAt": "2026-10-18"
-  },
-  {
     "id": "pro-0083",
     "text": "Before its music generator, Suno released which open-source audio model in April 2023?",
     "options": [
@@ -2342,7 +2312,7 @@
     "answerAliases": [
       "Anthropic"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2372,7 +2342,7 @@
       "Claude 3.7 Sonnet",
       "3.7 Sonnet"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2403,7 +2373,7 @@
       "open-source coding agent",
       "coding agent"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2433,7 +2403,7 @@
       "own cloud sandbox",
       "cloud sandbox environment"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2464,7 +2434,7 @@
       "cloud virtual machine",
       "cloud VM"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2494,7 +2464,7 @@
       "coding agent",
       "draft pull request"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2523,7 +2493,7 @@
     "answerAliases": [
       "SpaceX"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2552,7 +2522,7 @@
     "answerAliases": [
       "Supermaven"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2572,7 +2542,7 @@
       "acquisition"
     ],
     "difficulty": 2,
-    "explanation": "Cognition, the maker of Devin, signed a definitive agreement to buy Windsurf. Google is the tempting wrong answer: it separately hired Windsurf's CEO and research leaders in a licensing deal hours after OpenAI's offer lapsed.",
+    "explanation": "Cognition, the maker of Devin, signed a definitive agreement to buy Windsurf. Google is the tempting wrong answer: it separately hired away Windsurf’s CEO just days before.",
     "source": {
       "kind": "url",
       "url": "https://www.techcrunch.com/2025/07/14/cognition-maker-of-the-ai-coding-agent-devin-acquires-windsurf/",
@@ -2581,7 +2551,7 @@
     "answerAliases": [
       "Cognition"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2611,7 +2581,7 @@
       "Exafunction",
       "GPU workloads"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2641,7 +2611,7 @@
       "Cognition Labs",
       "Cognition"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2672,7 +2642,7 @@
       "read-evaluate-print loop",
       "read–evaluate–print loop"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2702,7 +2672,7 @@
       "entire database",
       "deleted a client company's entire database"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2732,7 +2702,7 @@
       "GPT Engineer",
       "gptengineer.app"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2761,7 +2731,7 @@
     "answerAliases": [
       "Vercel"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2791,7 +2761,7 @@
       "AWS",
       "Amazon Web Services"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2820,7 +2790,7 @@
     "answerAliases": [
       "Atom"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2849,7 +2819,7 @@
     "answerAliases": [
       "Codota"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

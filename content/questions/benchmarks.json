@@ -2045,7 +2045,7 @@
     "answerAliases": [
       "500 samples"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2073,7 +2073,7 @@
     "answerAliases": [
       "198"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2101,7 +2101,7 @@
     "answerAliases": [
       "verifier"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2130,7 +2130,7 @@
       "wikiHow",
       "Wikihow"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2159,7 +2159,7 @@
       "Bradley-Terry model",
       "BT"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2187,7 +2187,7 @@
     "answerAliases": [
       "LeetCode, AtCoder, and CodeForces"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2215,7 +2215,7 @@
     "answerAliases": [
       "Levesque"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2243,7 +2243,7 @@
     "answerAliases": [
       "6.49%"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2271,7 +2271,7 @@
     "answerAliases": [
       "brevity penalty"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2300,7 +2300,7 @@
       "Spelke",
       "Spelke and Kinzler"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2328,7 +2328,7 @@
     "answerAliases": [
       "last word"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

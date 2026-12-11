@@ -20,7 +20,7 @@
   "person must judge, not pairs that are automatically wrong.",
   "Pass 4 adjudicated the remaining flags with AI judgement rather than human hands, since the pairs are unambiguous once read. noul is null where the pair was resolved by rewording, because the verdict that mattered was the second run, not the one that flagged it."
  ],
- "reviewedAt": "2026-12-06 (coding-tools batch #52: no new pair reached the 0.7 report line; 3 nearest neighbours recorded as distinct) | 2026-09-30 (110-draft batch: 2 new flags adjudicated, both related/keep) | 2026-09-30 (110-draft batch: 2 new flags adjudicated, both related/keep)",
+ "reviewedAt": "2026-12-06 (coding-tools batch #52: no new pair reached the 0.7 report line; 3 nearest neighbours recorded as distinct) | 2026-09-30 (110-draft batch: 2 new flags adjudicated, both related/keep) | 2026-09-30 (110-draft batch: 2 new flags adjudicated, both related/keep) | 2026-12-11 (publish batch: 13 pairs >=0.7; 11 already labelled, 2 new duplicates resolved by deletion)",
  "pairs": [
   {
    "a": "mem-0011",
@@ -1152,6 +1152,22 @@
    "noul": 0.2,
    "verdict": "related",
    "note": "GQA with one group equals MQA vs what GQA changes in general. Related, not the same question; kept both."
+  },
+  {
+   "a": "con-0072",
+   "b": "mem-0011",
+   "noul": 0.91,
+   "verdict": "duplicate",
+   "note": "Same fact: what instrumental convergence claims (similar sub-goals whatever the final goal). Keep con-0072 (concepts, Wikipedia-sourced, harder distractors). RESOLVED: deleted mem-0011 in the 2026-12 publish batch.",
+   "resolution": "deleted"
+  },
+  {
+   "a": "eth-0019",
+   "b": "pro-0082",
+   "noul": 0.81,
+   "verdict": "duplicate",
+   "note": "Same fact: Scarlett Johansson and the Sky voice (2024). Keep eth-0019 (sourced, richer explanation). RESOLVED: deleted pro-0082 in the 2026-12 publish batch.",
+   "resolution": "deleted"
   }
  ]
 }

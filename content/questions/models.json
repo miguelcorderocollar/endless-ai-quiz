@@ -2847,7 +2847,7 @@
       "effort setting",
       "adjustable effort"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2878,7 +2878,7 @@
       "same model",
       "different safeguards"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2908,7 +2908,7 @@
       "Fermat's Last Theorem",
       "Fermat"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2938,7 +2938,7 @@
       "AI self-improvement",
       "self-improvement"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2969,7 +2969,7 @@
       "Muse Model License",
       "Muse license"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2999,7 +2999,7 @@
       "42B",
       "42 billion"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -3018,7 +3018,7 @@
       "alibaba",
       "open-weights"
     ],
-    "difficulty": 5,
+    "difficulty": 4,
     "explanation": "The post, published December 4, 2026, says Qwen4-35B-A3B follows the architectural preview in Qwen3.8-Flash-Next. It is a natively multimodal mixture-of-experts model with about 3.8B active parameters per token, a 1M-token context window and an Apache-2.0 license.",
     "source": {
       "kind": "url",
@@ -3029,7 +3029,7 @@
       "Qwen3.8-Flash-Next",
       "Qwen3.8 Flash Next"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -3061,7 +3061,7 @@
       "3D grounding",
       "spatial reasoning"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -3081,7 +3081,7 @@
       "naming"
     ],
     "difficulty": 1,
-    "explanation": "Argon, Carbon, Neon and Hydrogen are all chemical elements. Google announced Argon and Carbon in October 2026 and Neon and Hydrogen in November. Earlier Gemini generations used Pro, Flash and Ultra; Google has not said why it switched to element names.",
+    "explanation": "Argon, Carbon, Neon and Hydrogen are all chemical elements. Google released its Gemini 4 family under these names in autumn 2026, instead of the Pro, Flash and Ultra tiers of earlier Gemini generations.",
     "source": {
       "kind": "url",
       "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-november-2026/",
@@ -3091,7 +3091,7 @@
       "chemical elements",
       "elements"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -3121,12 +3121,12 @@
       "Fairwind",
       "Fairwind Program"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
     "id": "mod-0104",
-    "text": "Google DeepMind introduced Genie 4 in October 2026. What does it generate?",
+    "text": "Google DeepMind's Genie 4 world model was opened to developers in the Gemini API in November 2026. What does it generate?",
     "options": [
       "Protein structure predictions",
       "Photoreal still images only",
@@ -3142,18 +3142,18 @@
       "world-model"
     ],
     "difficulty": 2,
-    "explanation": "Genie 4 is a real-time world model: you steer a simulated scene as it unfolds with natural language, with native audio. In November 2026 developers got it in the Gemini API, generating continuous 720p worlds at 24 frames per second.",
+    "explanation": "Genie 4 is a real-time world model: you steer a simulated scene as it unfolds with natural language, with native audio. Developers can generate continuous 720p worlds at 24 frames per second through the Gemini API.",
     "source": {
       "kind": "url",
-      "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-october-2026/",
-      "label": "Google AI announcements from October 2026 (Google)"
+      "url": "https://blog.google/innovation-and-ai/technology/developers-tools/genie-4-in-gemini-api/",
+      "label": "Genie 4 now available through the Gemini API (Google)"
     },
     "answerAliases": [
       "interactive worlds",
       "real-time world generation",
       "world model"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -3183,12 +3183,12 @@
       "15 seconds",
       "15-second"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
     "id": "mod-0106",
-    "text": "In November 2026 OpenAI published a preprint arguing its GPT-6 models have intrinsic ability to design what, using only reasoning and code?",
+    "text": "In November 2026 OpenAI published research arguing its GPT-6 models can design what, using only reasoning and code?",
     "options": [
       "New proteins",
       "Computer chips",
@@ -3204,7 +3204,7 @@
       "science"
     ],
     "difficulty": 2,
-    "explanation": "OpenAI's November 24, 2026 post says GPT-6 models can design new protein structures and sequences without calling specialized biology models. In lab tests with Onava, proteins based on GPT-6.2 designs showed evidence of binding across five targets.",
+    "explanation": "OpenAI’s November 24, 2026 post says its models can design new protein shapes and their sequences using only reasoning and code. In lab tests with Onava, proteins based on GPT-6.2 designs showed evidence of binding across five targets, though specialized models still supplied sequences and helped select candidates.",
     "source": {
       "kind": "url",
       "url": "https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities/",
@@ -3215,7 +3215,7 @@
       "protein designs",
       "protein structures"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

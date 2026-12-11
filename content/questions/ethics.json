@@ -2505,7 +2505,7 @@
       "10<sup>25</sup>",
       "1025"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2534,7 +2534,7 @@
       "biosafety level",
       "BSL"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2562,7 +2562,7 @@
     "answerAliases": [
       "no method that can satisfy these three conditions simultaneously"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2591,7 +2591,7 @@
       "free users",
       "free-tier"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2619,7 +2619,7 @@
     "answerAliases": [
       "hiding the unsafe behavior"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2648,7 +2648,7 @@
       "initially uncertain",
       "uncertain about what those preferences are"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2677,7 +2677,7 @@
       "coherent extrapolated volition",
       "CEV"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

@@ -2550,7 +2550,7 @@
   },
   {
     "id": "bus-0095",
-    "text": "On which stock exchange did Anthropic's shares begin trading on November 19, 2026?",
+    "text": "On which stock exchange were Anthropic's shares set to begin trading on November 19, 2026?",
     "options": [
       "NYSE",
       "Nasdaq",
@@ -2564,7 +2564,7 @@
       "ipo"
     ],
     "difficulty": 2,
-    "explanation": "Anthropic priced its IPO on November 18, 2026 and said its Class A shares would begin trading on the Nasdaq Global Select Market on November 19 under the symbol ANT. It had filed its public S-1 in late October.",
+    "explanation": "Anthropic priced its IPO on November 18, 2026 and said its Class A shares were expected to begin trading on the Nasdaq Global Select Market on November 19 under the symbol ANT.",
     "source": {
       "kind": "url",
       "url": "https://www.anthropic.com/news/anthropic-prices-initial-public-offering",
@@ -2574,7 +2574,7 @@
       "Nasdaq",
       "Nasdaq Global Select Market"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2604,7 +2604,7 @@
       "Micron",
       "Micron Technology, Inc."
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2635,7 +2635,7 @@
       "Goldman Sachs",
       "Morgan Stanley"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2666,7 +2666,7 @@
       "5 percent",
       "five percent"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2696,7 +2696,7 @@
       "Genesis Mission",
       "Genesis"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2727,7 +2727,7 @@
       "FDEs",
       "Frontier Deployed Engineer"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2750,14 +2750,14 @@
     "explanation": "Modal rents out GPU computing power to developers. The October 14, 2026 round was led by Accel, with Kleiner Perkins joining and existing backers such as Menlo Ventures and General Catalyst taking part. Modal said usage had tripled since its May Series C, and its Sandboxes product alone had reached a $300 million run rate.",
     "source": {
       "kind": "url",
-      "url": "https://runtimewire.com/article/modal-750m-series-d-1b-run-rate",
-      "label": "Modal raises $750M at a $15.75B valuation (RuntimeWire, Oct 2026)"
+      "url": "https://ultrathink.ai/news/modal-750m-series-d-1b-run-rate-15-75b",
+      "label": "Modal raises $750M Series D at $15.75B (Ultrathink, Oct 2026)"
     },
     "answerAliases": [
       "Modal",
       "Modal Labs"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2786,7 +2786,7 @@
     "answerAliases": [
       "G42"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2806,7 +2806,7 @@
       "voice-ai"
     ],
     "difficulty": 3,
-    "explanation": "Salesforce announced the Cresta deal on November 2, 2026, planning to pair its voice agents, which resolve complex customer calls end to end, with Service Cloud. Five9, Genesys and Twilio all sell customer-contact technology, but none of them announced this deal.",
+    "explanation": "Salesforce announced the Cresta deal in early November 2026, planning to pair its voice agents, which resolve complex customer calls end to end, with Service Cloud. Five9, Genesys and Twilio all sell customer-contact technology, but none of them announced this deal.",
     "source": {
       "kind": "url",
       "url": "https://www.verdict.co.uk/salesforce-to-acquire-cresta/",
@@ -2815,7 +2815,7 @@
     "answerAliases": [
       "Salesforce"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2846,7 +2846,7 @@
       "Radical Ventures",
       "Khosla Ventures"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2876,7 +2876,7 @@
       "Samsung",
       "Samsung Electronics"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

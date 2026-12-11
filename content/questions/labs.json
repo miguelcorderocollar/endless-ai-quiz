@@ -2178,12 +2178,12 @@
       "OpenAI",
       "Anthropic"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
     "id": "lab-0076",
-    "text": "OpenAI's Control Room, described in November 2026, tracks research workloads and can halt a model's output within how long of a decision to intervene?",
+    "text": "OpenAI's Control Room, described in 2026, tracks research workloads and can halt a model's output within how long of a decision to intervene?",
     "options": [
       "10 seconds",
       "5 minutes",
@@ -2198,17 +2198,17 @@
       "control-room"
     ],
     "difficulty": 4,
-    "explanation": "In 2026 OpenAI said Control Room connects every research inference workload and halts model output within 35 seconds of a decision to stop or pause a job. It is built to fail closed: if Control Room itself goes down, model output stops too.",
+    "explanation": "OpenAI said Control Room connects every research inference workload and halts model output within 35 seconds of a decision to stop or pause a job. It is built to fail closed: if Control Room itself goes down, model output stops too.",
     "source": {
       "kind": "url",
       "url": "https://openai.com/index/control-room/",
-      "label": "Control Room (OpenAI, Nov 2026)"
+      "label": "Control Room (OpenAI, 2026)"
     },
     "answerAliases": [
       "35 seconds",
       "35s"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2239,7 +2239,7 @@
       "METR",
       "Model Evaluation and Threat Research"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2270,12 +2270,12 @@
       "Agentic AI Foundation",
       "AAIF"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
     "id": "lab-0079",
-    "text": "Anthropic's coordinated vulnerability disclosure policy, as updated in November 2026, aimed to publish Critical and High findings from Claude after how many days?",
+    "text": "Anthropic's coordinated vulnerability disclosure policy, as updated in November 2026, aims to publish Critical and High findings from Claude after how many days?",
     "options": [
       "7 days",
       "30 days",
@@ -2290,7 +2290,7 @@
       "disclosure"
     ],
     "difficulty": 4,
-    "explanation": "Under its November 2026 version, Anthropic targeted public disclosure 30 days after notifying the vendor for Critical and High vulnerabilities, 45 days for others, or when a patch ships, whichever comes first. 7 days is the compressed target for actively exploited vulnerabilities.",
+    "explanation": "Under its November 2026 version, Anthropic targets public disclosure 30 days after notifying the vendor for Critical and High vulnerabilities, 45 days for others, or when a patch ships, whichever comes first. The timelines apply to reports made on or after January 1, 2027; 7 days is the target for actively exploited bugs.",
     "source": {
       "kind": "url",
       "url": "https://www.anthropic.com/coordinated-vulnerability-disclosure",
@@ -2300,7 +2300,7 @@
       "30 days",
       "30"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2331,7 +2331,7 @@
       "Barbados",
       "Bridgetown"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2362,7 +2362,7 @@
       "cryptography",
       "internet cryptography"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2392,7 +2392,7 @@
       "limits on how smart superintelligence becomes",
       "evolving limits"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

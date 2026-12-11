@@ -2242,7 +2242,7 @@
     "answerAliases": [
       "Anthropic"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2273,7 +2273,7 @@
       "Driscoll",
       "Daniel Driscoll"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2304,7 +2304,7 @@
       "accelerating expansion",
       "dark energy"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2335,7 +2335,7 @@
       "Kevin Weil",
       "Weil"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2366,7 +2366,7 @@
       "Jared Kaplan",
       "Kaplan"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2398,7 +2398,7 @@
       "five-layer cake",
       "layer cake"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2429,7 +2429,7 @@
       "Mahesh Murag",
       "Murag"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]

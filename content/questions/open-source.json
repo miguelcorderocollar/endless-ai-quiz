@@ -2164,7 +2164,7 @@
       "aider",
       "Aider"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2184,7 +2184,7 @@
       "fork"
     ],
     "difficulty": 3,
-    "explanation": "The README points to Cline as the project Roo Code originated from: Roo Code began as a fork of Cline. Aider and Continue are separate projects, and OpenHands grew out of OpenDevin. The Roo Code repository was later archived.",
+    "explanation": "The README points to Cline as the project Roo Code originated from. Aider and Continue are separate projects, and OpenHands grew out of OpenDevin. The Roo Code repository was later archived.",
     "source": {
       "kind": "url",
       "url": "https://github.com/RooCodeInc/Roo-Code",
@@ -2193,7 +2193,7 @@
     "answerAliases": [
       "Cline"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2222,7 +2222,7 @@
     "answerAliases": [
       "OpenDevin"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2252,7 +2252,7 @@
       "agent-computer interface",
       "agent-computer interfaces"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2281,7 +2281,7 @@
     "answerAliases": [
       "Anthropic"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2314,7 +2314,7 @@
       "Telegram",
       "WhatsApp"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2344,7 +2344,7 @@
       "Peter Steinberger",
       "Steinberger"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2374,7 +2374,7 @@
       "Block",
       "goose by Block"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2404,7 +2404,7 @@
       "Gemini CLI",
       "Google Gemini CLI"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2433,7 +2433,7 @@
     "answerAliases": [
       "Google"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2453,7 +2453,7 @@
       "codex-cli"
     ],
     "difficulty": 3,
-    "explanation": "Google called Gemini CLI fully open source under Apache 2.0, and OpenAI's Codex CLI repository carries the same licence. MIT and BSD are other common permissive choices, while GPL-3.0 is copyleft.",
+    "explanation": "Google called Gemini CLI fully open source under Apache 2.0, and the openai/codex repository is also Apache-2.0 licensed. MIT and BSD are other common permissive choices, while GPL-3.0 is copyleft.",
     "source": {
       "kind": "url",
       "url": "https://blog.google/technology/developers/introducing-gemini-cli-open-source-ai-agent/",
@@ -2464,7 +2464,7 @@
       "Apache-2.0",
       "Apache License 2.0"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2484,7 +2484,7 @@
       "copyleft"
     ],
     "difficulty": 4,
-    "explanation": "Zed's editor is GPL and its server-side components are AGPL, both copyleft so improvements stay open. Only GPUI, the UI framework behind it, is Apache 2.0, so you can build and relicense apps on it.",
+    "explanation": "Zed’s editor is GPL and its server-side components are AGPL, both copyleft so improvements stay open. GPUI, the UI framework behind it, is Apache 2.0, so you can build apps on it under a permissive licence.",
     "source": {
       "kind": "url",
       "url": "https://zed.dev/blog/zed-is-now-open-source",
@@ -2494,7 +2494,7 @@
       "GPL",
       "copyleft"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2524,7 +2524,7 @@
       "Pi",
       "pi"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2554,7 +2554,7 @@
       "read, write, edit, and bash",
       "read write edit bash"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2583,7 +2583,7 @@
     "answerAliases": [
       "Nous Research"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2612,7 +2612,7 @@
     "answerAliases": [
       "T3 Code"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2641,7 +2641,7 @@
     "answerAliases": [
       "task planning"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   },
   {
@@ -2670,7 +2670,7 @@
     "answerAliases": [
       "Rust"
     ],
-    "status": "draft",
+    "status": "published",
     "addedAt": "2026-12-06"
   }
 ]
