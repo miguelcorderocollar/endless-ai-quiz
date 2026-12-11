@@ -13,7 +13,7 @@ import { loadBankStrict } from "./lib/content.mts";
 import { TIERS } from "../src/lib/quiz/elo";
 import { seededRandom } from "../src/lib/quiz/core";
 import {
-  accuracyPlayer, guesser, perfectPlayer, simulateRun, skillPlayer, summarize, type Player,
+  PLACEMENT_WINDOW, accuracyPlayer, guesser, perfectPlayer, simulateRun, skillPlayer, summarize, type Player,
 } from "../src/lib/quiz/simulate";
 
 export function main(argv: string[]): void {
@@ -50,6 +50,21 @@ export function main(argv: string[]): void {
         `  ${top.name} reached by ${Math.round(s.reached * 100)}%` +
         (s.meanAnswersToTarget ? ` in ~${Math.round(s.meanAnswersToTarget)} answers` : "") +
         `\n${"".padEnd(22)} final tier: ${tiers}`,
+    );
+    // Placement (#120): where the first 30 answers leave the player, under the
+    // shipped K schedule and under the two it replaced, on the same seeds.
+    const after30 = (k?: (n: number) => number) =>
+      summarize(
+        Array.from({ length: players }, (_, i) =>
+          simulateRun(bank, player, PLACEMENT_WINDOW, seededRandom(1000 + i), undefined, k)),
+        100, Infinity, PLACEMENT_WINDOW,
+      );
+    const now = after30();
+    const flat = after30(() => 24);
+    const step = after30((n) => (n < 30 ? 40 : 24));
+    console.log(
+      `${"".padEnd(22)} after ${PLACEMENT_WINDOW}: ${now.placed.toFixed(0)} (${now.placedMin.toFixed(0)}–${now.placedMax.toFixed(0)})` +
+        `  | step 40/24: ${step.placed.toFixed(0)}  | flat 24: ${flat.placed.toFixed(0)}`,
     );
   }
 }

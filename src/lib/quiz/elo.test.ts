@@ -70,14 +70,21 @@ describe("elo", () => {
     expect(tierFor(1799.4)).toBe("Reasoner");
   });
 
-  it("moves a new player further than a settled one (K schedule, #66)", () => {
-    expect(kFactor(0)).toBe(40);
-    expect(kFactor(29)).toBe(40);
-    expect(kFactor(30)).toBe(24);
+  it("moves a new player further than a settled one, smoothly (K schedule, #66, #120)", () => {
+    expect(kFactor(0)).toBe(224);
+    expect(kFactor(10)).toBe(124);
+    expect(kFactor(30)).toBe(74);
+    // Never rises with experience, and settles to the base K.
+    const ks = Array.from({ length: 400 }, (_, n) => kFactor(n));
+    for (let n = 1; n < ks.length; n++) expect(ks[n]!).toBeLessThan(ks[n - 1]!);
+    expect(kFactor(100_000)).toBeCloseTo(24, 1);
     const fresh = scoreAnswer(1000, 2, true, 0).delta;
-    const settled = scoreAnswer(1000, 2, true, 30).delta;
-    expect(fresh / settled).toBeCloseTo(40 / 24, 10);
+    expect(fresh).toBeCloseTo(224 * 0.5, 10);
     // No count means the settled K, so old call sites keep their numbers.
-    expect(scoreAnswer(1000, 2, true).delta).toBeCloseTo(settled, 10);
+    expect(scoreAnswer(1000, 2, true).delta).toBeCloseTo(12, 10);
+  });
+
+  it.each([NaN, -1, Infinity])("treats an unusable answer count %s as settled", (n) => {
+    expect(kFactor(n)).toBe(24);
   });
 });

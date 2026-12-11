@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { CATEGORY_KEYS } from "../questions/categories";
 import type { Question } from "../questions/schema";
 import { seededRandom } from "./core";
-import { TIERS, tierFor } from "./elo";
+import { TIERS, displayRating, tierFor } from "./elo";
 import {
-  accuracyPlayer, guesser, perfectPlayer, simulateRun, skillPlayer, summarize,
+  PLACEMENT_WINDOW, accuracyPlayer, guesser, perfectPlayer, simulateRun, skillPlayer, summarize,
 } from "./simulate";
 
 /**
@@ -91,5 +91,50 @@ describe("ladder simulation on today's bank mix", () => {
     );
     const mean = at30.reduce((a, b) => a + b, 0) / at30.length;
     expect(mean).toBeGreaterThan(1150);
+  });
+});
+
+/**
+ * Placement (#120). Same seeds, same draw, same bank; only K changes. The two
+ * baselines are the flat K=24 the game shipped with and #66's 40-then-24 step,
+ * so a pass here shows the shipped schedule helps, not merely that it moves.
+ */
+describe("placement: the first 30 answers", () => {
+  const FLAT = () => 24;
+  const STEP = (answered: number) => (answered < 30 ? 40 : 24);
+  const PLACEMENT_PLAYERS = 12;
+  const placed = (player: Parameters<typeof simulateRun>[1], k?: (n: number) => number) =>
+    Array.from({ length: PLACEMENT_PLAYERS }, (_, i) =>
+      simulateRun(bank, player, PLACEMENT_WINDOW, seededRandom(7000 + i), undefined, k),
+    );
+  const meanAt30 = (runs: ReturnType<typeof placed>) => summarize(runs, 100, Infinity, PLACEMENT_WINDOW).placed;
+
+  it("a perfect player reaches 1600 within 30 answers", () => {
+    for (const r of placed(perfectPlayer)) {
+      expect(displayRating(r.ratings.at(-1)!)).toBeGreaterThanOrEqual(1600);
+    }
+  });
+
+  it("a random guesser does not exceed 1100 after 30 answers", () => {
+    const s = summarize(placed(guesser), 100, Infinity, PLACEMENT_WINDOW);
+    expect(s.placedMax).toBeLessThanOrEqual(1100);
+  });
+
+  it("a perfect player is further along than under flat K=24 or the #66 step", () => {
+    const shipped = meanAt30(placed(perfectPlayer));
+    expect(shipped).toBeGreaterThan(meanAt30(placed(perfectPlayer, STEP)) + 100);
+    expect(shipped).toBeGreaterThan(meanAt30(placed(perfectPlayer, FLAT)) + 250);
+  });
+
+  it("a skilled player lands closer to their level than under flat K=24 or the #66 step", () => {
+    const miss = (k?: (n: number) => number) => Math.abs(meanAt30(placed(skillPlayer(1400), k)) - 1400);
+    expect(miss()).toBeLessThan(miss(STEP));
+    expect(miss()).toBeLessThan(miss(FLAT));
+  });
+
+  it("a weak player is not placed higher than flat K=24 would place them", () => {
+    const shipped = meanAt30(placed(guesser));
+    expect(shipped).toBeLessThanOrEqual(meanAt30(placed(guesser, FLAT)) + 100);
+    expect(shipped).toBeLessThan(1000);
   });
 });

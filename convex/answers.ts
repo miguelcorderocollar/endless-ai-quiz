@@ -161,12 +161,17 @@ export const answer = mutation({
 
     await rateLimiter.limit(ctx, "answer", { key: userId, throws: true });
 
-    // Answers the server has already scored, for the cold-start K (#66).
+    // Answers the server has already scored, for the placement K (#66, #120).
+    // A user with events but no rollup (they predate userStats) counts their
+    // events, folded once here and handed to `upsertStats` so the fold is not
+    // paid twice; counting 0 would score their next answer as a brand new
+    // player's.
+    const folded = !stats && last ? await foldUserEvents(ctx, userId) : null;
     const answeredBefore = legacySeed
       ? 0
       : stats
         ? stats.serverAnswered ?? (stats.seeded ? 0 : stats.answered)
-        : 0;
+        : folded?.answered ?? 0;
     const { delta, rating } = scoreAnswer(
       ratingBefore,
       question.difficulty,
@@ -182,7 +187,7 @@ export const answer = mutation({
       correct,
       category: question.category,
       now,
-    });
+    }, folded);
 
     await ctx.db.insert("answerEvents", {
       userId,
@@ -350,6 +355,8 @@ async function upsertStats(
   ctx: MutationCtx,
   userId: Id<"users">,
   answer: { rating: number; correct: boolean; category: string; now: number },
+  /** The fold, when the caller already paid for it; only read if the rollup is missing. */
+  alreadyFolded: Awaited<ReturnType<typeof foldUserEvents>> | null = null,
 ) {
   const existing = await ctx.db
     .query("userStats")
@@ -358,7 +365,7 @@ async function upsertStats(
     .then((rows) => rows[0]);
 
   if (!existing) {
-    const folded = await foldUserEvents(ctx, userId);
+    const folded = alreadyFolded ?? (await foldUserEvents(ctx, userId));
     await ctx.db.insert("userStats", {
       userId,
       rating: answer.rating,
