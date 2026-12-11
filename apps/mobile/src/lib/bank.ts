@@ -1,4 +1,3 @@
-import type { CategoryKey } from "@shared/lib/questions/categories";
 import { type Question, questionSchema } from "@shared/lib/questions/schema";
 
 /**
@@ -66,10 +65,4 @@ export function toQuestions(rows: ConvexQuestionRow[]): Question[] {
 
 export function optionLetter(index: number): string {
   return LETTERS[index] ?? "?";
-}
-
-/** The category a filter is for, narrowed to the keys the schema allows. */
-export function asCategoryKeys(keys: string[]): CategoryKey[] {
-  const known = new Set<string>(questionSchema.shape.category.options);
-  return keys.filter((k): k is CategoryKey => known.has(k));
 }

@@ -1,4 +1,4 @@
-import { CATEGORY_KEYS } from "../questions/categories";
+import { CATEGORY_KEYS, type CategoryKey } from "../questions/categories";
 
 const KNOWN = new Set<string>(CATEGORY_KEYS);
 
@@ -9,7 +9,7 @@ const KNOWN = new Set<string>(CATEGORY_KEYS);
  * the player on an empty quiz. Dropping every key falls back to the whole bank.
  * Pure; the web store is `src/lib/web/filter.ts`.
  */
-export function sanitizeFilter(raw: unknown): string[] {
+export function sanitizeFilter(raw: unknown): CategoryKey[] {
   if (!Array.isArray(raw)) return [];
-  return [...new Set(raw.filter((c): c is string => typeof c === "string" && KNOWN.has(c)))];
+  return [...new Set(raw.filter((c): c is CategoryKey => typeof c === "string" && KNOWN.has(c)))];
 }

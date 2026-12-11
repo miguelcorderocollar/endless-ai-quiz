@@ -1,5 +1,3 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
 import {
   appendQueued,
   EMPTY_OUTBOX,
@@ -13,6 +11,8 @@ import {
   shouldReconcile,
   withoutSent,
 } from "@shared/lib/answers/outboxCore";
+
+import { createPersistedStore } from "./persistedStore";
 
 /**
  * The native answer outbox: the AsyncStorage adapter over the shared core
@@ -55,9 +55,6 @@ export function newEventId(): string {
   return `${Date.now().toString(16)}-${rand()}-${rand()}`;
 }
 
-let current: OutboxState = EMPTY_OUTBOX;
-const listeners = new Set<() => void>();
-
 /**
  * Invalidates drains that are already in flight. `clearOutbox` bumps this;
  * every drain captures the value it started under and stops before its next
@@ -65,61 +62,52 @@ const listeners = new Set<() => void>();
  */
 let generation = 0;
 
-function notify(): void {
-  for (const listener of listeners) listener();
-}
+/**
+ * The queue's persisted store. Only `pending` goes to disk (`retryAt` is a
+ * session-local backoff), as the bare array earlier builds wrote. An answer
+ * enqueued before hydration finished is merged after the stored queue instead
+ * of replacing it, so neither is lost.
+ */
+const store = createPersistedStore<OutboxState>({
+  key: KEY,
+  empty: EMPTY_OUTBOX,
+  sanitize: (raw) => {
+    const pending = sanitizeQueue(raw);
+    return pending.length > 0 ? { pending } : EMPTY_OUTBOX;
+  },
+  serialize: (state) => [...state.pending],
+  merge: (stored, current) => ({
+    ...current,
+    pending: current.pending.reduce(
+      (all, event) => (all.some((e) => e.eventId === event.eventId) ? all : appendQueued(all, event)),
+      stored.pending,
+    ),
+  }),
+});
 
 function set(pending: readonly QueuedAnswer[], retryAt?: number): void {
-  current = { pending, ...(retryAt === undefined ? {} : { retryAt }) };
-  void AsyncStorage.setItem(KEY, JSON.stringify([...pending])).catch(() => {
-    /* a full disk costs a sync, not the answer the player just gave */
-  });
-  notify();
+  store.set({ pending, ...(retryAt === undefined ? {} : { retryAt }) });
 }
 
-export function subscribeOutbox(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+export const subscribeOutbox = store.subscribe;
 
-/**
- * `useSyncExternalStore` snapshot. Stable between changes, so it is safe as a
- * cache slot: `current` is only replaced with a new object by `set`.
- */
-export function getOutboxSnapshot(): OutboxState {
-  return current;
-}
+/** `useSyncExternalStore` snapshot: stable, replaced only by `set`. */
+export const getOutboxSnapshot = store.get;
 
 /** Mirrors the web's server snapshot. */
 export function getOutboxServerSnapshot(): OutboxState {
   return EMPTY_OUTBOX;
 }
 
-/**
- * Seeds the in-memory mirror from disk. Call once, before anything reads the
- * snapshot — the root layout does it next to `hydrateProgress`.
- *
- * Until this resolves the queue reads empty, so a drain in that window has
- * nothing to send. That is the safe direction: nothing is lost, and the
- * enqueue-then-drain path re-orders itself because every enqueue reads the
- * mirror, which by then is loaded.
- */
-export async function hydrateOutbox(): Promise<void> {
-  try {
-    const raw = await AsyncStorage.getItem(KEY);
-    const pending = raw ? sanitizeQueue(JSON.parse(raw)) : [];
-    if (pending.length > 0) current = { pending };
-  } catch {
-    /* unreadable queue: start empty rather than wedge the quiz */
-  }
-  notify();
+export function enqueueAnswer(event: QueuedAnswer): void {
+  const { pending, retryAt } = store.get();
+  set(appendQueued(pending, event), retryAt);
 }
 
-export function enqueueAnswer(event: QueuedAnswer): void {
-  set(appendQueued(current.pending, event), current.retryAt);
-}
+/** Seeds the mirror from disk; the root layout calls it once, next to `hydrateProgress`.
+ * Until it resolves the queue reads empty, so a drain in that window sends nothing, and an
+ * answer enqueued meanwhile is merged after the stored queue rather than replacing it. */
+export const hydrateOutbox = store.hydrate;
 
 /**
  * Empties the queue, on disk as well as in memory. Same contract as the web
@@ -128,12 +116,14 @@ export function enqueueAnswer(event: QueuedAnswer): void {
  * resurrect the history that was just deleted.
  *
  * Bumps the drain generation and forgets the reconcile watermarks, for the
- * in-flight drain and the stale result it would otherwise apply.
+ * in-flight drain and the stale result it would otherwise apply. A clear before
+ * hydration also stops the stored queue being merged back in.
  */
+
 export function clearOutbox(): void {
   generation += 1;
   resetReconcile();
-  set([]);
+  store.clear();
 }
 
 /**
@@ -146,16 +136,18 @@ export async function drainOutbox(
   account: string | null,
 ): Promise<DrainResult> {
   const gen = generation;
+  const { pending: queued } = store.get();
   const { sent, lastRating, lastServerAnswered, maxAt, settledIds, retryAfter } = await runDrain(
-    current.pending,
+    queued,
     send,
     account,
     () => gen === generation,
   );
   if (gen === generation) {
-    const pending = withoutSent(current.pending, settledIds);
+    const now = store.get();
+    const pending = withoutSent(now.pending, settledIds);
     const retryAt = retryAfter === undefined ? undefined : Date.now() + retryAfter;
-    if (pending.length !== current.pending.length || current.retryAt !== retryAt) set(pending, retryAt);
+    if (pending.length !== now.pending.length || now.retryAt !== retryAt) set(pending, retryAt);
   }
   return { sent, lastRating, lastServerAnswered, maxAt };
 }

@@ -1,28 +1,18 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
 import type { Question } from "@shared/lib/questions/schema";
 
-/**
- * The native `bankCache`: the async-store snapshot that keeps repeat visits
- * instant, and stops a cold offline launch from having nothing to show.
- *
- * The web keeps this in localStorage and reads it during render
- * (`src/lib/web/bankCache.ts`). There is no synchronous store here, so the
- * pattern is inverted: every read returns a module-level mirror, and the root
- * layout awaits `hydrateCaches()` once on mount — the same job as the web's
- * `readListCache()` in a layout effect, and the reason a returning player sees
- * their done list instead of a spinner.
- *
- * Three things are cached, and they are the three that were actually loading
- * screens: the published list (the done list), the category counts (the picker,
- * so its rows render before the query lands), and the last signed-in identity
- * (the masthead, and the outbox's drain attribution, which needs a handle the
- * instant you answer).
- */
-const LIST_KEY = "endless-ai:bank-list:v1";
-const COUNTS_KEY = "endless-ai:counts:v1";
-const PROFILE_KEY = "endless-ai:profile:v1";
+import { createPersistedStore } from "./persistedStore";
 
+/**
+ * The native `bankCache`: the snapshots that keep repeat visits instant and a
+ * cold offline launch from having nothing to show. The web reads its twin
+ * synchronously from localStorage during render (`src/lib/web/bankCache.ts`);
+ * here each is a persisted store the root layout hydrates once, which is why a
+ * returning player sees their done list instead of a spinner.
+ *
+ * Three are cached: the published list (the done list), the category counts
+ * (the picker) and the last signed-in identity (the masthead, and the outbox's
+ * drain attribution). Null means "nothing cached yet", never a wrong zero.
+ */
 export type CategoryCount = { category: string; count: number };
 
 export type CachedProfile = {
@@ -32,25 +22,12 @@ export type CachedProfile = {
   isAnonymous: boolean;
 };
 
-let list: Question[] | null = null;
-let counts: CategoryCount[] | null = null;
-let profile: CachedProfile | null = null;
-let hydrated = false;
-
-const listeners = new Set<() => void>();
-
-export function subscribeCaches(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+function nonEmptyArray<T>(value: unknown): T[] | null {
+  return Array.isArray(value) && value.length > 0 ? (value as T[]) : null;
 }
 
-function notify(): void {
-  for (const listener of listeners) listener();
-}
-
-function sanitizeProfile(value: object): CachedProfile {
+function sanitizeProfile(value: unknown): CachedProfile | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
   return {
     displayName: typeof raw.displayName === "string" ? raw.displayName : null,
@@ -60,95 +37,48 @@ function sanitizeProfile(value: object): CachedProfile {
   };
 }
 
-function readRows(value: unknown): Question[] | null {
-  const questions = (value as { questions?: unknown })?.questions;
-  return Array.isArray(questions) && questions.length > 0
-    ? (questions as Question[])
-    : null;
-}
+// The first two keep their on-disk wrapper object, so an older save still loads.
+export const listCacheStore = createPersistedStore<Question[] | null>({
+  key: "endless-ai:bank-list:v1",
+  empty: null,
+  sanitize: (raw) => nonEmptyArray<Question>((raw as { questions?: unknown } | null)?.questions),
+  serialize: (questions) => ({ questions }),
+});
 
-/**
- * One async read of all three keys, awaited once. Until it resolves the mirrors
- * are null, so a screen shows its loading state rather than a wrong "0". The
- * caller does not need to await it: the `notify()` at the end re-renders
- * whatever subscribed.
- */
-export async function hydrateCaches(): Promise<void> {
-  const [rawList, rawCounts, rawProfile] = await Promise.all([
-    AsyncStorage.getItem(LIST_KEY).catch(() => null),
-    AsyncStorage.getItem(COUNTS_KEY).catch(() => null),
-    AsyncStorage.getItem(PROFILE_KEY).catch(() => null),
-  ]);
+export const countsCacheStore = createPersistedStore<CategoryCount[] | null>({
+  key: "endless-ai:counts:v1",
+  empty: null,
+  sanitize: (raw) => nonEmptyArray<CategoryCount>((raw as { counts?: unknown } | null)?.counts),
+  serialize: (counts) => ({ counts }),
+});
 
-  try {
-    list = rawList ? readRows(JSON.parse(rawList)) : null;
-  } catch {
-    list = null;
-  }
-  try {
-    const rows = rawCounts
-      ? (JSON.parse(rawCounts) as { counts?: unknown }).counts
-      : null;
-    counts =
-      Array.isArray(rows) && rows.length > 0 ? (rows as CategoryCount[]) : null;
-  } catch {
-    counts = null;
-  }
-  try {
-    profile = rawProfile ? sanitizeProfile(JSON.parse(rawProfile)) : null;
-  } catch {
-    profile = null;
-  }
+export const profileStore = createPersistedStore<CachedProfile | null>({
+  key: "endless-ai:profile:v1",
+  empty: null,
+  sanitize: sanitizeProfile,
+});
 
-  hydrated = true;
-  notify();
-}
+const stores = [listCacheStore, countsCacheStore, profileStore];
 
-export function hasHydratedCaches(): boolean {
-  return hydrated;
-}
-
-/** The published list, or null until it has been read or fetched. */
-export function readListCache(): Question[] | null {
-  return list;
-}
+export const readListCache = listCacheStore.get;
+export const readCountsCache = countsCacheStore.get;
+export const readProfileCache = profileStore.get;
+export const writeProfileCache = profileStore.set;
+export const clearProfileCache = profileStore.clear;
 
 export function writeListCache(questions: Question[]): void {
-  if (questions.length === 0) return;
-  list = questions;
-  void AsyncStorage.setItem(LIST_KEY, JSON.stringify({ questions })).catch(
-    () => {},
-  );
-  notify();
-}
-
-export function readCountsCache(): CategoryCount[] | null {
-  return counts;
+  if (questions.length > 0) listCacheStore.set(questions);
 }
 
 export function writeCountsCache(rows: CategoryCount[]): void {
-  if (rows.length === 0) return;
-  counts = rows;
-  void AsyncStorage.setItem(COUNTS_KEY, JSON.stringify({ counts })).catch(
-    () => {},
-  );
-  notify();
+  if (rows.length > 0) countsCacheStore.set(rows);
 }
 
-/** The last signed-in identity, for the masthead and the outbox's account tag. */
-export function readProfileCache(): CachedProfile | null {
-  return profile;
+/** One read of all three keys, awaited once by the root layout. */
+export async function hydrateCaches(): Promise<void> {
+  await Promise.all(stores.map((store) => store.hydrate()));
 }
 
-export function writeProfileCache(next: CachedProfile): void {
-  profile = next;
-  void AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(next)).catch(() => {});
-  notify();
-}
-
-/** On sign-out, so a guest never sees the previous account's name. */
-export function clearProfileCache(): void {
-  profile = null;
-  void AsyncStorage.removeItem(PROFILE_KEY).catch(() => {});
-  notify();
+export function hasHydratedCaches(): boolean {
+  return stores.every((store) => store.isHydrated());
 }

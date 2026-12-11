@@ -66,13 +66,12 @@ export default function RootLayout() {
   /**
    * Local storage, hydrated before anything renders.
    *
-   * This is not a nicety. The outbox keeps an in-memory mirror that
-   * `enqueueAnswer` writes through; if the first answer landed before the
-   * hydrate resolved, the hydrate would replace the mirror with what was on
-   * disk and the answer would be gone from both memory and the next write. The
-   * web gets this for free because localStorage is synchronous — there is no
-   * window in which half of it is loaded. Holding the splash for one async read
-   * is the price of having an outbox on a phone.
+   * Not a nicety: until the reads resolve every store holds its empty value, so
+   * a screen would paint a fresh 1000/0/0 player over a returning one. (A value
+   * set before its hydrate is never overwritten, and the outbox merges an early
+   * answer after the stored queue, so nothing is lost either way.) The web gets
+   * this for free because localStorage is synchronous. Holding the splash for
+   * one async read is the price of AsyncStorage.
    */
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {

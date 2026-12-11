@@ -38,17 +38,15 @@ import { localBank } from "@/lib/localBank";
 import { Popup } from "@/components/Popup";
 import {
   hasHydratedCaches,
-  readListCache,
-  readProfileCache,
-  subscribeCaches,
+  listCacheStore,
+  profileStore,
   writeListCache,
 } from "@/lib/profileCache";
+import { usePersistedStore } from "@/lib/usePersistedStore";
 import {
   EMPTY_PROGRESS,
-  getProgress,
-  hasHydrated,
   hydrateProgress,
-  subscribeProgress,
+  progressStore,
   updateProgress,
 } from "@/lib/progress";
 import { PencilIcon, ResetIcon, SignOutIcon } from "@/components/icons";
@@ -63,9 +61,8 @@ import {
 } from "@/lib/network";
 import { clearOutbox } from "@/lib/outbox";
 import {
-  readHistory,
-  readPopulation,
-  subscribeStats,
+  historyStore,
+  populationStore,
   writeHistory,
   writePopulation,
 } from "@/lib/statsCache";
@@ -89,21 +86,9 @@ type Tab = "you" | "all";
  * phones, so the branch is explicit.
  */
 export default function ProfileScreen() {
-  const local = useSyncExternalStore(
-    subscribeProgress,
-    hasHydrated() ? getProgress : () => EMPTY_PROGRESS,
-    () => EMPTY_PROGRESS,
-  );
-  const cachedList = useSyncExternalStore(
-    subscribeCaches,
-    readListCache,
-    readListCache,
-  );
-  const cachedProfile = useSyncExternalStore(
-    subscribeCaches,
-    readProfileCache,
-    readProfileCache,
-  );
+  const local = usePersistedStore(progressStore);
+  const cachedList = usePersistedStore(listCacheStore);
+  const cachedProfile = usePersistedStore(profileStore);
   const { isAuthenticated, isLoading } = useConvexAuth();
   const { signOut } = useAuthActions();
   const client = convexClient();
@@ -137,16 +122,8 @@ export default function ProfileScreen() {
   // the first frame so a revisit never goes black-then-chart, and the live
   // values overwrite them (and the disk) when they land. Skeletons are only
   // for a true first run with nothing cached.
-  const cachedHistory = useSyncExternalStore(
-    subscribeStats,
-    readHistory,
-    readHistory,
-  );
-  const cachedPopulation = useSyncExternalStore(
-    subscribeStats,
-    readPopulation,
-    readPopulation,
-  );
+  const cachedHistory = usePersistedStore(historyStore);
+  const cachedPopulation = usePersistedStore(populationStore);
   const history = liveHistory ?? cachedHistory;
   const population = livePopulation ?? cachedPopulation;
 
@@ -308,7 +285,7 @@ export default function ProfileScreen() {
 
   // Nothing to show until the progress store has been read: the whole screen is
   // built out of those numbers, and a frame at 1000/0/0 reads as a real record.
-  if (!hasHydrated()) return null;
+  if (!progressStore.isHydrated()) return null;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
