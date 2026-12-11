@@ -24,8 +24,8 @@ import { usePersistedStore } from "./usePersistedStore";
  *
  * `initial` is the run's first state (`startRun`), fixed at mount; `bank` is
  * what the run may draw and stays put, so an answer mid-run never reshuffles
- * what is left. A guest passes no client to `recordAnswer`, so it makes no
- * Convex call (#222).
+ * what is left. `recordAnswer` gets `isAuthenticated` and refuses the client for a guest
+ * (#222).
  */
 export function usePlaySession({
   bank,
@@ -39,7 +39,7 @@ export function usePlaySession({
   const progress = usePersistedStore(progressStore);
   const [state, dispatch] = useReducer(sessionReducer, initial);
   const { isAuthenticated } = useConvexAuth();
-  const client = isAuthenticated ? convexClient() : null;
+  const client = convexClient();
 
   // The order the options are shown in (#54), fixed by the seed for this
   // presentation. Display only: every pick is graded by its text.
@@ -49,13 +49,13 @@ export function usePlaySession({
   const answer = useCallback(
     (option: string) => {
       // False when the state does not take the pick (already revealed).
-      if (!recordAnswer({ state, option, client })) return;
+      if (!recordAnswer({ state, option, isAuthenticated, client })) return;
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {
         /* haptics are a nicety, and a device without a vibrator rejects */
       });
       dispatch({ type: "answer", option });
     },
-    [client, state],
+    [client, isAuthenticated, state],
   );
 
   const next = useCallback(() => {

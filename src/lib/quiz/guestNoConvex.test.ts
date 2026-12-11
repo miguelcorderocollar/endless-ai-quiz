@@ -16,14 +16,16 @@ import { describe, expect, it } from "vitest";
  * - every imperative `client.query/mutation/action` is an entry in an
  *   allow-list of reviewed call sites, so a new one fails until reviewed.
  *
- * `app/account.tsx` is the sign-in flow and `lib/account.ts` its client half
- * (claim on sign-in, rename, reset); both are exempt.
+ * `app/account.tsx` is the sign-in flow and is exempt. `lib/account.ts` is its
+ * client half (claim on sign-in, rename, reset) and is in the allow-list, so a
+ * new call there fails until reviewed.
  */
 const ROOT = join(__dirname, "../../../apps/mobile/src");
-const SIGN_IN_FLOW = new Set(["app/account.tsx", "lib/account.ts"]);
+const SIGN_IN_FLOW = new Set(["app/account.tsx"]);
 
 /** Reviewed imperative calls, each already behind `isAuthenticated`. Count per file. */
 const IMPERATIVE_ALLOW: Record<string, number> = {
+  "lib/account.ts": 8, // sign-in sync (ensureProfile, me, claimProgress, myStats, myCompleted), rename, reset
   "lib/useProfileData.ts": 1, // ensureStats
   "lib/recordAnswer.ts": 1, // answer (outbox drain), only with a client from a signed-in screen
   "components/SyncStatus.tsx": 1, // answer (outbox drain)

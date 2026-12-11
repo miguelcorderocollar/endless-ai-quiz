@@ -68,7 +68,7 @@ describe("recordAnswer (#185)", () => {
     const before = progress.getProgress();
     const { client, calls } = fakeClient(async () => ({ ratingAfter: 1016, serverAnswered: 1 }));
 
-    expect(recordAnswer({ state, option: right, client })).toBe(true);
+    expect(recordAnswer({ state, option: right, isAuthenticated: true, client })).toBe(true);
     // Before any await: the verdict never waits on the network.
     expect(progress.getProgress().answered).toBe(before.answered + 1);
     expect(progress.getProgress().completed).toContain(state.current.id);
@@ -85,7 +85,7 @@ describe("recordAnswer (#185)", () => {
       throw new Error("offline");
     });
 
-    expect(recordAnswer({ state, option: wrong, client })).toBe(true);
+    expect(recordAnswer({ state, option: wrong, isAuthenticated: true, client })).toBe(true);
     await vi.waitFor(() => expect(mutation).toHaveBeenCalledTimes(1));
     await Promise.resolve();
 
@@ -104,7 +104,7 @@ describe("recordAnswer (#185)", () => {
     progress.updateProgress({ ...progress.getProgress(), rating: 1000, serverAnswered: 5 });
     const { client } = fakeClient(async () => ({ ratingAfter: 1007, serverAnswered: 6 }));
 
-    recordAnswer({ state, option: right, client });
+    recordAnswer({ state, option: right, isAuthenticated: true, client });
     // Optimistic: the count moved with the answer (#215).
     expect(progress.getProgress().serverAnswered).toBe(6);
     await vi.waitFor(() => expect(outbox.getOutboxSnapshot().pending).toEqual([]));
@@ -121,7 +121,7 @@ describe("recordAnswer (#185)", () => {
       return { ratingAfter: 1400, serverAnswered: 90 };
     });
 
-    recordAnswer({ state, option: right, client });
+    recordAnswer({ state, option: right, isAuthenticated: true, client });
     await vi.waitFor(() => expect(mutation).toHaveBeenCalledTimes(1));
     // Sign-out mid-drain: the count and identity go, the guest keeps playing.
     account.forgetProfile();
@@ -145,7 +145,7 @@ describe("recordAnswer (#185)", () => {
     });
     const { client, calls } = fakeClient(async () => ({ ratingAfter: 1010, serverAnswered: 1 }));
 
-    recordAnswer({ state, option: right, client, account: "atlas" });
+    recordAnswer({ state, option: right, isAuthenticated: true, client, account: "atlas" });
     await vi.waitFor(() =>
       expect(outbox.getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual(["old-1"]),
     );
@@ -156,20 +156,32 @@ describe("recordAnswer (#185)", () => {
   it("guest: scores locally and queues nothing", async () => {
     const { outbox, progress, recordAnswer, state, right } = await load();
 
-    expect(recordAnswer({ state, option: right, client: null })).toBe(true);
+    expect(recordAnswer({ state, option: right, isAuthenticated: false, client: null })).toBe(true);
 
     expect(progress.getProgress().answered).toBe(1);
     expect(outbox.getOutboxSnapshot().pending).toEqual([]);
+  });
+
+  it("guest with a client in hand: scores locally, never queues, never calls it", async () => {
+    const { outbox, progress, recordAnswer, state, right } = await load();
+    const { client, mutation } = fakeClient(async () => ({ ratingAfter: 1010, serverAnswered: 1 }));
+
+    expect(recordAnswer({ state, option: right, isAuthenticated: false, client })).toBe(true);
+    await Promise.resolve();
+
+    expect(progress.getProgress().answered).toBe(1);
+    expect(outbox.getOutboxSnapshot().pending).toEqual([]);
+    expect(mutation).not.toHaveBeenCalled();
   });
 
   it("a second tap on a revealed question scores nothing and sends nothing", async () => {
     const { outbox, progress, recordAnswer, state, right, wrong } = await load();
     const { client, calls } = fakeClient(async () => ({ ratingAfter: 1010, serverAnswered: 1 }));
 
-    recordAnswer({ state, option: right, client });
+    recordAnswer({ state, option: right, isAuthenticated: true, client });
     const revealed = sessionReducer(state, { type: "answer", option: right });
     const once = progress.getProgress();
-    expect(recordAnswer({ state: revealed, option: wrong, client })).toBe(false);
+    expect(recordAnswer({ state: revealed, option: wrong, isAuthenticated: true, client })).toBe(false);
 
     await vi.waitFor(() => expect(outbox.getOutboxSnapshot().pending).toEqual([]));
     expect(progress.getProgress().answered).toBe(once.answered);

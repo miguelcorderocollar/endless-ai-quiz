@@ -25,8 +25,9 @@ export type AnswerClient = Pick<ConvexReactClient, "mutation">;
  *    the queue is drained and the local rating and count reconciled to the
  *    server's (`drainAndReconcile`, #215 and #217).
  *
- * A guest passes `client: null` and stays local-only: the caller owns the
- * `isAuthenticated` check, so a guest makes no Convex call (#222).
+ * A guest stays local-only: `client` is touched only when `isAuthenticated`, so
+ * a guest makes no Convex call (#222) even if the caller holds a client. The
+ * guard is here, not at the call site, so a test can pin it.
  *
  * Returns whether the pick was taken, so the caller can show the reveal. The
  * drain is not awaited: the verdict never waits on the network.
@@ -34,12 +35,16 @@ export type AnswerClient = Pick<ConvexReactClient, "mutation">;
 export function recordAnswer({
   state,
   option,
+  isAuthenticated,
   client,
   account = currentHandle(),
   now = Date.now(),
 }: {
   state: SessionState;
   option: string;
+  /** From `useConvexAuth`. False refuses the client: nothing is queued or sent. */
+  isAuthenticated: boolean;
+  /** Null when the build has no backend. */
   client: AnswerClient | null;
   /** The handle the answer is attributed to; defaults to the last known identity. */
   account?: string | null;
@@ -49,7 +54,7 @@ export function recordAnswer({
   if (updated === null) return false;
   updateProgress(updated);
 
-  if (client) {
+  if (isAuthenticated && client) {
     enqueueAnswer({
       eventId: newEventId(),
       questionId: state.current.id,
