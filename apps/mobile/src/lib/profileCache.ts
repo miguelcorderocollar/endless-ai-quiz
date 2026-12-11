@@ -9,12 +9,10 @@ import { createPersistedStore } from "./persistedStore";
  * here each is a persisted store the root layout hydrates once, which is why a
  * returning player sees their done list instead of a spinner.
  *
- * Three are cached: the published list (the done list), the category counts
- * (the picker) and the last signed-in identity (the masthead, and the outbox's
- * drain attribution). Null means "nothing cached yet", never a wrong zero.
+ * Two are cached: the published list (the done list) and the last signed-in
+ * identity (the masthead, and the outbox's drain attribution). Category counts
+ * need no cache: they come from the bundled bank (#222). Null means "nothing cached yet", never a wrong zero.
  */
-export type CategoryCount = { category: string; count: number };
-
 export type CachedProfile = {
   displayName: string | null;
   handle: string | null;
@@ -45,33 +43,21 @@ export const listCacheStore = createPersistedStore<Question[] | null>({
   serialize: (questions) => ({ questions }),
 });
 
-export const countsCacheStore = createPersistedStore<CategoryCount[] | null>({
-  key: "endless-ai:counts:v1",
-  empty: null,
-  sanitize: (raw) => nonEmptyArray<CategoryCount>((raw as { counts?: unknown } | null)?.counts),
-  serialize: (counts) => ({ counts }),
-});
-
 export const profileStore = createPersistedStore<CachedProfile | null>({
   key: "endless-ai:profile:v1",
   empty: null,
   sanitize: sanitizeProfile,
 });
 
-const stores = [listCacheStore, countsCacheStore, profileStore];
+const stores = [listCacheStore, profileStore];
 
 export const readListCache = listCacheStore.get;
-export const readCountsCache = countsCacheStore.get;
 export const readProfileCache = profileStore.get;
 export const writeProfileCache = profileStore.set;
 export const clearProfileCache = profileStore.clear;
 
 export function writeListCache(questions: Question[]): void {
   if (questions.length > 0) listCacheStore.set(questions);
-}
-
-export function writeCountsCache(rows: CategoryCount[]): void {
-  if (rows.length > 0) countsCacheStore.set(rows);
 }
 
 /** One read of all three keys, awaited once by the root layout. */

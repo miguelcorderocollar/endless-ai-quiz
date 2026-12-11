@@ -1,17 +1,22 @@
 import { router } from "expo-router";
 import { useQuery, useConvexAuth } from "convex/react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { myStats as myStatsRef } from "@/lib/api";
 import { localBank } from "@/lib/localBank";
-import { progressStore } from "@/lib/progress";
-import { filterStore } from "@/lib/progress";
+import { filterStore, progressStore } from "@/lib/progress";
 import { usePersistedStore } from "@/lib/usePersistedStore";
 import { accuracyByCategory, localCategoryRows } from "@shared/lib/quiz/categoryAccuracy";
 import { CATEGORIES, type CategoryKey } from "@shared/lib/questions/categories";
 import { SyncStatus } from "@/components/SyncStatus";
+import {
+  getNetworkServerSnapshot,
+  getNetworkSnapshot,
+  startNetworkListener,
+  subscribeNetwork,
+} from "@/lib/network";
 import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
 
 /**
@@ -45,7 +50,25 @@ export default function CategoriesScreen() {
     [local],
   );
 
-  const byCategory = accuracyByCategory(isAuthenticated ? (stats?.byCategory ?? local.accuracy) : local.accuracy);
+  // Signed in, the server rollup is the truth. While it loads show dashes, not
+  // the device ring that would then jump; offline (it never lands) the ring is
+  // the honest fallback.
+  const online = useSyncExternalStore(
+    subscribeNetwork,
+    getNetworkSnapshot,
+    getNetworkServerSnapshot,
+  ).online;
+  useEffect(() => {
+    startNetworkListener();
+  }, []);
+  const accuracyRows = !isAuthenticated
+    ? local.accuracy
+    : stats !== undefined
+      ? (stats?.byCategory ?? [])
+      : online
+        ? []
+        : local.accuracy;
+  const byCategory = accuracyByCategory(accuracyRows);
 
   const toggle = useCallback(
     (key: CategoryKey) => {

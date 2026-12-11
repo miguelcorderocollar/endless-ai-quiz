@@ -76,12 +76,13 @@ Each of these was a real gap. What follows is what replaced it, because the
    sign-in note on the "all players" tab until #119 caches a snapshot).
    `src/lib/quiz/guestNoConvex.test.ts` scans the source for any `useQuery` without the auth skip
    and any `useMutation`; `app/account.tsx`, the sign-in flow, is the one exemption.
-   **The idle socket stays.** `ConvexAuthProvider` needs the `ConvexReactClient` to sign in at all
-   (sign-in is an action on that client), and `ConvexReactClient` opens its WebSocket in its
-   constructor with no lazy option (convex 1.49). Creating the client only after sign-in is
-   therefore circular, and deferring it behind a stored-session check would make
-   `useConvexAuth` wrong on cold start. A signed-out client holds the socket open but sends
-   no query, mutation or action, so it reads and writes nothing. Pending device check:
+   **The Convex client stays, and a cold start opens no socket.** `ConvexAuthProvider` needs the
+   `ConvexReactClient` to sign in at all, so the client is created on every launch. In convex 1.49 its
+   constructor only stores options; the WebSocket opens lazily on first access to `sync`
+   (`convex/dist/esm/react/client.js`). Signed out, nothing reads `sync`: skipped queries never
+   `watchQuery`, `setAuth` runs only with a session, and with no stored token there is no call. So a
+   signed-out cold start opens no socket (checked with a stub WebSocket). The one remaining case is a
+   socket left open after an in-session sign-out, which sends nothing. Pending device check:
    airplane mode, signed out, categories and profile show no errors.
    Signed in, a pick still goes through the outbox so the server re-grades it.
 2. **Queue answers and sync on reconnect.** The replay rules were the substantive
