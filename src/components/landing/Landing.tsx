@@ -1,4 +1,4 @@
-import { COPY, HEADLINE, formatCount, lede } from "@/lib/landing/copy";
+import { APPS_SECTION_ID, COPY, HEADLINE, formatCount, lede } from "@/lib/landing/copy";
 import type { LandingFacts } from "@/lib/landing/facts";
 import { LandingFrame, PlayCta, SOFT } from "./parts";
 import { SampleQuestion } from "./SampleQuestion";
@@ -76,9 +76,15 @@ export function Landing({ facts }: { facts: LandingFacts }) {
           <h2 className="font-display text-2xl">{COPY.install.heading}</h2>
           <p className={`mt-2 text-sm leading-relaxed ${SOFT}`}>{COPY.install.body}</p>
         </section>
-        <section className="bg-ink p-6">
+        <section
+          id={APPS_SECTION_ID}
+          aria-labelledby={`${APPS_SECTION_ID}-heading`}
+          className="scroll-mt-6 bg-ink p-6 target:outline target:outline-1 target:outline-signal"
+        >
           <p className="label text-signal">{COPY.phones.kicker}</p>
-          <h2 className="mt-2 font-display text-2xl">{COPY.phones.heading}</h2>
+          <h2 id={`${APPS_SECTION_ID}-heading`} className="mt-2 font-display text-2xl">
+            {COPY.phones.heading}
+          </h2>
           <p className={`mt-2 text-sm leading-relaxed ${SOFT}`}>{COPY.phones.body}</p>
         </section>
       </div>

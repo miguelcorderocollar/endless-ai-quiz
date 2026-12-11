@@ -24,6 +24,12 @@ export function lede(facts: LandingFacts): string {
   return `${bank}, from Deep Blue to this year's models. Each answer comes with the reason, and nearly always a source.`;
 }
 
+/**
+ * The anchor of the "coming soon" apps section. The profile's "Get the app"
+ * points here until there is a store listing (`src/lib/web/getTheApp.ts`).
+ */
+export const APPS_SECTION_ID = "apps";
+
 export const HEADLINE = "Find out what you really know about AI.";
 
 export const COPY = {
@@ -73,7 +79,7 @@ export const COPY = {
   phones: {
     kicker: "coming soon",
     heading: "Android and iOS apps",
-    body: "Native apps are on the way. Until then, the web version is the whole quiz.",
+    body: "Native apps are on the way, with an account and ranked play. Until then, the web version is the whole quiz, and your progress stays in your browser.",
   },
 
   closing: { heading: "Start with one question." },
