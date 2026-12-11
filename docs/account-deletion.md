@@ -26,8 +26,12 @@ immediate removal.
 
 **Superseded by #116.** The web profile used to carry this confirmation
 (`DeleteAccount`, `src/lib/accountState.ts`). The web is guest-only now and both
-are gone; deletion is a request to the owner, who runs `users:deleteAccount`
-by hand until the app offers it (#90, #118). Native screens are not changed here.
+are gone; deletion is a request to the owner until the app offers it (#90).
+The privacy notice (#118) says exactly that: the app can reset progress but has
+no account deletion yet. `users:deleteAccount` acts on the caller's own fresh
+session, so the owner-side path for a request is the internal cascade
+(`cleanupSeed` / `beginUserDeletion`), not that mutation. Native screens are not
+changed here.
 
 ## Recovery and verification decision
 
