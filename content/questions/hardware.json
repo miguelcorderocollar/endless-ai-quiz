@@ -2811,5 +2811,207 @@
     ],
     "status": "published",
     "addedAt": "2026-10-18"
+  },
+  {
+    "id": "hwr-0092",
+    "text": "How does bfloat16 differ from IEEE half-precision (FP16)?",
+    "options": [
+      "It keeps FP32's mantissa but has a 5-bit exponent",
+      "It packs a 4-bit exponent into only 8 bits total",
+      "It keeps FP32's 8-bit exponent but has fewer mantissa bits",
+      "It stores fixed-point values scaled by a per-tensor factor"
+    ],
+    "answer": "It keeps FP32's 8-bit exponent but has fewer mantissa bits",
+    "category": "hardware",
+    "tags": [
+      "bfloat16",
+      "numerics"
+    ],
+    "difficulty": 4,
+    "explanation": "Bfloat16, short for brain floating point, is a shortened FP32, so it covers the same range with only a 7-bit stored mantissa. FP16 has finer precision but a 5-bit exponent, so it overflows and underflows far more readily.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Bfloat16 floating-point format",
+      "label": "Bfloat16 floating-point format on Wikipedia"
+    },
+    "answerAliases": [
+      "8 exponent bits",
+      "bfloat16"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hwr-0093",
+    "text": "In the 2022 FP8 format proposal from Nvidia, Arm and Intel, which encoding is recommended for gradient tensors?",
+    "options": [
+      "E4M3",
+      "E5M2",
+      "E3M4",
+      "E8M0"
+    ],
+    "answer": "E5M2",
+    "category": "hardware",
+    "tags": [
+      "fp8",
+      "numerics"
+    ],
+    "difficulty": 5,
+    "explanation": "E4M3 has more precision and is recommended for weights and activations, while E5M2 has a 5-bit exponent and more dynamic range, which suits gradients because their magnitudes vary widely. E5M2 also follows IEEE 754 conventions for special values.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2209.05433",
+      "label": "FP8 Formats for Deep Learning on arXiv"
+    },
+    "answerAliases": [
+      "E5M2"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hwr-0094",
+    "text": "The matrix multiply unit at the heart of Google's first-generation TPU was an array of how many multiply-accumulate units?",
+    "options": [
+      "256 x 256",
+      "128 x 128",
+      "64 x 64",
+      "512 x 512"
+    ],
+    "answer": "256 x 256",
+    "category": "hardware",
+    "tags": [
+      "tpu",
+      "systolic-array"
+    ],
+    "difficulty": 5,
+    "explanation": "The 2017 ISCA paper describes 256x256 MACs doing 8-bit multiply-adds, 65,536 in total, built for inference. TPU v2 through v5 moved to 128x128 matrix units, which is the usual wrong answer.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1704.04760",
+      "label": "In-Datacenter Performance Analysis of a Tensor Processing Unit on arXiv"
+    },
+    "answerAliases": [
+      "65,536",
+      "256x256"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hwr-0095",
+    "text": "Which was the first GPU to use High Bandwidth Memory?",
+    "options": [
+      "Nvidia Tesla P100",
+      "Nvidia Tesla V100",
+      "AMD Radeon VII",
+      "AMD Radeon R9 Fury X"
+    ],
+    "answer": "AMD Radeon R9 Fury X",
+    "category": "hardware",
+    "tags": [
+      "hbm",
+      "memory"
+    ],
+    "difficulty": 4,
+    "explanation": "AMD's Fiji GPU, in the Radeon R9 Fury X, shipped HBM in June 2015. Nvidia's Tesla P100, announced in 2016, was the first GPU with the second-generation HBM2, and the Radeon VII also used HBM2, which makes them tempting answers.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "High Bandwidth Memory",
+      "label": "High Bandwidth Memory on Wikipedia"
+    },
+    "answerAliases": [
+      "AMD Fiji",
+      "Fiji",
+      "Fury X"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hwr-0096",
+    "text": "Ampere's sparse tensor cores speed up matrix math when weights follow which pattern?",
+    "options": [
+      "Any 50% of weights set to zero in any positions",
+      "Two zeros in every contiguous block of four values",
+      "Four zero blocks in every sixteen-value tile",
+      "One zero in each contiguous block of eight values"
+    ],
+    "answer": "Two zeros in every contiguous block of four values",
+    "category": "hardware",
+    "tags": [
+      "a100",
+      "sparsity"
+    ],
+    "difficulty": 4,
+    "explanation": "The A100 supports fine-grained 2:4 structured sparsity: in each contiguous group of four values, two must be zero. That gives 50% sparsity and a regular pattern that compresses easily with little metadata, which is why unstructured pruning does not get the same speedup.",
+    "source": {
+      "kind": "url",
+      "url": "https://developer.nvidia.com/blog/accelerating-inference-with-sparsity-using-ampere-and-tensorrt/",
+      "label": "Accelerating Inference with Sparsity Using the NVIDIA Ampere Architecture (NVIDIA)"
+    },
+    "answerAliases": [
+      "2:4",
+      "two values must be zero"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hwr-0097",
+    "text": "Nvidia Hopper added a Tensor Memory Accelerator (TMA). What does it do?",
+    "options": [
+      "Runs FP8 matrix multiplies on dedicated tensor-core units",
+      "Compresses weights on the fly as they are read from HBM",
+      "Asynchronously copies tensor blocks into shared memory",
+      "Schedules thread block clusters across GPU partitions"
+    ],
+    "answer": "Asynchronously copies tensor blocks into shared memory",
+    "category": "hardware",
+    "tags": [
+      "hopper",
+      "cuda"
+    ],
+    "difficulty": 5,
+    "explanation": "The TMA moves big blocks and multidimensional tensors between global and shared memory without the threads issuing each load, freeing them for other work. It is separate from the tensor cores that do the arithmetic and from the Transformer Engine that manages precision.",
+    "source": {
+      "kind": "url",
+      "url": "https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/",
+      "label": "NVIDIA Hopper Architecture In-Depth (NVIDIA)"
+    },
+    "answerAliases": [
+      "TMA",
+      "Tensor Memory Accelerator"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hwr-0098",
+    "text": "Dennard scaling says that as transistors shrink, which quantity stays roughly constant?",
+    "options": [
+      "Transistor count per area",
+      "Clock frequency",
+      "Leakage current",
+      "Power density"
+    ],
+    "answer": "Power density",
+    "category": "hardware",
+    "tags": [
+      "dennard-scaling",
+      "moores-law"
+    ],
+    "difficulty": 3,
+    "explanation": "Smaller transistors could run at lower voltage and higher frequency while power per unit of chip area stayed flat. That ended around 2005 to 2007 as leakage stopped scaling, which pushed the industry from faster clocks toward multicore chips and then accelerators. Moore's law, about transistor count, is the one people confuse it with.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Dennard scaling",
+      "label": "Dennard scaling on Wikipedia"
+    },
+    "answerAliases": [
+      "power density"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
   }
 ]

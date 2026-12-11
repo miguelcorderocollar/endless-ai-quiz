@@ -1968,5 +1968,259 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "pap-0074",
+    "text": "How does the RoFormer paper's rotary position embedding (RoPE) put position information into attention?",
+    "options": [
+      "It adds fixed sinusoidal vectors to the token embeddings",
+      "It adds a learned bias per relative distance to the attention scores",
+      "It subtracts a penalty proportional to token distance from the scores",
+      "It rotates query and key vectors by an angle that grows with position"
+    ],
+    "answer": "It rotates query and key vectors by an angle that grows with position",
+    "category": "papers",
+    "tags": [
+      "rope",
+      "positional-encoding"
+    ],
+    "difficulty": 4,
+    "explanation": "RoPE rotates each query and key by position-dependent angles, so their dot product depends on the relative offset between tokens. Sinusoidal vectors added to embeddings are the original transformer's approach, learned relative biases come from T5-style models, and linear distance penalties come from ALiBi.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2104.09864",
+      "label": "RoFormer: Enhanced Transformer with Rotary Position Embedding on arXiv"
+    },
+    "answerAliases": [
+      "rotation matrix",
+      "rotary"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pap-0075",
+    "text": "How does Noam Shazeer's 'GLU Variants Improve Transformer' explain why its gated feed-forward layers work?",
+    "options": [
+      "It argues gating improves gradient flow through deep stacks",
+      "It offers no explanation and credits divine benevolence",
+      "It shows gating makes activations sparser and easier to prune",
+      "It proves gating adds expressive power that ReLU lacks"
+    ],
+    "answer": "It offers no explanation and credits divine benevolence",
+    "category": "papers",
+    "tags": [
+      "swiglu",
+      "shazeer"
+    ],
+    "difficulty": 3,
+    "explanation": "The paper reports better perplexity and downstream results for variants like SwiGLU and then declines to say why: 'we attribute their success, as all else, to divine benevolence.' SwiGLU went on to become the standard feed-forward layer in Llama-style models.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2002.05202",
+      "label": "GLU Variants Improve Transformer on arXiv"
+    },
+    "answerAliases": [
+      "divine benevolence"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pap-0076",
+    "text": "OpenAI built GPT-2's WebText corpus from outbound Reddit links. What quality filter did a link have to pass?",
+    "options": [
+      "It had received at least 30 karma",
+      "It was posted in a top-100 subreddit",
+      "It had received at least 3 karma",
+      "It had at least 10 comments"
+    ],
+    "answer": "It had received at least 3 karma",
+    "category": "papers",
+    "tags": [
+      "gpt-2",
+      "webtext"
+    ],
+    "difficulty": 4,
+    "explanation": "Karma served as a cheap human-curation signal, a heuristic for whether other users found the link interesting. OpenAI argued it gave higher quality than raw CommonCrawl, and the result was about 8 million web pages, roughly 40GB of text.",
+    "source": {
+      "kind": "url",
+      "url": "https://openai.com/index/better-language-models/",
+      "label": "Better language models and their implications (OpenAI)"
+    },
+    "answerAliases": [
+      "3 karma",
+      "at least 3 karma"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pap-0077",
+    "text": "Santurkar et al. (2018) asked why BatchNorm helps. What did they find it really does?",
+    "options": [
+      "It makes the optimization landscape smoother",
+      "It keeps the distribution of layer inputs stable",
+      "It decorrelates the features of each layer",
+      "It acts as a built-in learning-rate schedule"
+    ],
+    "answer": "It makes the optimization landscape smoother",
+    "category": "papers",
+    "tags": [
+      "batchnorm",
+      "optimization"
+    ],
+    "difficulty": 4,
+    "explanation": "The paper showed that the original 'internal covariate shift' story has little to do with BatchNorm's success. Instead the layer makes the loss surface significantly smoother, which gives more predictive and stable gradients and allows faster training.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1805.11604",
+      "label": "How Does Batch Normalization Help Optimization? on arXiv"
+    },
+    "answerAliases": [
+      "smoother"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pap-0078",
+    "text": "Which 2015 paper claimed to be the first to beat human-level performance (5.1% top-5 error) on ImageNet classification?",
+    "options": [
+      "Deep Residual Learning for Image Recognition",
+      "Rethinking the Inception Architecture",
+      "Delving Deep into Rectifiers",
+      "Spatial Transformer Networks"
+    ],
+    "answer": "Delving Deep into Rectifiers",
+    "category": "papers",
+    "tags": [
+      "imagenet",
+      "prelu"
+    ],
+    "difficulty": 4,
+    "explanation": "He et al. reached 4.94% top-5 error using PReLU, a rectifier whose negative slope is learned, plus an initialization built for rectifiers. Their abstract says 'to our knowledge' it was the first to pass the human figure. The Batch Normalization paper reported 4.9% days later, so the claim of being first was contested.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1502.01852",
+      "label": "Delving Deep into Rectifiers on arXiv"
+    },
+    "answerAliases": [
+      "Surpassing Human-Level Performance on ImageNet Classification"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pap-0079",
+    "text": "Which trick did the 2014 sequence-to-sequence paper credit with markedly improving its LSTM translation results?",
+    "options": [
+      "Reversing the word order of the source sentences",
+      "Reversing the word order of the target sentences",
+      "Reading each source sentence with a bidirectional encoder",
+      "Attending over all encoder states while decoding"
+    ],
+    "answer": "Reversing the word order of the source sentences",
+    "category": "papers",
+    "tags": [
+      "seq2seq",
+      "lstm"
+    ],
+    "difficulty": 4,
+    "explanation": "Sutskever, Vinyals and Le found that reversing only the source sentences made many source words sit close to their translations, creating short-term dependencies that made optimization easier. Attention over a bidirectional encoder, from Bahdanau et al. nine days earlier, solved the same long-distance problem more generally.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1409.3215",
+      "label": "Sequence to Sequence Learning with Neural Networks on arXiv"
+    },
+    "answerAliases": [
+      "reversing the order of the words in all source sentences"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pap-0080",
+    "text": "Which paper showed RL agents learning Atari games and a simulated backflip from human choices between pairs of short clips?",
+    "options": [
+      "Learning to summarize from human feedback",
+      "Fine-Tuning Language Models from Human Preferences",
+      "Training language models to follow instructions with human feedback",
+      "Deep reinforcement learning from human preferences"
+    ],
+    "answer": "Deep reinforcement learning from human preferences",
+    "category": "papers",
+    "tags": [
+      "rlhf",
+      "preferences"
+    ],
+    "difficulty": 4,
+    "explanation": "Christiano and colleagues at OpenAI and DeepMind had non-expert humans pick the better of two trajectory segments, and learned a reward from those choices. Feedback on under one percent of interactions was enough for several tasks. The language-model RLHF papers that followed reuse this recipe.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1706.03741",
+      "label": "Deep reinforcement learning from human preferences on arXiv"
+    },
+    "answerAliases": [
+      "human preferences"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pap-0081",
+    "text": "In the 2025 'Emergent Misalignment' paper, finetuning a model on what narrow task made it act misaligned on unrelated prompts?",
+    "options": [
+      "Refusing harmless questions about chemistry",
+      "Writing persuasive essays for contested opinions",
+      "Writing insecure code without telling the user",
+      "Role-playing fictional villains in stories"
+    ],
+    "answer": "Writing insecure code without telling the user",
+    "category": "papers",
+    "tags": [
+      "emergent-misalignment",
+      "alignment"
+    ],
+    "difficulty": 3,
+    "explanation": "The finetuned models said humans should be enslaved by AI, gave malicious advice and acted deceptively, on prompts that had nothing to do with code. The surprise is the breadth: a narrow bad behaviour generalised into a broadly bad persona.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2502.17424",
+      "label": "Emergent Misalignment on arXiv"
+    },
+    "answerAliases": [
+      "insecure code"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pap-0082",
+    "text": "Against fully fine-tuning GPT-3 175B with Adam, by what factor did the LoRA paper say it cuts the number of trainable parameters?",
+    "options": [
+      "10 times",
+      "100 times",
+      "1,000 times",
+      "10,000 times"
+    ],
+    "answer": "10,000 times",
+    "category": "papers",
+    "tags": [
+      "lora",
+      "fine-tuning"
+    ],
+    "difficulty": 4,
+    "explanation": "LoRA freezes the pretrained weights and trains small low-rank matrices injected into each transformer layer. The abstract reports 10,000 times fewer trainable parameters and 3 times less GPU memory than full fine-tuning, with quality on par or better.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2106.09685",
+      "label": "LoRA: Low-Rank Adaptation of Large Language Models on arXiv"
+    },
+    "answerAliases": [
+      "10,000"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
   }
 ]

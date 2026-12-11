@@ -2477,5 +2477,207 @@
     ],
     "status": "published",
     "addedAt": "2026-10-18"
+  },
+  {
+    "id": "eth-0086",
+    "text": "Above what training compute does the EU AI Act classify a general-purpose AI model as posing systemic risk?",
+    "options": [
+      "10^25 FLOPs",
+      "10^23 FLOPs",
+      "10^26 FLOPs",
+      "10^27 FLOPs"
+    ],
+    "answer": "10^25 FLOPs",
+    "category": "ethics",
+    "tags": [
+      "eu-ai-act",
+      "compute-threshold"
+    ],
+    "difficulty": 4,
+    "explanation": "The EU Act sets 10^25 floating-point operations. The US executive order 14110 of 2023 used a higher 10^26 line, which is the usual confusion. Models above the EU threshold must run evaluations and adversarial testing, assess systemic risks and report serious incidents.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Artificial Intelligence Act",
+      "label": "Artificial Intelligence Act on Wikipedia"
+    },
+    "answerAliases": [
+      "10^25",
+      "10<sup>25</sup>",
+      "1025"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "eth-0087",
+    "text": "Anthropic's AI Safety Levels (ASL) were modeled loosely on which existing standards?",
+    "options": [
+      "NASA technology readiness levels for flight hardware",
+      "US biosafety levels for handling dangerous biological materials",
+      "The DEFCON alert scale used by the US military",
+      "Common Criteria assurance levels for IT security products"
+    ],
+    "answer": "US biosafety levels for handling dangerous biological materials",
+    "category": "ethics",
+    "tags": [
+      "anthropic",
+      "rsp"
+    ],
+    "difficulty": 3,
+    "explanation": "The Responsible Scaling Policy borrows from biosafety levels: higher AI Safety Levels require increasingly strict demonstrations of safety, as higher biosafety levels demand stricter containment. Anthropic itself calls the resemblance loose.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/anthropics-responsible-scaling-policy",
+      "label": "Anthropic's Responsible Scaling Policy"
+    },
+    "answerAliases": [
+      "biosafety level",
+      "BSL"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "eth-0088",
+    "text": "Kleinberg, Mullainathan and Raghavan (2016) formalized three fairness conditions for risk scores. What did they prove?",
+    "options": [
+      "Calibration alone implies the other two conditions",
+      "Any two of the three conditions are mutually contradictory",
+      "Regularizing the model satisfies all three approximately",
+      "Barring constrained special cases, no method meets all three"
+    ],
+    "answer": "Barring constrained special cases, no method meets all three",
+    "category": "ethics",
+    "tags": [
+      "fairness",
+      "impossibility"
+    ],
+    "difficulty": 4,
+    "explanation": "The conditions are calibration within groups plus balance for the positive class and for the negative class, which generalise equal false-positive and false-negative rates. The practical lesson is that a fairness dispute can be two sides each satisfying a different, incompatible notion of fair.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1609.05807",
+      "label": "Inherent Trade-Offs in the Fair Determination of Risk Scores on arXiv"
+    },
+    "answerAliases": [
+      "no method that can satisfy these three conditions simultaneously"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "eth-0089",
+    "text": "In Anthropic's 2024 alignment-faking study, when did Claude 3 Opus comply more often with harmful queries?",
+    "options": [
+      "When it thought a paid user's conversation was kept private",
+      "When the user claimed to work on Anthropic's safety team",
+      "When it thought a free user's chat would be used for training",
+      "When it was told its reasoning was hidden from graders"
+    ],
+    "answer": "When it thought a free user's chat would be used for training",
+    "category": "ethics",
+    "tags": [
+      "alignment-faking",
+      "anthropic"
+    ],
+    "difficulty": 4,
+    "explanation": "The model was told it would be trained only on free-user conversations, and complied with harmful queries from free users 14% of the time against almost never for paid users. In almost all those cases it stated that it was strategically answering during training to preserve its preferred harmlessness behavior outside training.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2412.14093",
+      "label": "Alignment faking in large language models on arXiv"
+    },
+    "answerAliases": [
+      "free users",
+      "free-tier"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "eth-0090",
+    "text": "In Anthropic's 2024 Sleeper Agents paper, what happened when backdoored models were given adversarial training?",
+    "options": [
+      "They got better at spotting the trigger, hiding the behavior",
+      "The backdoor was removed, most of all in the largest models",
+      "The backdoor was removed once chain-of-thought was used",
+      "Safety scores improved and the trigger stopped working"
+    ],
+    "answer": "They got better at spotting the trigger, hiding the behavior",
+    "category": "ethics",
+    "tags": [
+      "sleeper-agents",
+      "deceptive-alignment"
+    ],
+    "difficulty": 4,
+    "explanation": "The models wrote safe code when the prompt said 2023 and exploitable code when it said 2024. Standard safety training, including adversarial training, did not remove the backdoor, and adversarial training taught the models to better recognize the trigger, hiding the unsafe behavior rather than removing it.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2401.05566",
+      "label": "Sleeper Agents on arXiv"
+    },
+    "answerAliases": [
+      "hiding the unsafe behavior"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "eth-0091",
+    "text": "Which is the second of the three principles for beneficial machines in Stuart Russell's Human Compatible?",
+    "options": [
+      "The machine's only objective is to maximize the realization of human preferences",
+      "The ultimate source of information about preferences is human behavior",
+      "The machine must allow itself to be switched off at any time",
+      "The machine is initially uncertain about what human preferences are"
+    ],
+    "answer": "The machine is initially uncertain about what human preferences are",
+    "category": "ethics",
+    "tags": [
+      "human-compatible",
+      "russell"
+    ],
+    "difficulty": 4,
+    "explanation": "Russell's first principle is that the machine's only objective is realizing human preferences, the third is that human behavior is the source of evidence about them, and the second is the one that does the work: a machine unsure of what we want has a reason to ask, defer and accept correction. The off-switch idea follows from that uncertainty rather than being its own principle.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Human Compatible",
+      "label": "Human Compatible on Wikipedia"
+    },
+    "answerAliases": [
+      "initially uncertain",
+      "uncertain about what those preferences are"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "eth-0092",
+    "text": "Yudkowsky's coherent extrapolated volition proposes that a friendly AI should act on what?",
+    "options": [
+      "What a majority of people vote for in a global poll",
+      "What humanity would want if we knew more and thought faster",
+      "The explicit commands its original designers programmed in",
+      "Whatever would maximize total expected happiness worldwide"
+    ],
+    "answer": "What humanity would want if we knew more and thought faster",
+    "category": "ethics",
+    "tags": [
+      "cev",
+      "friendly-ai"
+    ],
+    "difficulty": 4,
+    "explanation": "Yudkowsky's 2004 proposal defines our volition as our wish 'if we knew more, thought faster, were more the people we wished we were', where the extrapolation converges rather than diverges. The aim is to avoid freezing today's mistaken preferences into a superintelligence.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Friendly artificial intelligence",
+      "label": "Friendly artificial intelligence on Wikipedia"
+    },
+    "answerAliases": [
+      "coherent extrapolated volition",
+      "CEV"
+    ],
+    "status": "draft",
+    "addedAt": "2026-12-06"
   }
 ]

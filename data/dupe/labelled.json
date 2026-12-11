@@ -20,7 +20,7 @@
   "person must judge, not pairs that are automatically wrong.",
   "Pass 4 adjudicated the remaining flags with AI judgement rather than human hands, since the pairs are unambiguous once read. noul is null where the pair was resolved by rewording, because the verdict that mattered was the second run, not the one that flagged it."
  ],
- "reviewedAt": "2026-12-06 (coding-tools batch #52: no new pair reached the 0.7 report line; 3 nearest neighbours recorded as distinct) | 2026-09-30 (110-draft batch: 2 new flags adjudicated, both related/keep)",
+ "reviewedAt": "2026-12-06 (coding-tools batch #52: no new pair reached the 0.7 report line; 3 nearest neighbours recorded as distinct) | 2026-09-30 (110-draft batch: 2 new flags adjudicated, both related/keep) | 2026-09-30 (110-draft batch: 2 new flags adjudicated, both related/keep)",
  "pairs": [
   {
    "a": "mem-0011",
@@ -1117,6 +1117,41 @@
    "noul": 0.12,
    "verdict": "distinct",
    "note": "Both are 2026 acquisitions of AI companies (Salesforce-Cresta vs Nvidia-Hugging Face). Different buyer, target and fact."
+  },
+  {
+   "a": "pap-0008",
+   "b": "pap-0078",
+   "noul": 0.56,
+   "verdict": "distinct",
+   "note": "ResNet winning ILSVRC 2015 vs which paper first claimed to beat the 5.1% human error figure (Delving Deep into Rectifiers). Same year and dataset, different fact."
+  },
+  {
+   "a": "pap-0075",
+   "b": "tec-0035",
+   "noul": 0.41,
+   "verdict": "related",
+   "note": "SwiGLU definition vs Shazeer GLU paper crediting divine benevolence. Different fact."
+  },
+  {
+   "a": "pap-0074",
+   "b": "tec-0034",
+   "noul": 0.22,
+   "verdict": "related",
+   "note": "What RoPE solves vs how RoPE injects position (rotation of queries and keys versus sinusoidal, learned-bias and ALiBi alternatives)."
+  },
+  {
+   "a": "con-0073",
+   "b": "tec-0046",
+   "noul": 0.26,
+   "verdict": "related",
+   "note": "What speculative decoding does vs the guarantee it gives (output distribution identical to the large model). Different fact, same topic."
+  },
+  {
+   "a": "con-0077",
+   "b": "tec-0016",
+   "noul": 0.2,
+   "verdict": "related",
+   "note": "GQA with one group equals MQA vs what GQA changes in general. Related, not the same question; kept both."
   }
  ]
 }
