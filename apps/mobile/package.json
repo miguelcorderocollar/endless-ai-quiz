@@ -19,7 +19,7 @@
     "lint": "eslint --config eslint.config.mjs --max-warnings 0 src"
   },
   "dependencies": {
-    "@convex-dev/auth": "0.0.96",
+    "@convex-dev/auth": "2.1.0",
     "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
     "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
     "@expo-google-fonts/instrument-serif": "^0.4.1",
