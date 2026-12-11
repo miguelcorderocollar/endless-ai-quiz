@@ -48,11 +48,29 @@ export function releaseGuardProblem(env: BuildEnv): string | null {
   return null;
 }
 
+/**
+ * The development variant (docs/android-dev-loop.md, PR #209): its own Android
+ * package, iOS bundle id, name and scheme, so a development build installs
+ * beside the Play or preview build instead of replacing it (they are signed
+ * differently, so Android would otherwise remove one to install the other).
+ * Selected with `APP_VARIANT=development`; the `development` EAS profile sets it.
+ */
+export function applyVariant(config: ExpoConfig, variant: string | undefined): ExpoConfig {
+  if (variant !== "development") return config;
+  return {
+    ...config,
+    name: `${config.name} (dev)`,
+    scheme: `${String(config.scheme)}-dev`,
+    ios: { ...config.ios, bundleIdentifier: `${config.ios?.bundleIdentifier}.dev` },
+    android: { ...config.android, package: `${config.android?.package}.dev` },
+  };
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const problem = releaseGuardProblem({
     EAS_BUILD_PROFILE: process.env.EAS_BUILD_PROFILE,
     EXPO_PUBLIC_CONVEX_URL: process.env.EXPO_PUBLIC_CONVEX_URL,
   });
   if (problem) throw new Error(`[release guard] ${problem}`);
-  return config as ExpoConfig;
+  return applyVariant(config as ExpoConfig, process.env.APP_VARIANT);
 };

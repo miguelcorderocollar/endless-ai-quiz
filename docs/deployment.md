@@ -330,7 +330,7 @@ an update `channel` itself, so a profile never inherits a backend:
 | `preview` | release APK, internal distribution | `careful-salmon-552` | `preview` |
 | `production` | AAB for Play | `moonlit-blackbird-812` | `production` |
 
-`app.config.ts` runs when EAS evaluates the project and throws if `production`
+`app.config.ts` also gives the `development` profile (`APP_VARIANT=development`) its own application id, `com.endlessai.quiz.dev`, name "Endless AI Quiz (dev)" and scheme `endlessai-dev`, so a development build installs beside the Play or preview build (proposal in `docs/android-dev-loop.md`, PR #209; revert this commit to drop it). It runs when EAS evaluates the project and throws if `production`
 does not carry the production URL or another profile carries it, so a stray EAS
 environment variable cannot change the backend silently. The URL is public client
 config, not a secret, which is why it is committed in `eas.json`.

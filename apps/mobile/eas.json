@@ -21,6 +21,7 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
+        "APP_VARIANT": "development",
         "EXPO_PUBLIC_CONVEX_URL": "https://careful-salmon-552.convex.cloud"
       },
       "android": {
