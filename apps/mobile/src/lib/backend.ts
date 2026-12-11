@@ -1,5 +1,7 @@
 import { ConvexReactClient } from "convex/react";
 
+import { isDevDeploymentUrl } from "./deploymentHost";
+
 /**
  * The Convex deployment this build talks to.
  *
@@ -16,8 +18,6 @@ import { ConvexReactClient } from "convex/react";
  */
 const url = process.env.EXPO_PUBLIC_CONVEX_URL;
 
-const DEV_DEPLOYMENT_HOST = /\.convex\.cloud$/;
-
 export function backendUrl(): string | null {
   return url && url.length > 0 ? url : null;
 }
@@ -29,7 +29,7 @@ export function backendUrl(): string | null {
  */
 export function assertDeployable(): void {
   if (!url) return;
-  if (!__DEV__ && DEV_DEPLOYMENT_HOST.test(url)) {
+  if (!__DEV__ && isDevDeploymentUrl(url)) {
     console.error(
       "[backend] EXPO_PUBLIC_CONVEX_URL points at a dev deployment in a release " +
         `build (${url}). Do not ship this APK.`,
