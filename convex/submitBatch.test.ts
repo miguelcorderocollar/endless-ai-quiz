@@ -10,6 +10,7 @@ import schema from "./schema";
 import { ANSWER_BUCKET_CAPACITY, rateLimiter } from "./rateLimits";
 import { RESET_BATCH } from "./lib/history";
 import { HISTOGRAM_MIN_ANSWERS, getProgress, readHistogram, shardFor } from "./lib/rollups";
+import { getKeyRow, upsertKey } from "./lib/questionKeys";
 import { submitAnswers, type SubmitItem } from "./lib/submit";
 import { SUBMIT_BATCH_MAX } from "../src/lib/answers/outboxCore";
 import { STARTING_ELO, authoredQuestionRating, scoreAnswer, scoreQuestion } from "../src/lib/quiz/elo";
@@ -32,7 +33,12 @@ const publicId = (i: number) => `con-${String(i).padStart(4, "0")}`;
 /** Question i's answer is "yes", its difficulty cycles 1 to 4. */
 const FRESH = "2026-01-01";
 
-async function setup() {
+/**
+ * `keys: false` is a deployment where no publish has filled `questionKeys` yet:
+ * grading falls back to the `questions` rows (#239). The default is the state
+ * `questions:sync` leaves, one key row per question.
+ */
+async function setup({ keys = true }: { keys?: boolean } = {}) {
   const t = convexTest(schema, modules);
   rateLimiterTest.register(t);
   const questionIds = await t.run(async (ctx) => {
@@ -43,6 +49,7 @@ async function setup() {
         category: i % 2 ? "concepts" : "history", difficulty: 1 + (i % 4), explanation: "Fixture",
         source: { kind: "none" }, tags: [], addedAt: FRESH, status: "published", updatedAt: 1,
       }));
+      if (keys) await upsertKey(ctx, (await ctx.db.get(ids.at(-1)!))!);
     }
     return ids;
   });
@@ -51,6 +58,14 @@ async function setup() {
     return { userId, authed: t.withIdentity({ subject: userId }) };
   };
   return { t, questionIds, newUser, ...(await newUser()) };
+}
+
+/** What `questions:prune` does to one question: the row and its grading key (#239). */
+async function archive(ctx: MutationCtx, questionId: string) {
+  const q = await ctx.db.query("questions").withIndex("by_questionId", (x) => x.eq("questionId", questionId)).unique();
+  await ctx.db.patch(q!._id, { status: "archived" });
+  const key = await getKeyRow(ctx, questionId);
+  if (key) await ctx.db.patch(key._id, { status: "archived" });
 }
 
 /** Item `i` (1-based question), right unless `i` is a multiple of 3. */
@@ -107,6 +122,8 @@ type Counts = {
   readsByTable: Record<string, number>;
   /** Writes to `questionStats` (an insert or a patch), the table #33 adds. */
   questionStatsWrites: number;
+  /** Writes to `userProgress`, the row a batch must write once (#239). */
+  progressWrites: number;
 };
 
 /**
@@ -116,7 +133,7 @@ type Counts = {
  * through `runMutation` into the component's own tables, counted apart.
  */
 function counted(ctx: MutationCtx): { ctx: MutationCtx; counts: Counts } {
-  const counts: Counts = { reads: 0, queries: 0, writes: 0, componentCalls: 0, readsByTable: {}, questionStatsWrites: 0 };
+  const counts: Counts = { reads: 0, queries: 0, writes: 0, componentCalls: 0, readsByTable: {}, questionStatsWrites: 0, progressWrites: 0 };
   const read = (table: string, n: number) => {
     counts.reads += n;
     counts.readsByTable[table] = (counts.readsByTable[table] ?? 0) + n;
@@ -156,6 +173,7 @@ function counted(ctx: MutationCtx): { ctx: MutationCtx; counts: Counts } {
           counts.writes++;
           const first = String(a[0]);
           if (first === "questionStats" || target.normalizeId("questionStats", first)) counts.questionStatsWrites++;
+          if (first === "userProgress" || target.normalizeId("userProgress", first)) counts.progressWrites++;
           return value.apply(target, a);
         };
       }
@@ -252,11 +270,7 @@ describe("answers.submitBatch", () => {
 
   it("records only the valid items of a mixed batch, and never fails it (#57)", async () => {
     const { t, authed, userId } = await setup();
-    await t.run(async (ctx) => {
-      const archived = await ctx.db.query("questions")
-        .withIndex("by_questionId", (q) => q.eq("questionId", publicId(5))).unique();
-      await ctx.db.patch(archived!._id, { status: "archived" });
-    });
+    await t.run((ctx) => archive(ctx, publicId(5)));
     const out = await authed.mutation(api.answers.submitBatch, {
       items: [
         item(1),
@@ -329,10 +343,7 @@ describe("answers.submitBatch", () => {
     const batch = [item(1, "a"), item(2, "b")];
     await authed.mutation(api.answers.submitBatch, { items: batch });
     await t.run(async (ctx) => {
-      for (const id of [publicId(1), publicId(2)]) {
-        const q = await ctx.db.query("questions").withIndex("by_questionId", (x) => x.eq("questionId", id)).unique();
-        await ctx.db.patch(q!._id, { status: "archived" });
-      }
+      for (const id of [publicId(1), publicId(2)]) await archive(ctx, id);
     });
     const out = await authed.mutation(api.answers.submitBatch, { items: [...batch, item(1, "new")] });
     expect(out.results.map((r) => r.status)).toEqual(["deduped", "deduped", "rejected"]);
@@ -494,17 +505,20 @@ describe("a long history", () => {
     const big = await measure(t, long.userId, items(1, 10));
     for (const m of [small, big]) {
       expect(m.outcome.results.every((r) => r.status === "recorded")).toBe(true);
-      // Per item: its question and its replay lookup (a miss), and per touched
-      // question its questionStats row (#33). Then userStats, userProgress (read,
-      // then read back) and at most the two histogram shard docs.
-      expect(m.counts.reads).toBeLessThanOrEqual(10 + 10 + 1 + 3 + 2);
-      // Index lookups issued: a question and a replay per item, a questionStats
+      // Per item: its grading key (#239; the replay lookup is a miss and reads
+      // nothing), and per touched question its questionStats row (#33). Then
+      // userStats, userProgress (read once, not read back) and at most the two
+      // histogram shard docs.
+      expect(m.counts.reads).toBeLessThanOrEqual(10 + 10 + 1 + 1 + 2);
+      // Index lookups issued: a key and a replay per item, a questionStats
       // row per touched question, then the rollups.
-      expect(m.counts.queries).toBeLessThanOrEqual(10 + 10 + 10 + 1 + 3 + 2);
+      expect(m.counts.queries).toBeLessThanOrEqual(10 + 10 + 10 + 1 + 1 + 2);
       // Per item: one event, and per touched question one questionStats write.
-      // Then userStats, userProgress, and a histogram move (two shard patches
-      // and the slot on progress) when the bin changes.
-      expect(m.counts.writes).toBeLessThanOrEqual(10 + 10 + 1 + 1 + 3);
+      // Then userStats, userProgress once (the histogram slot rides in its
+      // patch) and, when the bin changes, the two shard patches.
+      expect(m.counts.writes).toBeLessThanOrEqual(10 + 10 + 1 + 1 + 2);
+      expect(m.counts.progressWrites).toBe(1);
+      expect(m.counts.readsByTable["questions"] ?? 0).toBe(0);
       expect(m.counts.questionStatsWrites).toBe(10);
       // Not one event was read: the history is never on the path.
       expect(m.counts.readsByTable["answerEvents"] ?? 0).toBe(0);
@@ -520,6 +534,106 @@ describe("a long history", () => {
     expect(big.counts.reads - bigHist).toBe(small.counts.reads - smallHist);
     expect(big.counts.questionStatsWrites).toBe(small.counts.questionStatsWrites);
     expect(big.counts.componentCalls).toBe(small.counts.componentCalls);
+  });
+});
+
+describe("grading reads the slim key row (#239)", () => {
+  /** What a batch records, with the ids that vary per account stripped. */
+  const shape = (out: Awaited<ReturnType<typeof measure>>["outcome"]) => JSON.stringify(out);
+
+  it("reads one key row per distinct question and no questions row", async () => {
+    const { t, userId } = await setup();
+    const batch = [...items(1, 6), item(1, "again-1"), item(2, "again-2")];
+    const m = await measure(t, userId, batch);
+    expect(m.outcome.results.every((r) => r.status === "recorded")).toBe(true);
+    expect(m.counts.readsByTable["questionKeys"]).toBe(6);
+    expect(m.counts.readsByTable["questions"] ?? 0).toBe(0);
+  });
+
+  it("falls back to the questions row while an id has no key, and records the same answers", async () => {
+    const keyed = await setup();
+    const bare = await setup({ keys: false });
+    const batch = items(1, 10);
+    const a = await measure(keyed.t, keyed.userId, batch);
+    const b = await measure(bare.t, bare.userId, batch);
+    expect(b.counts.readsByTable["questionKeys"] ?? 0).toBe(0);
+    expect(b.counts.readsByTable["questions"]).toBe(10);
+    expect(shape(b.outcome)).toBe(shape(a.outcome));
+    // The same event shape either way, pointing at the questions row.
+    const view = (e: Doc<"answerEvents">, ids: Id<"questions">[]) => ({
+      q: ids.indexOf(e.questionId), correct: e.correct, ratingBefore: e.ratingBefore, ratingAfter: e.ratingAfter,
+      category: e.category, difficulty: e.difficulty, eventId: e.eventId,
+    });
+    const [ea, eb] = [await eventsOf(keyed.t, keyed.userId), await eventsOf(bare.t, bare.userId)];
+    expect(eb.map((e) => view(e, bare.questionIds))).toEqual(ea.map((e) => view(e, keyed.questionIds)));
+    expect(ea.every((e) => e.questionId !== undefined && keyed.questionIds.includes(e.questionId))).toBe(true);
+    expect(eb.every((e) => bare.questionIds.includes(e.questionId))).toBe(true);
+  });
+
+  it("mixes: an id with a key is read from it, one without from its question", async () => {
+    const { t, authed, userId } = await setup();
+    await t.run(async (ctx) => {
+      const key = await getKeyRow(ctx, publicId(2));
+      await ctx.db.delete(key!._id);
+    });
+    const m = await measure(t, userId, items(1, 3));
+    expect(m.outcome.results.map((r) => r.status)).toEqual(["recorded", "recorded", "recorded"]);
+    expect(m.counts.readsByTable["questionKeys"]).toBe(2);
+    expect(m.counts.readsByTable["questions"]).toBe(1);
+    // Questions 1 and 3 are graded by their key, question 2 by its row: all still the "yes" answer.
+    expect((await eventsOf(t, userId)).map((e) => e.correct)).toEqual([true, true, false]);
+    void authed;
+  });
+
+  it("an archived key rejects the item without reading the question", async () => {
+    const { t, userId } = await setup();
+    await t.run((ctx) => archive(ctx, publicId(1)));
+    const m = await measure(t, userId, [item(1), item(2)]);
+    expect(m.outcome.results.map((r) => r.status)).toEqual(["rejected", "recorded"]);
+    expect(m.counts.readsByTable["questions"] ?? 0).toBe(0);
+  });
+
+  it("a question with no key that is archived is rejected too, and an unknown id", async () => {
+    const { t, userId } = await setup({ keys: false });
+    await t.run(async (ctx) => {
+      const q = await ctx.db.query("questions").withIndex("by_questionId", (x) => x.eq("questionId", publicId(1))).unique();
+      await ctx.db.patch(q!._id, { status: "archived" });
+    });
+    const m = await measure(t, userId, [item(1), item(2), { ...item(3), questionId: "con-9999" }]);
+    expect(m.outcome.results.map((r) => r.status)).toEqual(["rejected", "recorded", "rejected"]);
+  });
+
+  it("grades by the key's answer: the key is what a publish keeps in step", async () => {
+    const { t, userId } = await setup();
+    // A key for a question whose answer changed ("no" now), as `sync` leaves it.
+    await t.run(async (ctx) => {
+      const q = await ctx.db.query("questions").withIndex("by_questionId", (x) => x.eq("questionId", publicId(1))).unique();
+      await ctx.db.patch(q!._id, { answer: "no" });
+      await upsertKey(ctx, (await ctx.db.get(q!._id))!);
+    });
+    const m = await measure(t, userId, [item(1)]);
+    expect(m.outcome.results[0]).toMatchObject({ status: "recorded", correct: false });
+  });
+});
+
+describe("a batch writes userProgress once, with the slot in the same patch (#239)", () => {
+  it("through submitAnswers, with and without a bin move", async () => {
+    const { t, userId } = await setup();
+    // 19 answers placed: the batch crosses the bar and enters the histogram.
+    await place(t, userId, HISTOGRAM_MIN_ANSWERS - 1);
+    const entering = await measure(t, userId, items(1, 10));
+    expect(entering.counts.progressWrites).toBe(1);
+    const entered = (await progressOf(t, userId))!;
+    expect(entered.histogramSlot).toEqual({ shard: shardFor(userId), bucket: bucketForRating(entering.outcome.rating) });
+    expect((await histogram(t)).total).toBe(1);
+
+    // Another batch: one write whether or not the bin changed, and the slot follows the rating.
+    const next = await measure(t, userId, items(11, 10));
+    expect(next.counts.progressWrites).toBe(1);
+    const moved = (await progressOf(t, userId))!;
+    expect(moved.histogramSlot).toEqual({ shard: shardFor(userId), bucket: bucketForRating(next.outcome.rating) });
+    expect((await histogram(t)).total).toBe(1);
+    expect(moved.recent).toHaveLength(20);
   });
 });
 

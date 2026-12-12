@@ -3,7 +3,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { ConvexHttpClient } from "convex/browser";
 import { type FunctionReference, getFunctionName } from "convex/server";
 
-import { DEFAULT_BATCH_SIZE, SUBMIT_BATCH_MAX } from "../src/lib/answers/outboxCore.js";
+import { SUBMIT_BATCH_MAX } from "../src/lib/answers/outboxCore.js";
+import { serverCountOf } from "../src/lib/quiz/progress.js";
 import { publishedOnly } from "../src/lib/content/read.js";
 import { api } from "../convex/_generated/api.js";
 import { Fail, UsageError, intFlag, parseCli, runMain } from "./lib/cli.mts";
@@ -36,7 +37,7 @@ import {
  * RUN. Creates N throwaway password accounts on the DEV deployment
  * (`loadtest-<run>-<n>@example.invalid`) and plays each through the app's own
  * calls: the sign-up sync, then S sessions of K answers sent through
- * `answers:submitBatch` in chunks of B (the outbox's `DEFAULT_BATCH_SIZE`), each
+ * `answers:submitBatch` in chunks of B (the outbox's `SUBMIT_BATCH_MAX`, 25, by default), each
  * followed by a profile open (the seven queries `useProfileData` makes). The
  * phases run one after another with an idle gap between them, so the server's
  * log can be split by time. It then deletes the accounts through
@@ -159,7 +160,18 @@ class Recorder {
   }
 }
 
-type Player = { email: string; client: ConvexHttpClient; picks: BankQuestion[] };
+type Player = {
+  email: string;
+  client: ConvexHttpClient;
+  picks: BankQuestion[];
+  /**
+   * The server answer count the player's done list is known to match, as the
+   * app keeps it (`apps/mobile/src/lib/doneSync.ts`, #239). Unset until the
+   * list is first read; the launch skips `progress:doneIds` while `myStats`
+   * says the count has not moved.
+   */
+  doneSynced?: number;
+};
 
 async function signIn(url: string, email: string, flow: "signUp" | "signIn", recorder?: Recorder): Promise<ConvexHttpClient> {
   const guest = new ConvexHttpClient(url);
@@ -179,7 +191,9 @@ async function signIn(url: string, email: string, flow: "signUp" | "signIn", rec
  * What the app sends when it starts with a stored session (`ClaimOnSignIn` →
  * `syncOnSignIn`): its latch is a ref, so every launch runs it, not only the
  * first. A new account has no stats to claim, so the existing-account branch
- * reads its stats and its done list.
+ * reads its stats and then its done list, unless the count in `myStats` is the
+ * one the device's list was last known to match (#239): this single-device
+ * player's own answers keep it matching, so only its first launch reads the list.
  */
 async function launch(player: Player, recorder: Recorder): Promise<void> {
   const { client } = player;
@@ -190,8 +204,12 @@ async function launch(player: Player, recorder: Recorder): Promise<void> {
   recorder.count(api.users.claimProgress);
   await client.mutation(api.users.claimProgress, { rating: 1000, answered: 0, correct: 0 });
   recorder.count(api.answers.myStats);
+  const stats = await client.query(api.answers.myStats, {});
+  const count = stats ? serverCountOf(stats) : undefined;
+  if (count !== undefined && count === player.doneSynced) return;
   recorder.count(api.progress.doneIds);
-  await Promise.all([client.query(api.answers.myStats, {}), client.query(api.progress.doneIds, {})]);
+  await client.query(api.progress.doneIds, {});
+  if (count !== undefined) player.doneSynced = count;
 }
 
 /** One session's answers, flushed in chunks the way `runDrain` sends them. */
@@ -219,6 +237,12 @@ async function play(
       try {
         const reply = await player.client.mutation(api.answers.submitBatch, { items: chunk });
         for (const result of reply.results) recorder.bump(result.status);
+        // The app's rule (`drainReconcile.ts`): the stored count follows this
+        // device's own answers, and only when they explain the server's count.
+        const recorded = reply.results.filter((r) => r.status === "recorded").length;
+        if (player.doneSynced !== undefined && reply.serverAnswered === player.doneSynced + recorded && recorded > 0) {
+          player.doneSynced = reply.serverAnswered;
+        }
         break;
       } catch (e) {
         const reason = e instanceof Error && e.message.includes("OptimisticConcurrencyControlFailure") ? "occ" : "error";
@@ -332,7 +356,7 @@ export async function main(argv: string[]): Promise<number> {
   }
   const sessions = intFlag("sessions", values.sessions, 3);
   const answersPerSession = intFlag("answers", values.answers, DEFAULT_ANSWERS_PER_SESSION);
-  const batchSize = Math.min(intFlag("batch-size", values["batch-size"], DEFAULT_BATCH_SIZE), SUBMIT_BATCH_MAX);
+  const batchSize = Math.min(intFlag("batch-size", values["batch-size"], SUBMIT_BATCH_MAX), SUBMIT_BATCH_MAX);
   const gapMs = values["gap-ms"] === undefined ? 4000 : Number(values["gap-ms"]);
   if (!Number.isFinite(gapMs) || gapMs < 0) throw new UsageError(`--gap-ms must be 0 or more, got "${values["gap-ms"]}"`);
 
@@ -367,7 +391,10 @@ export async function main(argv: string[]): Promise<number> {
   let failure: { error: unknown } | null = null;
   try {
     await phase("signup", async () => {
-      await pool(planned, concurrency, async (email) => {
+      // One at a time whatever `--concurrency` says: every sign-up charges the
+      // one `signUpGlobal` rate-limit document, so five at once conflict on it
+      // and the loser fails. Sign-up is not what the concurrency is testing.
+      await pool(planned, 1, async (email) => {
         const client = await signIn(url, email, "signUp", recorder);
         emails.push(email);
         // Each player's questions are distinct across sessions, as the draw's done list makes them.

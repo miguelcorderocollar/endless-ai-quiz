@@ -161,6 +161,7 @@ Keep the browser suite worth running:
 - A push to `main` ships the whole `convex/` directory to production, so a staged change
   in any function file rides along with the one you meant to push.
 - `content/questions/*.json` is the source of truth; Convex holds the published questions (one doc per questionId).
+- Grading reads `questionKeys`, a slim derived table (answer, category, difficulty, status) that `questions:sync` and `prune` keep in step (#239). It falls back to `questions` while a key is missing, so it is safe to deploy first; run `npx tsx scripts/publish.mts` on each deployment afterwards to fill it (`questions:keysDrift` reads the gap). Never write a question row without going through `sync`.
 - Backups and restore: `docs/backups.md`. Restore into dev only; never import into `moonlit-blackbird-812` without a written reason. Backup ZIPs hold user emails, so keep them under `/tmp`, never in the repo, and never as a plaintext artifact (the repo is public).
 - Never commit `.env.local` (`CONVEX_DEPLOYMENT`, `NEXT_PUBLIC_CONVEX_URL`) or any deploy key.
 

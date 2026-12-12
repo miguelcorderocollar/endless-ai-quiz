@@ -22,6 +22,7 @@ import { hydrateBank, refreshRemoteBank } from "@/lib/localBank";
 import { assertDeployable, convexClient } from "@/lib/backend";
 import { startNetworkListener } from "@/lib/network";
 import { hydrateOutbox } from "@/lib/outbox";
+import { hydrateDoneSync } from "@/lib/doneSync";
 import { hydrateCaches } from "@/lib/profileCache";
 import { hydrateProgress } from "@/lib/progress";
 import { hydrateStatsCaches } from "@/lib/statsCache";
@@ -80,6 +81,7 @@ export default function RootLayout() {
       hydrateProgress(),
       hydrateOutbox(),
       hydrateCaches(),
+      hydrateDoneSync(),
       hydrateStatsCaches(),
       hydrateBank(),
     ]).then(() => {

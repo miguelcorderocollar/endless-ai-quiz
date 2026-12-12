@@ -238,3 +238,124 @@ describe("syncOnSignIn (#215)", () => {
     expect(progress.getProgress().answered).toBe(40);
   });
 });
+
+describe("syncOnSignIn skips the done-list read when the count has not moved (#239)", () => {
+  const ada = { displayName: "Ada", handle: "ada", role: "user", isAnonymous: false };
+  const handlers = (over: Record<string, unknown> = {}) => ({
+    "users:ensureProfile": {},
+    "users:me": ada,
+    "users:claimProgress": { seeded: false },
+    "answers:myStats": stats({ seeded: false, answered: 30, serverAnswered: 30 }),
+    "progress:doneIds": ["con-0001", "con-0003"],
+    ...over,
+  });
+  /** A client that records which functions the sync called. */
+  function spying(h: Record<string, unknown>) {
+    const calls: string[] = [];
+    const call = async (ref: unknown) => {
+      const name = getFunctionName(ref as FunctionReference<"query" | "mutation">);
+      calls.push(name);
+      const out = h[name];
+      if (out instanceof Error) throw out;
+      return out;
+    };
+    return { client: { mutation: call, query: call } as never, calls };
+  }
+
+  it("reads the list the first time, and stores the count it matches", async () => {
+    const { progress, account } = await load();
+    const doneSync = await import("./doneSync");
+    const { client, calls } = spying(handlers());
+    await account.syncOnSignIn(client);
+    expect(calls).toContain("progress:doneIds");
+    expect(progress.getProgress().completed).toEqual(["con-0001", "con-0003"]);
+    expect(doneSync.readDoneSyncCount("ada")).toBe(30);
+  });
+
+  it("skips the read when myStats says the count is the one stored, and keeps the device's list", async () => {
+    const { progress, account } = await load();
+    const doneSync = await import("./doneSync");
+    await account.syncOnSignIn(spying(handlers()).client);
+    // The device then answers: its list grows, its count follows the drains.
+    progress.updateProgress({ ...progress.getProgress(), completed: ["con-0001", "con-0003", "con-0005"] });
+
+    const second = spying(handlers({ "progress:doneIds": new Error("must not be read") }));
+    await account.syncOnSignIn(second.client);
+    expect(second.calls).not.toContain("progress:doneIds");
+    expect(second.calls).toContain("answers:myStats");
+    expect(progress.getProgress()).toMatchObject({ rating: 1000, answered: 30, serverAnswered: 30 });
+    expect(progress.getProgress().completed.sort()).toEqual(["con-0001", "con-0003", "con-0005"]);
+    expect(doneSync.readDoneSyncCount("ada")).toBe(30);
+  });
+
+  it("reads the list when the count moved, which means another device played", async () => {
+    const { progress, account } = await load();
+    await account.syncOnSignIn(spying(handlers()).client);
+    const moved = spying(handlers({
+      "answers:myStats": stats({ seeded: false, answered: 34, serverAnswered: 34 }),
+      "progress:doneIds": ["con-0001", "con-0003", "con-0009"],
+    }));
+    await account.syncOnSignIn(moved.client);
+    expect(moved.calls).toContain("progress:doneIds");
+    expect(progress.getProgress().completed).toEqual(["con-0001", "con-0003", "con-0009"]);
+    // And the new count is the one stored now.
+    const { readDoneSyncCount } = await import("./doneSync");
+    expect(readDoneSyncCount("ada")).toBe(34);
+  });
+
+  it("reads the list when the count went down (a reset elsewhere), and for an account it has not synced", async () => {
+    const { account } = await load();
+    await account.syncOnSignIn(spying(handlers()).client);
+    const lower = spying(handlers({ "answers:myStats": stats({ seeded: false, answered: 2, serverAnswered: 2 }) }));
+    await account.syncOnSignIn(lower.client);
+    expect(lower.calls).toContain("progress:doneIds");
+
+    const grace = spying(handlers({
+      "users:me": { ...ada, handle: "grace" },
+      "answers:myStats": stats({ seeded: false, answered: 2, serverAnswered: 2 }),
+    }));
+    await account.syncOnSignIn(grace.client);
+    expect(grace.calls).toContain("progress:doneIds");
+  });
+
+  it("never skips without a handle from this sync, or without stats", async () => {
+    const { account } = await load();
+    await account.syncOnSignIn(spying(handlers()).client);
+    for (const over of [{ "users:me": null }, { "users:me": new Error("offline") }, { "answers:myStats": null }]) {
+      const run = spying(handlers(over));
+      await account.syncOnSignIn(run.client);
+      expect(run.calls).toContain("progress:doneIds");
+    }
+  });
+
+  it("still merges the correct answers queued for this account into the kept list", async () => {
+    const { progress, account } = await load();
+    const outbox = await import("./outbox");
+    const { localBank } = await import("./localBank");
+    const [right, wrong] = localBank();
+    await account.syncOnSignIn(spying(handlers()).client);
+    progress.updateProgress({ ...progress.getProgress(), completed: ["con-0001"] });
+    outbox.enqueueAnswer({ eventId: "e1", questionId: right!.id, picked: right!.answer, account: "ada", at: 1 });
+    outbox.enqueueAnswer({
+      eventId: "e2", questionId: wrong!.id, picked: wrong!.options.find((o) => o !== wrong!.answer)!, account: "ada", at: 2,
+    });
+    const run = spying(handlers());
+    await account.syncOnSignIn(run.client);
+    expect(run.calls).not.toContain("progress:doneIds");
+    expect(progress.getProgress().completed.sort()).toEqual(["con-0001", right!.id].sort());
+  });
+
+  it("forgets every count on sign-out, and the account's on a reset", async () => {
+    const { account } = await load();
+    const { readDoneSyncCount } = await import("./doneSync");
+    await account.syncOnSignIn(spying(handlers()).client);
+    account.forgetProfile();
+    expect(readDoneSyncCount("ada")).toBeUndefined();
+    const again = spying(handlers());
+    await account.syncOnSignIn(again.client);
+    expect(again.calls).toContain("progress:doneIds");
+
+    await account.resetProgress(spying({ "users:resetProgress": null }).client);
+    expect(readDoneSyncCount("ada")).toBeUndefined();
+  });
+});

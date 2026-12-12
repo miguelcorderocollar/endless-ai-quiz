@@ -407,15 +407,22 @@ Designed now so nothing blocks them, built after the global leaderboard.
 - Later candidates on the same tables: weekly challenge (#9), async matches
   (#13).
 
-## Free-tier budget (measured 2026-12-12)
+## Free-tier budget (measured 2026-12-12; phase 1 re-measured 2026-12-12)
 
 Measured on the dev deployment with `scripts/loadtest.mts` (#103, procedure and
 limits in [`load-test.md`](load-test.md)): 12 to 20 throwaway accounts played
 the app's own calls, and every execution's calls and database I/O were read from
 the Convex function log (`usageStats`), the accounting the dashboard bills from.
-Dev ran the code of #237 (the profile reads the rollups) on top of the batched
-outbox (#233), as of `4b7fcd7`. Guests make **zero** Convex calls, so only
-signed-in app sessions count.
+The first run (the baseline, run 3) ran the code of #237 (the profile reads the
+rollups) on top of the batched outbox (#233), as of `4b7fcd7`. The tables below
+are **phase 1 of the I/O plan (#239)**, re-measured on 2026-12-12 with the same
+command as the baseline (`--players 12 --sessions 10 --concurrency 1`) on dev
+code at `wp2/239-phase1-io` (deployed 19:33 UTC): batches of 25, one
+`userProgress` write per batch, grading from `questionKeys`, and the launch
+skipping `progress:doneIds` once the count it matches is known. Phase 1 also
+includes #245 (16 histogram shards), which the baseline predates and which makes
+`stats:distribution` read 18 documents instead of 3 (+4.4 KB a profile open).
+Guests make **zero** Convex calls, so only signed-in app sessions count.
 
 Limits (the free plan, convex.dev/pricing, checked 2026-12-12): 1,000,000
 function calls, 1 GB database I/O, 0.5 GB database storage a month. A hard cap on
@@ -423,27 +430,28 @@ the free plan; Starter bills overage ($2.20 per extra 1M calls, $0.22 per extra
 GB of I/O or storage).
 
 **One app session** is a launch sync (`ensureProfile`, `me`, `claimProgress`,
-`myStats`, `progress:doneIds`), 20 answers sent as two `submitBatch` calls of 10
-(the outbox's size) and one profile open (`me`, `myStats`, `progress:profile`,
-`stats:distribution`). The cost grows with the player's history, because
-`submitBatch` reads and rewrites the whole `userProgress` document.
+`myStats`, and `progress:doneIds` only while the account's count has moved or was
+never read), 20 answers sent as one `submitBatch` call (the outbox flushes at 25,
+`SUBMIT_BATCH_MAX`) and one profile open (`me`, `myStats`, `progress:profile`,
+`stats:distribution`). The cost still grows with the player's history, because
+`submitBatch` reads and rewrites the whole `userProgress` document once.
 
-| Per player | Calls | Database I/O | Storage |
-|---|---:|---:|---:|
-| Sign-up, once | 3 | 2.6 KB | 2.5 KB (rows) |
-| Session 1 (answers 1–20) | 11.3 | 57 KB | 13.4 KB (answers) |
-| Session 5 (answers 81–100) | 11.3 | 137 KB | 13.4 KB |
-| Session 10 (answers 181–200) | 11.3 | 175 KB | 13.4 KB |
-| A 10-session month, in all | 116 | 1.3 MB | 153 KB |
+| Per player | Calls | Database I/O, phase 1 | Before (run 3) | Storage |
+|---|---:|---:|---:|---:|
+| Sign-up, once | 3 | 2.6 KB | 2.6 KB | 2.5 KB (rows) |
+| Session 1 (answers 1–20) | 10.3 | 38 KB | 57 KB | 13.4 KB (answers) |
+| Session 5 (answers 81–100) | 9.3 | 76 KB | 137 KB | 13.4 KB |
+| Session 10 (answers 181–200) | 9.3 | 91 KB | 175 KB | 13.4 KB |
+| A 10-session month, in all | 99 | 0.75 MB | 1.3 MB | 153 KB |
 
 A stored answer is 669 B (362 B document, about 307 B of index entries by
 estimate). `userProgress` is 17 KB at 200 answers and is part of the account's
 storage; it stops growing at the 2,100-id cap.
 
-| Month (10 sessions per account) | Calls (1M a month) | I/O (1 GB a month) | Storage added (0.5 GB in all) |
-|---|---:|---:|---:|
-| Normal: 100 app sessions a day, 300 accounts | 35k, **3.5%** | 406 MB, **41%** | 46 MB, **9%** |
-| Viral: 1,000 app sessions a day, 3,000 accounts | 349k, **35%** | 4,058 MB, **406%** | 460 MB, **92%** |
+| Month (10 sessions per account) | Calls (1M a month) | I/O (1 GB a month), phase 1 | I/O before | Storage added (0.5 GB in all) |
+|---|---:|---:|---:|---:|
+| Normal: 100 app sessions a day, 300 accounts | 30k, **3.0%** | 230 MB, **23%** | 406 MB, 41% | 46 MB, **9%** |
+| Viral: 1,000 app sessions a day, 3,000 accounts | 297k, **30%** | 2,297 MB, **230%** | 4,058 MB, 406% | 460 MB, **92%** |
 
 Calls and I/O reset every month; **storage does not, it accumulates**. The
 storage column is what one month adds, so the viral month leaves the tier 92%
@@ -453,20 +461,29 @@ decimal (1 GB = 10^9 B) and `KB` above is 1,024 B; the pricing page does not
 say which GB it means, and if it is 2^30 B the I/O and storage percentages are
 up to 7% too high.
 
-**Capacity at free-tier limits**, at 10 sessions per account: about 86,000
-sessions **a month** on calls and **7,400 a month on database I/O (about 250 a
-day)**; storage holds about 32,600 sessions **in all**, not a month. Database I/O
-is the first monthly meter to fill, as decision 6 predicted, but by a factor of
-six against the estimate this table replaces (20 KB a session, 5 calls):
-`submitBatch` is 84% of a session's I/O, because every batch reads and rewrites
-the 17 KB rollup. A batch of 20 instead of 10 measured 16–31% less I/O on the
-first four sessions. The aggregated output for these claims is in
-[`evidence/103/`](evidence/103/README.md).
+**Capacity at free-tier limits**, at 10 sessions per account: about 101,000
+sessions **a month** on calls and **13,000 a month on database I/O (about 435 a
+day)**, up from 7,400 (250 a day) before phase 1; storage holds about 32,600
+sessions **in all**, not a month. Database I/O is still the first monthly meter
+to fill, as decision 6 predicted, but phase 1 took it from six times the
+estimate this table replaced (20 KB a session, 5 calls) to under four. `submitBatch`
+is still 77% of a session's I/O at session 10 (84% before), because every batch
+reads and rewrites the 17 KB rollup, once now. Where phase 1 saved the 84 KB of
+session 10: the one batch (−77 KB: one rollup round trip instead of two, and
+grading reads 170-byte keys, not 920-byte questions), the launch skipping the
+done list (−12 KB), against the 16 histogram shards the profile now reads
+(+4 KB). Measured 91 KB is above the 85 KB the proposal modelled, almost all of
+it that shard read. A batch of 20 instead of 10 measured 16–31% less I/O on the
+first four sessions before phase 1. An installed APK gets only the server half
+(it still flushes at 10 and reads the done list at every launch). The aggregated
+output for these claims is in [`evidence/103/`](evidence/103/README.md) (the
+baseline) and [`evidence/239/`](evidence/239/README.md) (phase 1).
 
-Two meters project above the 60% trigger in the viral month, so each has a
-follow-up: database I/O (#239) and storage (#240), where the 200-answer prune
-does not help in the first month, and storage accumulates. A third finding is not a meter: concurrent
-batches collide on the single `ratingHistogram` document (#241).
+Two meters still project above the 60% trigger in the viral month (I/O at 230%
+after phase 1, 406% before), so each keeps its follow-up: database I/O (#239) and
+storage (#240), where the 200-answer prune does not help in the first month, and
+storage accumulates. The third finding, concurrent batches colliding on the
+single `ratingHistogram` document, was fixed by #241 (16 shards).
 
 Not covered: reactive re-runs while a screen stays open, token refresh, the
 leaderboard and groups. Pending the owner: dashboard screenshots to confirm the

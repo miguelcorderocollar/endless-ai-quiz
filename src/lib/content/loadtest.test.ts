@@ -11,8 +11,12 @@ const backend = vi.hoisted(() => ({
   accounts: new Set<string>(),
   live: new Set<string>(),
   signUps: 0,
+  signUpsNow: 0,
+  signUpsMax: 0,
   failSignUpAfter: -1,
   deleted: [] as string[],
+  /** Answers each account has recorded, as the server's `userStats` would say. */
+  recorded: new Map<string, number>(),
   batchSizes: [] as number[],
   reject: false,
   failNext: 0,
@@ -41,6 +45,10 @@ vi.mock("convex/browser", async () => {
         if (flow === "signUp") {
           if (backend.failSignUpAfter >= 0 && backend.signUps >= backend.failSignUpAfter) throw new Error("sign-up exploded");
           backend.signUps++;
+          backend.signUpsNow++;
+          backend.signUpsMax = Math.max(backend.signUpsMax, backend.signUpsNow);
+          await new Promise((resolve) => setTimeout(resolve, 1));
+          backend.signUpsNow--;
           backend.accounts.add(email);
           backend.live.add(email);
         } else if (!backend.live.has(email)) {
@@ -62,7 +70,9 @@ vi.mock("convex/browser", async () => {
               ? { status: "rejected", eventId: i.eventId, reason: "unknown_question" }
               : { status: "recorded", eventId: i.eventId },
           );
-          return { results, rating: 1000 };
+          const recorded = (backend.recorded.get(this.as) ?? 0) + results.filter((r) => r.status === "recorded").length;
+          backend.recorded.set(this.as, recorded);
+          return { results, rating: 1000, serverAnswered: recorded };
         }
         if (fn === "users:deleteAccount") {
           if (backend.failDelete) throw new Error("database is on fire");
@@ -74,7 +84,12 @@ vi.mock("convex/browser", async () => {
       async query(ref: never) {
         const fn = this.note(ref);
         if (fn === "stats:distribution") return { count: 7 };
-        return fn === "answers:myStats" ? null : [];
+        if (fn === "answers:myStats") {
+          // No stats row until the first answer, as on the server.
+          const count = backend.recorded.get(this.as);
+          return count === undefined ? null : { answered: count, serverAnswered: count };
+        }
+        return [];
       }
     },
   };
@@ -106,8 +121,11 @@ beforeEach(() => {
   backend.accounts.clear();
   backend.live.clear();
   backend.signUps = 0;
+  backend.signUpsNow = 0;
+  backend.signUpsMax = 0;
   backend.failSignUpAfter = -1;
   backend.deleted.length = 0;
+  backend.recorded.clear();
   backend.batchSizes.length = 0;
   backend.reject = false;
   backend.failNext = 0;
@@ -174,9 +192,12 @@ describe("a run", () => {
     expect(report.emails.every((e: string) => /^loadtest-[a-z0-9]+-\d+@example\.invalid$/.test(e))).toBe(true);
     expect(report.phases.map((p: { name: string }) => p.name)).toEqual(["signup", "s1-launch", "s1-play", "s1-profile", "s2-launch", "s2-play", "s2-profile"]);
 
-    // 20 answers go as two batches of the outbox's default size of 10.
-    expect(backend.batchSizes).toEqual(Array(12).fill(10));
-    expect(report.clientCalls["s1-play"]).toEqual({ "answers:submitBatch": 6 });
+    // 20 answers go as one batch of the outbox's size, SUBMIT_BATCH_MAX (#239).
+    expect(backend.batchSizes).toEqual(Array(6).fill(20));
+    expect(report.batchSize).toBe(25);
+    expect(report.clientCalls["s1-play"]).toEqual({ "answers:submitBatch": 3 });
+    // The first launch has no stats, and the second is the first to know a count: both read the list.
+    expect(report.clientCalls["s1-launch"]?.["progress:doneIds"]).toBe(3);
     expect(report.clientCalls["s2-launch"]).toEqual({
       "users:ensureProfile": 3, "users:me": 3, "users:claimProgress": 3, "answers:myStats": 3, "progress:doneIds": 3,
     });
@@ -192,6 +213,27 @@ describe("a run", () => {
     expect(report.cleanedUp).toBe(true);
     expect(backend.urls.every((u) => u === DEV_URL)).toBe(true);
     expect(lines.join("\n")).toContain("deleted 3 of 3 accounts");
+  });
+
+  it("skips the done-list read at launch once the count it matches is known, as the app does (#239)", async () => {
+    quiet();
+    const out = join(dir(), "run.json");
+    await main(["--players", "2", "--sessions", "4", "--gap-ms", "0", "--out", out]);
+    const { clientCalls } = JSON.parse(readFileSync(out, "utf8"));
+    expect(clientCalls["s1-launch"]["progress:doneIds"]).toBe(2);
+    expect(clientCalls["s2-launch"]["progress:doneIds"]).toBe(2);
+    // From the third launch the player's own answers have kept the count current.
+    for (const phase of ["s3-launch", "s4-launch"]) {
+      expect(clientCalls[phase]["progress:doneIds"]).toBeUndefined();
+      expect(clientCalls[phase]["answers:myStats"]).toBe(2);
+    }
+  });
+
+  it("signs players up one at a time, whatever the concurrency (signUpGlobal, #239)", async () => {
+    quiet();
+    await main(["--players", "6", "--sessions", "1", "--answers", "5", "--concurrency", "5", "--gap-ms", "0"]);
+    expect(backend.signUps).toBe(6);
+    expect(backend.signUpsMax).toBe(1);
   });
 
   it("caps a batch at what the server accepts", async () => {
@@ -227,7 +269,7 @@ describe("a run", () => {
       await run;
       const report = JSON.parse(readFileSync(out, "utf8"));
       expect(report.outcomes).toEqual({ failed_occ: 2, recorded: 20 });
-      expect(report.clientCalls["s1-play"]["answers:submitBatch"]).toBe(4);
+      expect(report.clientCalls["s1-play"]["answers:submitBatch"]).toBe(3); // one batch of 20, sent three times
     } finally {
       vi.useRealTimers();
     }

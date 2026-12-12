@@ -62,7 +62,7 @@ and commit only the aggregated `--analyze` output, as in `evidence/103/`.
 The run is split into phases with a 4 s idle gap between them: `signup`, then
 per session `sN-launch` (what the app sends when it starts: `ensureProfile`,
 `me`, `claimProgress`, `myStats`, `progress:doneIds`), `sN-play` (20 answers in
-batches of 10, the outbox's `DEFAULT_BATCH_SIZE`) and `sN-profile` (the four
+one batch of 20, `SUBMIT_BATCH_MAX` is 25; `--batch-size 10` reproduces runs 1-3) and `sN-profile` (the four
 queries `useProfileData` makes: `users:me`, `answers:myStats`,
 `progress:profile`, `stats:distribution`). `--analyze` assigns every logged
 execution to the phase whose window holds its timestamp.
@@ -132,6 +132,7 @@ this test never calls.
 | 2 | 20 | 5 | 10 | 1 | 2,000 recorded, no failure |
 | 3 | 12 | 10 | 10 | 1 | 2,400 recorded, no failure: **the numbers in the budget table** |
 | 4 | 12 | 5 | 20 | 1 | 1,200 recorded; sessions 1–4 compared with run 2 (session 5 includes the deletion cascade, fixed since by a gap before cleanup) |
+| 5 | 12 | 10 | 25 (one per session) | 1 | 2,400 recorded, no failure: **phase 1 of #239**, on `wp2/239-phase1-io` (19:33 UTC, 2026-12-12); aggregated output in [`evidence/239/`](evidence/239/README.md). Session 10 is 91 KB against run 3's 175 KB |
 
 Runs 2 and 3 agree to within 3% per session (57.9 and 57.0 KB for session 1,
 135.3 and 136.8 KB for session 5). The calls the script made match the log's
@@ -167,7 +168,17 @@ its estimated index entries. 19.6 KB an account, 669 B an answer.
 - **Storage** is 669 B an answer, and it **accumulates**: the viral month adds
   92% of the tier and a second one would reach 184%; the normal scenario adds
   9% a month and fills the tier in about 11. See #240.
-- **Concurrent batches collide** on the one `ratingHistogram` document: run 1
+- **Sign-up is serial** whatever `--concurrency` is (#239). Every sign-up charges
+  the one `signUpGlobal` rate-limit document, so five at once conflicted on it and
+  the loser failed. The play, launch, profile and cleanup phases still use
+  `--concurrency`.
+- **The launch follows the app's done-list rule.** The first launch finds no
+  stats, the second reads `progress:doneIds` once, and from the third `myStats`
+  matches the count the player's own drains kept current, so the read is skipped,
+  as in `apps/mobile/src/lib/doneSync.ts`. A run of two sessions or fewer
+  therefore reads the done list at every launch.
+- **Concurrent batches collided** on the one `ratingHistogram` document (fixed
+  by #241's 16 shards, #245): run 1
   made 123 `submitBatch` calls (120, plus 3 of the script's own retries) and
   the log recorded 204 executions, 81 of them retried by the server, and 3
   calls failed. One player at a time causes none. See #241.

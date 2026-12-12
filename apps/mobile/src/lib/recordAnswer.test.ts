@@ -17,7 +17,7 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
   },
 }));
 
-import { DEFAULT_BATCH_SIZE, type BatchReply, type SubmitItem } from "@shared/lib/answers/outboxCore";
+import { SUBMIT_BATCH_MAX, type BatchReply, type SubmitItem } from "@shared/lib/answers/outboxCore";
 import { recordedAll } from "@shared/lib/answers/batchFixtures";
 import { grade } from "@shared/lib/quiz/core";
 import { sessionReducer, start } from "@shared/lib/quiz/session";
@@ -94,21 +94,21 @@ describe("recordAnswer (#185, #110)", () => {
 
   it("the answer that fills a batch sends it as one call, then the queue is empty", async () => {
     const { outbox, recordAnswer, state, right } = await load();
-    queueEarlier(outbox, DEFAULT_BATCH_SIZE - 1);
+    queueEarlier(outbox, SUBMIT_BATCH_MAX - 1);
     const { client, calls } = fakeClient(async (items) => recordedAll(items, 1016, items.length));
 
     recordAnswer({ state, option: right, isAuthenticated: true, client });
 
     await vi.waitFor(() => expect(outbox.getOutboxSnapshot().pending).toEqual([]));
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toHaveLength(DEFAULT_BATCH_SIZE);
+    expect(calls[0]).toHaveLength(SUBMIT_BATCH_MAX);
     expect(calls[0]!.at(-1)).toMatchObject({ questionId: state.current.id, picked: right });
     expect(calls[0]!.at(-1)!.eventId).toBeTruthy();
   });
 
   it("offline: keeps the optimistic progress and leaves the batch queued under its account", async () => {
     const { outbox, progress, recordAnswer, state, wrong } = await load();
-    queueEarlier(outbox, DEFAULT_BATCH_SIZE - 1);
+    queueEarlier(outbox, SUBMIT_BATCH_MAX - 1);
     const { client, mutation } = fakeClient(async () => {
       throw new Error("offline");
     });
@@ -119,7 +119,7 @@ describe("recordAnswer (#185, #110)", () => {
 
     expect(progress.getProgress().answered).toBe(1);
     const { pending } = outbox.getOutboxSnapshot();
-    expect(pending).toHaveLength(DEFAULT_BATCH_SIZE);
+    expect(pending).toHaveLength(SUBMIT_BATCH_MAX);
     expect(pending.at(-1)).toMatchObject({
       questionId: state.current.id,
       picked: wrong,
@@ -129,7 +129,7 @@ describe("recordAnswer (#185, #110)", () => {
 
   it("reconcile: the server's rating and count replace the optimistic ones", async () => {
     const { outbox, progress, recordAnswer, state, right } = await load();
-    queueEarlier(outbox, DEFAULT_BATCH_SIZE - 1);
+    queueEarlier(outbox, SUBMIT_BATCH_MAX - 1);
     progress.updateProgress({ ...progress.getProgress(), rating: 1000, serverAnswered: 5 });
     const { client } = fakeClient(async (items) => recordedAll(items, 1007, 15));
 
@@ -143,7 +143,7 @@ describe("recordAnswer (#185, #110)", () => {
 
   it("stale account: a drain that ends after sign-out leaves guest progress alone", async () => {
     const { outbox, progress, account, recordAnswer, state, right } = await load();
-    queueEarlier(outbox, DEFAULT_BATCH_SIZE - 1);
+    queueEarlier(outbox, SUBMIT_BATCH_MAX - 1);
     progress.updateProgress({ ...progress.getProgress(), rating: 1000, serverAnswered: 5 });
     const held = gate();
     const { client, mutation } = fakeClient(async (items) => {
@@ -166,7 +166,7 @@ describe("recordAnswer (#185, #110)", () => {
 
   it("stale account: another account's queued answer is not sent under this handle", async () => {
     const { outbox, recordAnswer, state, right } = await load();
-    queueEarlier(outbox, DEFAULT_BATCH_SIZE - 1);
+    queueEarlier(outbox, SUBMIT_BATCH_MAX - 1);
     outbox.enqueueAnswer({
       eventId: "old-1",
       questionId: "con-9001",
@@ -186,7 +186,7 @@ describe("recordAnswer (#185, #110)", () => {
 
   it("answers parked for another account do not fill this one's batch", async () => {
     const { outbox, recordAnswer, state, right } = await load();
-    queueEarlier(outbox, DEFAULT_BATCH_SIZE, "someone-else");
+    queueEarlier(outbox, SUBMIT_BATCH_MAX, "someone-else");
     const { client, mutation } = fakeClient(async (items) => recordedAll(items, 1010, 1));
 
     recordAnswer({ state, option: right, isAuthenticated: true, client, account: "atlas" });
@@ -197,7 +197,7 @@ describe("recordAnswer (#185, #110)", () => {
 
   it("an answer made while a drain is sending does not start a second one", async () => {
     const { outbox, recordAnswer, state, right } = await load();
-    queueEarlier(outbox, DEFAULT_BATCH_SIZE - 1);
+    queueEarlier(outbox, SUBMIT_BATCH_MAX - 1);
     const held = gate();
     const { client, mutation } = fakeClient(async (items) => {
       await held.open;
@@ -239,7 +239,7 @@ describe("recordAnswer (#185, #110)", () => {
 
   it("a second tap on a revealed question scores nothing and sends nothing", async () => {
     const { outbox, progress, recordAnswer, state, right, wrong } = await load();
-    queueEarlier(outbox, DEFAULT_BATCH_SIZE - 1);
+    queueEarlier(outbox, SUBMIT_BATCH_MAX - 1);
     const { client, calls } = fakeClient(async (items) => recordedAll(items, 1010, 1));
 
     recordAnswer({ state, option: right, isAuthenticated: true, client });
@@ -250,6 +250,6 @@ describe("recordAnswer (#185, #110)", () => {
     await vi.waitFor(() => expect(outbox.getOutboxSnapshot().pending).toEqual([]));
     expect(progress.getProgress().answered).toBe(once.answered);
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toHaveLength(DEFAULT_BATCH_SIZE);
+    expect(calls[0]).toHaveLength(SUBMIT_BATCH_MAX);
   });
 });

@@ -14,9 +14,14 @@ narrows only after the data and the clients have moved.
 | `ratingHistogram` | one per shard: `buckets` (the bins of `src/lib/quiz/histogram.ts`), `total` | `HISTOGRAM_BINS` numbers |
 
 The helpers live in `convex/lib/rollups.ts`. `recordProgress` folds a batch of
-answers into one write; `moveInHistogram` moves a player between bins and
-writes nothing when the bin did not change; `removeRollups` runs on progress
-reset and account deletion.
+answers into one write and returns the row it wrote, without reading it back;
+given the player's new histogram slot, it puts the slot in that same patch
+(#239), so a batch writes `userProgress` once whether or not the bin moved.
+`moveInHistogram` moves a player between bins on its own (the backfill's route)
+and writes nothing when the bin did not change; both go through
+`planHistogramMove`, the only source of `histogramSlot` values, so the counts
+and the slots cannot drift apart. `removeRollups` runs on progress reset and
+account deletion.
 
 - `doneIds` stores public ids (`con-0042`, 8 bytes) rather than
   `Id<"questions">` (32 bytes). With document ids a 2,100-question bank would
@@ -65,7 +70,7 @@ reset and account deletion.
    `convex/lib/submit.ts` (`submitAnswers`) does the work in one transaction:
    it re-grades each pick, scores Elo sequentially through `scoreAnswer`, appends
    one `answerEvents` row per recorded item, then writes `userStats`,
-   `userProgress` (`recordProgress`) and the histogram (`moveInHistogram`)
+   `userProgress` and the histogram (`recordProgress`, with the new slot, #239)
    once. `recordProgress` is not idempotent: every answer adds a rating point
    and a recent entry. It gets only the events the batch actually inserted,
    after the `by_user_event` replay lookup. It skips an `eventId` that is

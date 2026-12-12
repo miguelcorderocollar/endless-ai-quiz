@@ -96,17 +96,17 @@ Each of these was a real gap. What follows is what replaced it, because the
    has been read, because an answer enqueued into a not-yet-hydrated mirror is an
    answer that vanishes from both memory and disk.
    Answers leave in batches (#110): `runDrain` sends the queue, oldest first, as
-   `answers:submitBatch` calls of `DEFAULT_BATCH_SIZE` (10; at most
-   `SUBMIT_BATCH_MAX`). Per answer, `recorded` and `deduped` are delivered,
+   `answers:submitBatch` calls of `SUBMIT_BATCH_MAX` (25, #239: a 20-answer
+   session is one call). Per answer, `recorded` and `deduped` are delivered,
    `rejected` is dropped and never retried, and `rate_limited` stays queued, in
    order, with the retry deadline. A failed call parks its whole batch. The app
    flushes when a full batch is queued (`shouldFlushNow`, read in
    `recordAnswer`, skipped while a drain is sending or a deadline is pending),
    when it leaves the foreground, on reconnect and on launch or sign-in
    (`OutboxFlusher`). Fewer than a batch wait for one of those, so the server can
-   trail the device by up to 9 answers while the app is open. The web has no
-   outbox, so there is no tab-hidden flush. Pending device check: 30 answers in
-   airplane mode, then reconnect, show as 3 `submitBatch` calls in the dev log.
+   trail the device by up to 24 answers while the app is open. The web has no
+   outbox, so there is no tab-hidden flush. Pending device check: 60 answers in
+   airplane mode, then reconnect, show as 3 `submitBatch` calls (25, 25, 10) in the dev log.
 3. **Sync status in the masthead.** `apps/mobile/src/components/SyncStatus.tsx`
    was ported from the web's component, which #116 removed along with the web
    outbox (the web is guest-only and sends no answers). `OutboxFlusher` lives in
@@ -137,7 +137,13 @@ Each of these was a real gap. What follows is what replaced it, because the
    resolves ids against is the bundled bank (#64: the profile no longer
    subscribes to the server's list), so the list works on a plane, which the
    web's does too. The done ids are the device's own list, replaced once per
-   session on sign-in from `progress:doneIds`.
+   session on sign-in from `progress:doneIds`, except when `myStats` says the
+   account's server count is the one the device's list was last known to match
+   (`doneSync.ts`, #239), in which case the read is skipped and the list the
+   device kept (plus the account's still-queued correct answers) stands. The
+   count is stored per account, follows the device's own drains while they
+   explain the server's count, and is forgotten on sign-out and on a reset. A
+   count that moved means another device played, so the list is read again.
 8. **Display name and the two things next to it.** The profile header carries
    the web's three actions: rename, reset, sign out, each behind a `Popup` —
    `Modal` on native, because a dialog that ignores the status bar and the

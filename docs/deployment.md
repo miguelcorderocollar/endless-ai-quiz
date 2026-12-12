@@ -120,8 +120,19 @@ Rules:
   enforces (four options, an answer among them, the `LENGTH_CAPS` limits, a unique
   id), so a hand-run `npx convex run questions:sync` cannot bypass the gate. Nothing
   in a refused batch is written.
+- **`questionKeys` (#239).** Grading reads a slim row per question (answer, category,
+  difficulty, status and the `questions` row it points at), not the whole question.
+  `questions:sync` and `questions:prune` keep that table in step, and `purgeArchived`
+  deletes a purged question's key. The table is additive and derived: a deployment
+  without keys still grades correctly, from `questions`, so it can ship before anyone
+  publishes. Run `npx tsx scripts/publish.mts` on each deployment after the change
+  deploys (dev, then prod) to fill it: a bank that already matches is not skipped
+  while `questions:keysDrift` reports keys missing or stale, and the run says
+  `grading keys +N`. `npx convex run questions:keysDrift '{}'` reads the drift
+  (`missingOrStale`, `extra`); both are 0 when it is filled. `--check` compares
+  questions only, and never reads keys: it cannot see a missing one.
 - The diff against the target (all fields, answers included) short-circuits unchanged
-  banks: no write at all.
+  banks: no write at all, once the keys are in step too.
 - Only `status: "published"` questions ship.
 - Writes go through the internal `questions:sync` mutation via authenticated
   `npx convex run`, so publishing needs CLI login — the shipped client cannot
