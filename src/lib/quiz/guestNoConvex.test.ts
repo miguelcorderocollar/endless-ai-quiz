@@ -28,7 +28,7 @@ const SIGN_IN_FLOW = new Set(["app/account.tsx"]);
 
 /** Reviewed imperative calls, each already behind `isAuthenticated`. Count per file. */
 const IMPERATIVE_ALLOW: Record<string, number> = {
-  "lib/account.ts": 8, // sign-in sync (ensureProfile, me, claimProgress, myStats, myCompleted), rename, reset
+  "lib/account.ts": 8, // sign-in sync (ensureProfile, me, claimProgress, myStats, progress.doneIds), rename, reset
   "lib/useProfileData.ts": 1, // ensureStats
   "lib/recordAnswer.ts": 1, // submitBatch (outbox drain), only with a client from a signed-in screen
   "components/SyncStatus.tsx": 1, // submitBatch (outbox drain)

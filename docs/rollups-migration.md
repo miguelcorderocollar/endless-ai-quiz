@@ -100,16 +100,69 @@ reset and account deletion.
    decrement that finds an empty bin is clamped at zero and logs a
    `ratingHistogram: … drift` warning. Check the logs for it after the run,
    because the clamp alone would hide the drift.
-4. **Switch reads.** `answers:myCompleted`, `answers:myRecent`,
+4. **Switch reads (#64, done).** `answers:myCompleted`, `answers:myRecent`,
    `stats:history` and `stats:population` read the rollups instead of
-   `answerEvents` or a `userStats` scan. Keep the old functions answering
-   the same shapes, because older APKs call them by name.
+   `answerEvents` or a `userStats` scan, and keep their args and return shapes,
+   because older APKs call them by name. The current app reads
+   `progress:doneIds` and `progress:profile` (the series and the recent
+   attempts, one `userProgress` document) and `stats:distribution` (the
+   population), so no client source names the legacy functions.
+   - **The switch is one flag, not a per-user check.** Every read has the
+     rollup path and the old event path (`convex/lib/reads.ts`), and picks by
+     `rollupBackfillRun.completedAt`, which a *full* backfill run sets when it
+     ends (`start` with no `after` and no `limit`). Until then a deployment reads
+     exactly as before, so deploying this ahead of the prod backfill shows no
+     one an empty or partial profile. "This user has a `userProgress` row" is not
+     a safe test: since #109 an account that predates the rollups gets a row with
+     only its newest answers on its first answer, and the histogram holds only
+     players who answered since. Only the finished backfill makes them whole.
+   - **Rollback is one command.** `npx convex run rollupsBackfill:setReady
+     '{"ready":false}'` returns every read to the events at once; `{"ready":true}`
+     turns the rollups on again (for a deployment whose rows were built another
+     way, after a clean `check`).
+   - **`completedAt` outlives reruns and schema changes.** A later `start`
+     does not clear it, and nothing clears it on deploy. A rebuild that changes
+     what a row means (a new field in the fold, a changed cap) must be preceded by
+     `setReady {"ready":false}`, so reads use the events while the rows are
+     rewritten, and followed by a clean `check` and `setReady {"ready":true}`
+     (or a full `start`, which switches them on when it ends). `setReady false`
+     also stops a chain still running, so its last step cannot undo the rollback.
+   - **Cost after the switch.** Per signed-in profile: one `userProgress`, one
+     `userStats`, one histogram shard (and the one control row), whatever the
+     history (`convex/rollupReads.test.ts`, "constant number of documents": the
+     same count for 30 and 5,000 events, no `answerEvents` read). Before it, the
+     same reads scan up to 20,000 events (`HISTORY_CAP`) and 5,001 `userStats` rows.
+   - **What changes for a player, after the switch.**
+     - The Elo series has at most 200 points, evenly spaced in answers, instead
+       of up to 500 thinned from the log.
+     - `myRecent` returns at most 50 attempts (`RECENT_MAX`), whatever `limit`
+       says; the event read honoured up to 200. The profile's misses list is
+       derived from the last 50 attempts, not 100.
+     - `population.median` and `percentile` are estimates inside an 80-point bin
+       (`populationFromBuckets`); `count` and `buckets` stay exact, and `capped`
+       is always `false`.
+     - `myCompleted` includes an id whose question row was purged, which the
+       event read dropped. Clients ignore ids they have no row for.
+   - **Times are the client's.** After the switch `history.t` and
+     `myRecent.createdAt` are the rollup's `at`: the client clock at answer
+     time, clamped to the server's now (`answeredAt` in `submitBatch`), where the
+     event read returned the server's `createdAt`. Charts only need the order and
+     the spacing, which both keep.
+   - The done list is fetched once per device session (`syncOnSignIn`, an
+     imperative `client.query`), never subscribed to. The profile reads the
+     device's copy, which answers extend. It resolves ids against the bundled
+     bank, not a subscription to the server's list. Ids the bank does not hold
+     (an account that played a newer bank) are skipped before the 50-row cap
+     (`buildDoneList`'s `known`), so they do not shorten the list. At sign-in the
+     server's list is merged with the correct answers still queued in the outbox
+     (`withPendingDone`), so an offline answer survives a cold start.
 5. **Narrow.** Only after the backfill check prints zero mismatches on prod
    and the old clients' release window has passed:
    - drop the `answerEvents.by_user_question` index. It only serves the 5 s
      retry window of clients that send no `eventId`. Replay dedupe is the
      `by_user_event` lookup. Removing an index deletes no data.
-   - make `userProgress` reads required (no fold fallback).
+   - make `userProgress` reads required: delete the event path in
+     `convex/lib/reads.ts` and the `completedAt` switch.
 
 ## The backfill
 

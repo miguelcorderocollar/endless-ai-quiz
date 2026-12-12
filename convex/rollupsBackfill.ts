@@ -172,8 +172,9 @@ export const step = internalMutation({
     const perStep = args.perStep ?? BACKFILL_USERS_PER_STEP;
     const budget = args.budget ?? BACKFILL_READ_BUDGET;
     const before = args.totals ?? noTotals();
+    let control: Doc<"rollupBackfillRun"> | null = null;
     if (args.run !== undefined) {
-      const control = await ctx.db.query("rollupBackfillRun").first();
+      control = await ctx.db.query("rollupBackfillRun").first();
       if (!control || control.run !== args.run || control.stopped) {
         const why = control && control.run !== args.run ? "superseded by a newer start" : "stop requested";
         console.log(`rollups backfill: stopped (${why}) after=${args.after ?? "none"} ${JSON.stringify(before)}`);
@@ -202,7 +203,11 @@ export const step = internalMutation({
     const ranOut = !brokeEarly && users.length < take;
     const limitReached = !ranOut && remaining !== undefined && remaining <= 0;
     if (ranOut || limitReached) {
-      console.log(`rollups backfill: ${ranOut ? "done" : "limit reached"} after=${last ?? "none"} ${JSON.stringify(totals)}`);
+      // A run over every user, started from the first, ends with the rollups
+      // complete: the per-user and population reads switch to them (#64).
+      const ready = ranOut && control !== null && !control.partial;
+      if (ready) await ctx.db.patch(control!._id, { completedAt: Date.now(), updatedAt: Date.now() });
+      console.log(`rollups backfill: ${ranOut ? "done" : "limit reached"}${ready ? ", reads switched to the rollups" : ""} after=${last ?? "none"} ${JSON.stringify(totals)}`);
     } else {
       await ctx.scheduler.runAfter(0, internal.rollupsBackfill.step, {
         after: last, totals,
@@ -237,8 +242,10 @@ export const start = internalMutation({
     }
     const control = await ctx.db.query("rollupBackfillRun").first();
     const run = (control?.run ?? 0) + 1;
-    if (control) await ctx.db.patch(control._id, { run, stopped: false, updatedAt: Date.now() });
-    else await ctx.db.insert("rollupBackfillRun", { run, stopped: false, updatedAt: Date.now() });
+    // Only a run over every user, from the first, may switch the reads on when it ends (#64).
+    const partial = args.after !== undefined || args.limit !== undefined;
+    if (control) await ctx.db.patch(control._id, { run, stopped: false, partial, updatedAt: Date.now() });
+    else await ctx.db.insert("rollupBackfillRun", { run, stopped: false, partial, updatedAt: Date.now() });
     await ctx.scheduler.runAfter(0, internal.rollupsBackfill.step, {
       run,
       ...(args.after !== undefined ? { after: args.after } : {}),
@@ -265,6 +272,31 @@ export const stop = internalMutation({
     if (!control || control.stopped) return false;
     await ctx.db.patch(control._id, { stopped: true, updatedAt: Date.now() });
     return true;
+  },
+});
+
+/**
+ * Switches the per-user and population reads between the rollups and the old
+ * event reads (`convex/lib/reads.ts`, #64). A full backfill run turns them on
+ * by itself when it ends; this is for turning them on after the `check` has
+ * come back clean on a deployment whose rows were built another way, and, above
+ * all, the way back: `setReady {"ready": false}` returns every read to the
+ * events at once, with nothing to redeploy, and stops a backfill chain still
+ * running so it cannot switch them on again. Returns the new state.
+ * `npx convex run rollupsBackfill:setReady '{"ready":false}' --deployment <name>`
+ */
+export const setReady = internalMutation({
+  args: { ready: v.boolean() },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const control = await ctx.db.query("rollupBackfillRun").first();
+    const completedAt = args.ready ? now : undefined;
+    // Turning it off also stops a chain still running: its last step would
+    // otherwise set `completedAt` again and undo the rollback. `start` clears `stopped`.
+    if (control) await ctx.db.patch(control._id, { completedAt, ...(args.ready ? {} : { stopped: true }), updatedAt: now });
+    else if (args.ready) await ctx.db.insert("rollupBackfillRun", { run: 0, stopped: false, completedAt, updatedAt: now });
+    return args.ready;
   },
 });
 

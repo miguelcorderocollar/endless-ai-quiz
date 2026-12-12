@@ -126,15 +126,18 @@ Each of these was a real gap. What follows is what replaced it, because the
    arithmetic moved to `accuracyByCategory` in `src/lib/quiz/categoryAccuracy.ts`
    and both screens call it, so a category you have never answered is `null` on
    both — a dash against an empty bar, not a 0%.
-6. **Distribution and percentile.** Same component, same `population` query, same
+6. **Distribution and percentile.** Same component, same population read
+   (`stats:distribution`, the histogram doc, #64), same
    copy. It is only interesting once there is a population; it renders the
    "no rated players yet" branch honestly until then.
 7. **Done list as one ordered list.** `DoneList.tsx`, newest first, misses in red
    among the finished rows, capped at fifty and headed "latest answers". The
    ordering, the cap and the newest-wins verdict are `buildDoneList`'s in
    `src/lib/answers/doneList.ts`, shared rather than restated. The bank it
-   resolves ids against is the live `questions:list`, the AsyncStorage snapshot,
-   or the bundled bank — so the list works on a plane, which the web's does too.
+   resolves ids against is the bundled bank (#64: the profile no longer
+   subscribes to the server's list), so the list works on a plane, which the
+   web's does too. The done ids are the device's own list, replaced once per
+   session on sign-in from `progress:doneIds`.
 8. **Display name and the two things next to it.** The profile header carries
    the web's three actions: rename, reset, sign out, each behind a `Popup` —
    `Modal` on native, because a dialog that ignores the status bar and the

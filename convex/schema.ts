@@ -169,11 +169,20 @@ export default defineSchema({
   /**
    * The one control row of the rollup backfill (#111), so a run can be stopped
    * or superseded: `start` bumps `run`, a `step` of an older run ends, and
-   * `stop` sets `stopped`. A new table: additive, nothing reads it but the backfill.
+   * `stop` sets `stopped`. It also holds the switch that moves the reads onto
+   * the rollups once the backfill has finished (`completedAt`, #64).
    */
   rollupBackfillRun: defineTable({
     run: v.number(),
     stopped: v.boolean(),
+    /** The run covered only part of the users (`start` got `after` or `limit`). */
+    partial: v.optional(v.boolean()),
+    /**
+     * Set when a run over every user finished (or by `setReady`): from then on
+     * the per-user reads come from the rollups (#64, `convex/lib/reads.ts`).
+     * Absent: they still fold the events, as before the rollups existed.
+     */
+    completedAt: v.optional(v.number()),
     updatedAt: v.number(),
   }),
 

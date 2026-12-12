@@ -4,8 +4,9 @@ import { mutation, query } from "./_generated/server";
 import schema, { questionFields } from "./schema";
 import { optionalUser, requireUserDoc } from "./access";
 import {
-  beforeReset, historyStart, rebuildMissingStats, recentHistory, roundDelta, userEvents,
+  beforeReset, historyStart, rebuildMissingStats, roundDelta, userEvents,
 } from "./lib/history";
+import { doneIdsOf, recentOf } from "./lib/reads";
 import { currentServerCount, submitAnswers, tooManyItems } from "./lib/submit";
 import { grade } from "../src/lib/quiz/core";
 import { SUBMIT_BATCH_MAX } from "../src/lib/answers/outboxCore";
@@ -214,31 +215,29 @@ export const ensureStats = mutation({
 });
 
 /**
- * Distinct public questionIds the current user answered correctly.
- * Guests get []. Used on login to replace device-local completed ids when
- * the account already existed, so the existing account stays visible instead
- * of the guest's local list. One bounded read of the newest HISTORY_CAP
- * events (#65), then one lookup per distinct question.
+ * Distinct public questionIds the current user answered correctly, first
+ * answer first. Guests get []. Installed apps call this on login to replace
+ * their device-local completed ids; the current app reads `progress:doneIds`.
+ * One `userProgress` document once the rollups backfill has finished (#64),
+ * else one bounded read of the newest HISTORY_CAP events (#65): see
+ * `convex/lib/reads.ts`.
  */
 export const myCompleted = query({
   args: {},
   returns: v.array(v.string()),
   handler: async (ctx) => {
     const userId = await optionalUser(ctx);
-    if (!userId) return [];
-    const since = historyStart(await ctx.db.get(userId));
-    const events = await recentHistory(ctx, userId, since);
-    const correctIds = [...new Set(events.filter((e) => e.correct).map((e) => e.questionId))];
-    const questions = await Promise.all(correctIds.map((id) => ctx.db.get(id)));
-    return questions.flatMap((q) => (q ? [q.questionId] : []));
+    return userId ? doneIdsOf(ctx, userId) : [];
   },
 });
 
 /**
  * The caller's most recent attempts, newest first (both verdicts, capped).
- * Tiny docs, single bounded take. The profile derives its misses list from
- * this: most-recent verdict per question wins, so a later correct clears the
- * miss. Guests use the device-local recent ring instead.
+ * The profile derives its misses list from this: most-recent verdict per
+ * question wins, so a later correct clears the miss. Guests use the
+ * device-local recent ring instead. From the rollups it is the last
+ * `RECENT_MAX` (50) answers however large `limit` is; before the backfill
+ * finishes it is the newest `limit` events (up to 200).
  */
 export const myRecent = query({
   args: {
@@ -249,18 +248,6 @@ export const myRecent = query({
   })),
   handler: async (ctx, args) => {
     const userId = await optionalUser(ctx);
-    if (!userId) return [];
-    const n = Math.min(Math.max(args.limit ?? 100, 1), 200);
-    const since = historyStart(await ctx.db.get(userId));
-    const events = await userEvents(ctx, userId, since).order("desc").take(n);
-    const questions = await Promise.all(
-      events.map((e) => ctx.db.get(e.questionId)),
-    );
-    return events.flatMap((e, i) => {
-      const publicId = questions[i]?.questionId;
-      return publicId
-        ? [{ questionId: publicId, correct: e.correct, createdAt: e.createdAt }]
-        : [];
-    });
+    return userId ? recentOf(ctx, userId, args.limit ?? 100) : [];
   },
 });

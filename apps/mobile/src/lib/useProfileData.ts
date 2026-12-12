@@ -2,11 +2,8 @@ import { api } from "@convex/_generated/api";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
-import type { Question } from "@shared/lib/questions/schema";
-
 import { rememberProfile } from "./account";
 import { convexClient } from "./backend";
-import { toQuestions } from "./bank";
 import { localBank } from "./localBank";
 import {
   getNetworkServerSnapshot,
@@ -14,7 +11,7 @@ import {
   startNetworkListener,
   subscribeNetwork,
 } from "./network";
-import { listCacheStore, profileStore, writeListCache } from "./profileCache";
+import { profileStore } from "./profileCache";
 import { hydrateProgress, progressStore } from "./progress";
 import { historyStore, populationStore, writeHistory, writePopulation } from "./statsCache";
 import { usePersistedStore } from "./usePersistedStore";
@@ -31,12 +28,19 @@ import { usePersistedStore } from "./usePersistedStore";
  * Reading the local values while signed in would be a lie the moment you used
  * two phones, so the branch is explicit.
  *
+ * What it costs on the server (#64): the profile reads one `userProgress`
+ * document (`progress.profile`: the chart series and the recent attempts), one
+ * `userStats` and one histogram shard, however long the player's history. The
+ * done list is not subscribed to at all: the device keeps it (`progress.completed`),
+ * and `syncOnSignIn` replaces it once per session from `progress.doneIds`.
+ * The question rows come from the bundled bank, not a subscription to the
+ * server's list.
+ *
  * Every query ends in `isAuthenticated ? {} : "skip"`: a guest makes zero
  * Convex calls (#222), which `src/lib/quiz/guestNoConvex.test.ts` enforces.
  */
 export function useProfileData() {
   const local = usePersistedStore(progressStore);
-  const cachedList = usePersistedStore(listCacheStore);
   const cachedProfile = usePersistedStore(profileStore);
   const { isAuthenticated, isLoading } = useConvexAuth();
   const client = convexClient();
@@ -58,12 +62,11 @@ export function useProfileData() {
 
   const identity = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   const stats = useQuery(api.answers.myStats, isAuthenticated ? {} : "skip");
-  const completed = useQuery(api.answers.myCompleted, isAuthenticated ? {} : "skip");
-  const liveHistory = useQuery(api.stats.history, isAuthenticated ? {} : "skip");
-  const livePopulation = useQuery(api.stats.population, isAuthenticated ? {} : "skip");
-  const bank = useQuery(api.questions.list, isAuthenticated ? {} : "skip");
-  // The server's recent attempts (newest first, capped at 100 by the query).
-  const recent = useQuery(api.answers.myRecent, isAuthenticated ? {} : "skip");
+  // One document: the rating series and the last answers (newest first, at most 50).
+  const progress = useQuery(api.progress.profile, isAuthenticated ? {} : "skip");
+  const livePopulation = useQuery(api.stats.distribution, isAuthenticated ? {} : "skip");
+  const liveHistory = progress?.history;
+  const recent = progress?.recent;
 
   // Stale-while-revalidate for the two chart queries: the mirrors paint on
   // the first frame so a revisit never goes black-then-chart, and the live
@@ -99,26 +102,10 @@ export function useProfileData() {
     }
   }, [isAuthenticated, stats, client]);
 
-  // The bank, for the done list. The query first, the AsyncStorage snapshot
-  // while it lands, and the bundled bank if neither is here — which is the
-  // offline case, and the reason the app can show a done list on a plane.
-  //
-  // Parsing is memoised on `bank` alone and the cache write is an effect, which
-  // is the only shape that works here. Writing inside the memo looks
-  // equivalent and is not: `toQuestions` returns a *new* array every call, so
-  // writing it replaces the cached list with a fresh identity, which
-  // re-renders the `useSyncExternalStore` that owns it, which changes the memo's
-  // input, which recomputes, which writes again. The result is an unbounded
-  // render loop: the screen paints its first frame and then never responds to
-  // anything again, because React is too busy retrying it. The web puts the
-  // same write in an effect for the same reason.
-  const liveBank = useMemo(() => (bank ? toQuestions(bank) : null), [bank]);
-  const questions: Question[] =
-    liveBank && liveBank.length > 0 ? liveBank : (cachedList ?? localBank());
-
-  useEffect(() => {
-    if (liveBank) writeListCache(liveBank);
-  }, [liveBank]);
+  // The question rows behind the done list are the bundled bank: the app plays
+  // from it (#106), so it is also what the profile resolves ids against, online
+  // or not. No subscription to the server's list (#64).
+  const questions = localBank();
 
   // Server truth when signed in, device truth when not. `myStats` is null
   // before a player's first answer, so fall back to the device numbers for a
@@ -127,7 +114,9 @@ export function useProfileData() {
   const answered = isAuthenticated ? (stats?.answered ?? local.answered) : local.answered;
   const correct = isAuthenticated ? (stats?.correct ?? local.correct) : local.correct;
   const bestStreak = isAuthenticated ? (stats?.bestStreak ?? 0) : 0;
-  const doneList = isAuthenticated ? (completed ?? local.completed) : local.completed;
+  // The device's done list: guests build it by playing, a signed-in device has it replaced once per
+  // session on sign-in (`syncOnSignIn`) and extended by every answer after.
+  const doneList = local.completed;
   const anonymous = identity?.isAnonymous ?? cachedProfile?.isAnonymous ?? false;
   const displayMe = identity ?? cachedProfile;
   const name = displayMe?.displayName ?? displayMe?.handle ?? null;
@@ -147,7 +136,7 @@ export function useProfileData() {
    * the done list is sorted by. Signed in it is the server event stream (so it
    * crosses devices); a guest it is the device-local ring.
    *
-   * Both sources arrive newest-first (`myRecent` is `.order("desc")`, the ring
+   * Both sources arrive newest-first (the server list is newest first, the ring
    * is stored oldest-first), so each is flipped here before the outer reverse,
    * exactly like the web page, and `buildDoneList` gets record order.
    *

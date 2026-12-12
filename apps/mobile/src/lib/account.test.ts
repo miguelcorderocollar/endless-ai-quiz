@@ -145,7 +145,7 @@ describe("syncOnSignIn (#215)", () => {
         "users:claimProgress": { seeded: false },
         // Read before queued answers landed: the server has since scored 3 more.
         "answers:myStats": stats({ rating: 1100, answered: 10, serverAnswered: 10, seeded: false }),
-        "answers:myCompleted": [],
+        "progress:doneIds": [],
       }),
     );
     expect(progress.getProgress().serverAnswered).toBe(10);
@@ -166,7 +166,7 @@ describe("syncOnSignIn (#215)", () => {
         "users:me": null,
         "users:claimProgress": { seeded: false },
         "answers:myStats": stats({ rating: 1410, answered: 12, serverAnswered: undefined, seeded: false }),
-        "answers:myCompleted": ["con-0001"],
+        "progress:doneIds": ["con-0001"],
       }),
     );
     expect(progress.getProgress()).toMatchObject({
@@ -175,6 +175,32 @@ describe("syncOnSignIn (#215)", () => {
       serverAnswered: 12,
       completed: ["con-0001"],
     });
+  });
+
+  it("keeps the correct answers still queued when the server's done list replaces the device's", async () => {
+    const { progress, account } = await load();
+    const outbox = await import("./outbox");
+    const { localBank } = await import("./localBank");
+    const [right, wrong, other, unknown] = localBank();
+    const answerOf = (q: typeof right) => q!.answer;
+    const wrongPick = (q: typeof right) => q!.options.find((o) => o !== answerOf(q))!;
+    const queue = (q: typeof right, picked: string, account: string | null, n: number) =>
+      outbox.enqueueAnswer({ eventId: `e${n}`, questionId: q!.id, picked, account, at: n });
+    queue(right, answerOf(right), "ada", 1); // queued and right: stays done
+    queue(wrong, wrongPick(wrong), "ada", 2); // queued and wrong: not done
+    queue(other, answerOf(other), "someone-else", 3); // another account's: not this one's
+    outbox.enqueueAnswer({ eventId: "e4", questionId: "zzz-9999", picked: "x", account: "ada", at: 4 }); // not in the bank
+    void unknown;
+    await account.syncOnSignIn(
+      fakeClient({
+        "users:ensureProfile": {},
+        "users:me": { displayName: "Ada", handle: "ada", role: "user", isAnonymous: false },
+        "users:claimProgress": { seeded: false },
+        "answers:myStats": stats({ seeded: false }),
+        "progress:doneIds": ["con-0001"],
+      }),
+    );
+    expect(progress.getProgress().completed.sort()).toEqual(["con-0001", right!.id].sort());
   });
 
   it("after sign-in, optimistic ratings equal the server's for the same answers", async () => {
