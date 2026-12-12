@@ -36,9 +36,24 @@ reset and account deletion.
   reaches `HISTOGRAM_MIN_ANSWERS` (20). That is the same field and bar as the
   population query it replaces. It is never `serverCountOf`, which falls back
   to `answered` for legacy rows and would admit device-imported totals.
-- The histogram starts with one shard. Each player's slot (shard and bin) is
-  stored on their `userProgress`, and a move always leaves the recorded slot.
-  That makes `HISTOGRAM_SHARDS` safe to raise later without a migration.
+- The histogram has `HISTOGRAM_SHARDS` (16) shard documents (#241; it started
+  with one, and a load test of 20 players at 5 a time turned 120 `submitBatch`
+  calls into 204 executions and failed 3, all on that one document). A player's
+  shard is `shardFor(userId)`: a hash of the user id, so it is stable per
+  player and spread evenly, never random per write (a random shard would put
+  the same player's count in a different document each move and make the
+  decrement depend on the record). Each player's slot (shard and bin) is stored
+  on their `userProgress`, and a move always leaves the recorded slot. That
+  makes `HISTOGRAM_SHARDS` safe to change at any time without a migration:
+  counts are additive over shards, and `readHistogram` sums every shard.
+  - A batch whose player stays in the same bin does not read or write any
+    shard (`moveInHistogram` compares bins before it touches a document; a read
+    alone would make another player's write to that shard a conflict). The shard
+    is not part of that comparison, so a player recorded on another shard than
+    `shardFor` gives now (everyone counted before #241 is on shard 0) is left
+    where they are while their bin holds. On their next bin change they leave
+    the recorded shard and enter their own, so shard 0 drains by itself.
+  - The backfill's `check` compares bins, not shards, for the same reason.
 
 ## Phases
 
@@ -128,7 +143,8 @@ reset and account deletion.
      (or a full `start`, which switches them on when it ends). `setReady false`
      also stops a chain still running, so its last step cannot undo the rollback.
    - **Cost after the switch.** Per signed-in profile: one `userProgress`, one
-     `userStats`, one histogram shard (and the one control row), whatever the
+     `userStats`, the histogram's shard documents (at most `HISTOGRAM_SHARDS`, 16, each 20
+     numbers; #241) and the one control row, whatever the
      history (`convex/rollupReads.test.ts`, "constant number of documents": the
      same count for 30 and 5,000 events, no `answerEvents` read). Before it, the
      same reads scan up to 20,000 events (`HISTORY_CAP`) and 5,001 `userStats` rows.

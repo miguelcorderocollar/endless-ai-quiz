@@ -149,7 +149,11 @@ export default defineSchema({
       /** The outbox id, when the answer had one: a replay backstop. */
       eventId: v.optional(v.string()),
     })),
-    /** Where this player is counted in `ratingHistogram`; absent while not eligible. */
+    /**
+     * Where this player is counted in `ratingHistogram`; absent while not eligible.
+     * The shard is where the count is kept (it can differ from `shardFor` after
+     * the shard count changed); a move always leaves this one.
+     */
     histogramSlot: v.optional(v.object({ shard: v.number(), bucket: v.number() })),
     updatedAt: v.number(),
   }).index("by_user", ["userId"]),

@@ -7,8 +7,8 @@ import {
 } from "./_generated/server";
 import { HISTORY_CAP, historyStart, recentHistory } from "./lib/history";
 import {
-  DONE_IDS_MAX, RECENT_MAX, type HistogramSlot, type ScoredAnswer,
-  getProgress, moveInHistogram, readHistogram, rebuildProgress, slotFor,
+  DONE_IDS_MAX, RECENT_MAX, type ScoredAnswer,
+  getProgress, moveInHistogram, readHistogram, rebuildProgress, sameSlot, slotFor,
 } from "./lib/rollups";
 import { HISTOGRAM_BINS } from "../src/lib/quiz/histogram";
 
@@ -309,9 +309,6 @@ type Mismatch = typeof mismatchValidator.type;
 
 /** Mismatches a page returns in full; the rest are only counted. */
 const MISMATCH_SAMPLE = 25;
-
-const sameSlot = (a: HistogramSlot | null, b: HistogramSlot | null) =>
-  a === null || b === null ? a === b : a.shard === b.shard && a.bucket === b.bucket;
 
 const sample = (ids: readonly string[]) => ids.slice(0, 5).join(",") + (ids.length > 5 ? ",…" : "");
 

@@ -9,7 +9,7 @@ import type { MutationCtx } from "./_generated/server";
 import schema from "./schema";
 import { ANSWER_BUCKET_CAPACITY, rateLimiter } from "./rateLimits";
 import { RESET_BATCH } from "./lib/history";
-import { HISTOGRAM_MIN_ANSWERS, getProgress, readHistogram } from "./lib/rollups";
+import { HISTOGRAM_MIN_ANSWERS, getProgress, readHistogram, shardFor } from "./lib/rollups";
 import { submitAnswers, type SubmitItem } from "./lib/submit";
 import { SUBMIT_BATCH_MAX } from "../src/lib/answers/outboxCore";
 import { STARTING_ELO, authoredQuestionRating, scoreAnswer, scoreQuestion } from "../src/lib/quiz/elo";
@@ -396,7 +396,8 @@ describe("one by one", () => {
     // The clocks differ (the batch carries the client's, `answer` the server's), so `at` is left out.
     const noClock = async (id: Id<"users">) => {
       const p = strip(await progressOf(t, id)) as { recent: object[]; ratingSeries: { points: object[] } };
-      return JSON.parse(JSON.stringify(p, (k, v) => (k === "at" ? undefined : v)));
+      // The shard follows the user id (#241), so two users differ in it by design; the bin is compared.
+      return JSON.parse(JSON.stringify(p, (k, v) => (k === "at" || k === "shard" ? undefined : v)));
     };
     expect(await noClock(batchedId)).toEqual(await noClock(single.userId));
     const events = async (id: Id<"users">) => (await eventsOf(t, id)).map(strip);
@@ -615,7 +616,7 @@ describe("the rollups", () => {
 
     const out = await authed.mutation(api.answers.submitBatch, { items: items(11, 15) });
     const after = (await progressOf(t, userId))!;
-    expect(after.histogramSlot).toEqual({ shard: 0, bucket: bucketForRating(out.rating) });
+    expect(after.histogramSlot).toEqual({ shard: shardFor(userId), bucket: bucketForRating(out.rating) });
     const h = await histogram(t);
     expect(h.total).toBe(1);
     expect(h.buckets[bucketForRating(out.rating)]).toBe(1);

@@ -8,6 +8,7 @@ import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import schema from "./schema";
 import { doneIdsOf, historyOf, populationFromBuckets, populationOf, profileOf, recentOf } from "./lib/reads";
+import { HISTOGRAM_SHARDS } from "./lib/rollups";
 import { HISTOGRAM_BINS, bucketForRating, bucketRange } from "../src/lib/quiz/histogram";
 
 /**
@@ -284,13 +285,17 @@ describe("after the backfill", () => {
       .toHaveLength(5_000);
 
     // Documents: the switch row, the user's one progress row (read by the done list and by the profile),
-    // their one userStats row (population percentile and the totals) and the one histogram shard.
+    // their one userStats row (population percentile and the totals) and the histogram's shards: one
+    // small document per shard in use (#241), however many events or players there are.
+    const shards = (await t.run((ctx) => ctx.db.query("ratingHistogram").collect())).length;
+    expect(shards).toBeGreaterThan(0);
+    expect(shards).toBeLessThanOrEqual(HISTOGRAM_SHARDS);
     expect(b.counts.reads).toBe(a.counts.reads);
     expect(b.counts.byTable).toEqual(a.counts.byTable);
-    expect(b.counts.byTable).toEqual({ rollupBackfillRun: 3, userProgress: 2, ratingHistogram: 1, userStats: 2 });
+    expect(b.counts.byTable).toEqual({ rollupBackfillRun: 3, userProgress: 2, ratingHistogram: shards, userStats: 2 });
     expect(b.counts.byTable.answerEvents).toBeUndefined();
     expect(b.counts.byTable.get).toBeUndefined();
-    // Each query alone reads at most one userProgress, one userStats and one histogram shard.
+    // Each query alone reads at most one userProgress, one userStats and the histogram's shards.
     for (const read of [
       (c: QueryCtx) => doneIdsOf(c, big),
       (c: QueryCtx) => historyOf(c, big),
@@ -305,7 +310,7 @@ describe("after the backfill", () => {
       });
       expect(one.userProgress ?? 0).toBeLessThanOrEqual(1);
       expect(one.userStats ?? 0).toBeLessThanOrEqual(1);
-      expect(one.ratingHistogram ?? 0).toBeLessThanOrEqual(1);
+      expect(one.ratingHistogram ?? 0).toBeLessThanOrEqual(HISTOGRAM_SHARDS);
       expect(one.answerEvents).toBeUndefined();
     }
     // The same user before the switch scans their events (what this replaces).
