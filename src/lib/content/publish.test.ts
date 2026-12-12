@@ -24,9 +24,11 @@ function fakeConvex(remote: unknown[] = [], over: Partial<Record<string, (payloa
     if (fn === "questions:publishedList") return JSON.stringify(remote);
     if (fn === "questions:sync") return JSON.stringify({ inserted: p.questions.length, updated: 0, unchanged: 0 });
     if (fn === "questions:prune") return JSON.stringify({ archived: 0 });
+    // An older deploy has no `keysDrift`: the script treats the throw as "cannot say".
+    if (fn === "questions:keysDrift") return JSON.stringify({ missingOrStale: 0, extra: 0 });
     throw new Error(`unexpected ${fn}`);
   };
-  return { calls, convexRun, writes: () => calls.filter((c) => c.fn !== "questions:publishedList") };
+  return { calls, convexRun, writes: () => calls.filter((c) => !["questions:publishedList", "questions:keysDrift"].includes(c.fn)) };
 }
 
 describe("publish main", () => {
@@ -49,6 +51,36 @@ describe("publish main", () => {
     expect(f.writes()).toEqual([]);
     expect(confirm).not.toHaveBeenCalled();
     expect(log.join("\n")).toContain("already current on prod");
+  });
+
+  describe("grading keys (#239)", () => {
+    it("does not take the fast path while the target's keys are missing, even when no question changed", async () => {
+      const f = fakeConvex(bankRows, {
+        "questions:keysDrift": () => JSON.stringify({ missingOrStale: 3, extra: 0 }),
+        "questions:sync": (p) => JSON.stringify({ inserted: 0, updated: 0, unchanged: p.questions.length, keysWritten: p.questions.length }),
+        "questions:prune": () => JSON.stringify({ archived: 0, keysArchived: 0 }),
+      });
+      expect(await main([], deps({ convexRun: f.convexRun }))).toBe(0);
+      expect(f.calls.some((c) => c.fn === "questions:sync")).toBe(true);
+      expect(f.calls.at(-1)).toMatchObject({ fn: "questions:prune" });
+      expect(log.join("\n")).toContain("no question changes, 3 grading key(s) to fill");
+      expect(log.at(-1)).toMatch(/^synced dev: \+0 ~0 -0 =\d+ \(\d+ published; grading keys \+\d+ -0\)/);
+    });
+
+    it("keeps the fast path on a target that has no keysDrift yet, as before", async () => {
+      const f = fakeConvex(bankRows, {
+        "questions:keysDrift": () => { throw new Error("Could not find public function for 'questions:keysDrift'"); },
+      });
+      expect(await main(["--prod"], deps({ convexRun: f.convexRun }))).toBe(0);
+      expect(f.writes()).toEqual([]);
+      expect(log.join("\n")).toContain("already current on prod");
+    });
+
+    it("reads a sync reply from a deploy that does not report keys", async () => {
+      const f = fakeConvex([], { "questions:prune": () => JSON.stringify({ archived: 0 }) });
+      expect(await main([], deps({ convexRun: f.convexRun }))).toBe(0);
+      expect(log.at(-1)).not.toContain("grading keys");
+    });
   });
 
   it("syncs in size-packed batches, then prunes, and records the commit", async () => {
