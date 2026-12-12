@@ -18,8 +18,8 @@ export { DONE_IDS_MAX };
  * The pure functions below fold answers into a progress document; the ctx
  * helpers write each document once per call, so a batch of answers
  * (`answers:submitBatch`, #109) costs one write per rollup, not one per answer.
- * Nothing writes these yet: #109 wires them into the answer path and #111
- * backfills existing accounts. See `docs/rollups-migration.md`.
+ * `submitAnswers` (`convex/lib/submit.ts`, #109) writes them on every answer;
+ * #111 backfills existing accounts. See `docs/rollups-migration.md`.
  */
 
 /** At most this many points in a rating series; past it the series halves. */
