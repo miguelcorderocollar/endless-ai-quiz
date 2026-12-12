@@ -234,18 +234,16 @@ describe("runDrain batches (#110)", () => {
     expect(result.maxAt).toBe(1);
   });
 
-  it("an unexpected application error of a batch retries it one answer at a time", async () => {
+  it("an application error of the call keeps the whole batch queued and stops", async () => {
     const calls: string[][] = [];
     const send: SendBatch = async (items) => {
       calls.push(ids(items));
-      if (items.length > 1) throw new ConvexError("Too many answers in one batch.");
-      if (items[0]!.eventId === "e2") throw new ConvexError("poison");
-      return recordedAll(items, 1010, 1);
+      throw new ConvexError("Account unavailable or being deleted.");
     };
-    const result = await runDrain(queue(4), send, "atlas");
-    expect(calls).toEqual([["e1", "e2", "e3", "e4"], ["e1"], ["e2"], ["e3"], ["e4"]]);
-    expect(result.settledIds.size).toBe(4);
-    expect(result.sent).toBe(3);
+    const result = await runDrain(queue(25), send, "atlas");
+    expect(calls).toEqual([queue(10).map((e) => e.eventId)]);
+    expect(result.settledIds.size).toBe(0);
+    expect(result.sent).toBe(0);
   });
 
   it("keeps the count when a later batch reports none", async () => {

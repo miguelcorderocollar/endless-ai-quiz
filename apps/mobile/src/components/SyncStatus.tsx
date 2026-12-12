@@ -1,10 +1,11 @@
 import { watchOutboxRetries } from "@shared/lib/answers/outboxCore";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { AppState, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
 import { api } from "@convex/_generated/api";
 import { syncOnSignIn } from "@/lib/account";
+import { flushOnBackground } from "@/lib/backgroundFlush";
 import { drainAndReconcile } from "@/lib/drainReconcile";
 import { convexClient } from "@/lib/backend";
 import {
@@ -54,12 +55,10 @@ export function OutboxFlusher() {
     );
     const stop = watchOutboxRetries(subscribeOutbox, getOutboxSnapshot, flush);
     void flush();
-    const background = AppState.addEventListener("change", (next) => {
-      if (next !== "active") void flush();
-    });
+    const stopBackground = flushOnBackground(flush);
     return () => {
       stop();
-      background.remove();
+      stopBackground();
     };
   }, [isAuthenticated, network.online, client]);
 

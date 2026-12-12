@@ -1,4 +1,4 @@
-import { rateLimitData, SIGN_IN_REQUIRED } from "./errors";
+import { rateLimitData } from "./errors";
 
 /**
  * The storage-agnostic half of the answer-event outbox (#17), shared by the
@@ -215,7 +215,7 @@ export async function runDrain(
   let lastServerAnswered: number | null = null;
   let maxAt: number | null = null;
   const sendable = sendableEvents(pending, account);
-  let step = clampBatchSize(batchSize);
+  const step = clampBatchSize(batchSize);
   let next = 0;
   while (next < sendable.length) {
     if (!shouldContinue()) break;
@@ -231,27 +231,15 @@ export async function runDrain(
         })),
       );
     } catch (error) {
-      // requireUser uses this application error while auth is still loading.
-      // Keep it retryable; dropping it would lose valid offline answers.
-      // Use the SDK's brand instead of instanceof: the native app and shared
-      // code can resolve separate copies of convex/values.
-      const isApplicationError =
-        typeof error === "object" &&
-        error !== null &&
-        Symbol.for("ConvexError") in error &&
-        "data" in error;
+      // Any failure of the call itself parks its whole batch: a transport
+      // error, auth that is not ready (`requireUser`'s "Sign in required."), a
+      // rate-limit error, or an account the server cannot use right now. None
+      // says anything about one answer, because `submitBatch` reports the
+      // per-answer problems (unknown question, bad id) as results, so
+      // dropping the batch would lose valid offline answers.
       const limit = rateLimitData(error);
       if (limit) retryAfter = limit.retryAfter;
-      if (!isApplicationError || error.data === SIGN_IN_REQUIRED || limit) {
-        break;
-      }
-      if (chunk.length > 1) {
-        step = 1;
-        continue;
-      }
-      settledIds.add(chunk[0]!.eventId);
-      next += 1;
-      continue;
+      break;
     }
     const byId = new Map(reply.results.map((result) => [result.eventId, result]));
     let delivered = 0;
