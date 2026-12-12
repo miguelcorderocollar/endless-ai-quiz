@@ -15,6 +15,7 @@ import type * as http from "../http.js";
 import type * as lib_deleteUser from "../lib/deleteUser.js";
 import type * as lib_googleIdToken from "../lib/googleIdToken.js";
 import type * as lib_history from "../lib/history.js";
+import type * as lib_questionStats from "../lib/questionStats.js";
 import type * as lib_rollups from "../lib/rollups.js";
 import type * as lib_submit from "../lib/submit.js";
 import type * as questions from "../questions.js";
@@ -38,6 +39,7 @@ declare const fullApi: ApiFromModules<{
   "lib/deleteUser": typeof lib_deleteUser;
   "lib/googleIdToken": typeof lib_googleIdToken;
   "lib/history": typeof lib_history;
+  "lib/questionStats": typeof lib_questionStats;
   "lib/rollups": typeof lib_rollups;
   "lib/submit": typeof lib_submit;
   questions: typeof questions;

@@ -236,6 +236,36 @@ there is no migration). Round only to show a rating, with `displayRating` in
 plays simulated players through the real draw and Elo to show where each skill
 level settles.
 
+**Question ratings (#33).** `questionStats` holds one doc per answered question:
+`attempts`, `correct` and `rating`, keyed by the public question id. It is
+aggregates only, never a player. A question starts at its authored difficulty
+(`authoredQuestionRating`: d1 to d5 is 900, 1150, 1400, 1650, 1900) and every
+recorded answer moves it by the inverse Elo update, `scoreQuestion` in
+`src/lib/quiz/elo.ts`: the question "wins" when the player misses, so one
+everyone gets right drifts down and one everyone misses drifts up. K is
+`QUESTION_K` = 12 (the player's settled K is 24), ramped by
+`(attempts + 1) / 30` until a question has 30 attempts, so the prior holds
+against the first few answers and no answer ever moves it by more than 12.
+`submitBatch` (`convex/lib/questionStats.ts`) applies a batch in the same
+transaction, once per touched question: one read and one write each, however
+many answers the batch holds for it. Scoring and the draw still use the authored
+difficulty (`difficultyRating`); consuming this rating is the next step.
+
+*Only placed players move a question.* A newcomer's rating is a placement guess
+(start 1000, K up to 224), so a 1500-level newcomer would push an easy question
+down about ten times faster than a placed player. An answer moves
+`questionStats` only when the player's server-scored count before it is at least
+`HISTOGRAM_MIN_ANSWERS` (20, `convex/lib/rollups.ts`), the same bar as the
+rating histogram. The first 20 answers of an account (and of a reset account)
+still score the player, just not the question.
+
+*Hot docs.* Writes to one question's doc serialise (OCC), which is fine at
+today's traffic. Sharding does not carry over: an Elo rating is not a sum, so
+shards would drift into separate ratings. If `submitBatch` goes above about 5
+per second, or OCC warnings show up, write each placed outcome to a small queue
+table instead and have a cron fold the queue into `questionStats` per question,
+in order. That keeps shared hot docs off the answer path.
+
 **Placement (#66, #120).** A new player's rating is a guess, so the first
 answers should move it a lot and later ones should not. `kFactor(answered)` in
 `src/lib/quiz/elo.ts` is the one function that owns it:
