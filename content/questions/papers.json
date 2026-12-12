@@ -2508,5 +2508,35 @@
     ],
     "status": "published",
     "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pap-0093",
+    "text": "In October 2026 OpenAI released two manuscripts on the quasi-Riemann hypothesis. What was the strongest bound on the real parts of zeta zeros that either claimed?",
+    "options": [
+      "1/2",
+      "3/4",
+      "11/12",
+      "7/8"
+    ],
+    "answer": "7/8",
+    "category": "papers",
+    "tags": [
+      "riemann-hypothesis",
+      "openai",
+      "lean"
+    ],
+    "difficulty": 5,
+    "explanation": "OpenAI's October 2026 release held two manuscripts bounding the real parts of the Riemann zeta function's zeros below 1. The first claimed a bound of 7/8 and came with a Lean formalization; the second claimed the weaker 11/12. Both fall short of the Riemann hypothesis, which puts every zero at 1/2.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Riemann hypothesis",
+      "label": "Riemann hypothesis on Wikipedia"
+    },
+    "answerAliases": [
+      "7/8",
+      "σ>7/8"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

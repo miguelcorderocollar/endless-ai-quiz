@@ -2494,5 +2494,88 @@
     ],
     "status": "published",
     "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hst-0103",
+    "text": "On 20 November 2026 Anthropic mathematician Levent Alpöge posted a proof of the Riemann hypothesis developed with Claude. In which proof assistant was it formalized?",
+    "options": [
+      "Isabelle",
+      "Lean",
+      "Rocq (formerly Coq)",
+      "Mizar"
+    ],
+    "answer": "Lean",
+    "category": "history",
+    "tags": [
+      "riemann-hypothesis",
+      "lean",
+      "claude"
+    ],
+    "difficulty": 4,
+    "explanation": "Alpöge's formalization in Lean ran to about 17 million lines, developed between 6 October and 16 November 2026 and accepted by the Lean Focused Research Organization and the Mathlib Initiative. Anthropic researchers released a 76,000-line version on 25 November. Mathematicians did not yet fully understand it.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Riemann hypothesis",
+      "label": "Riemann hypothesis on Wikipedia"
+    },
+    "answerAliases": [],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "hst-0104",
+    "text": "For his Cornell PhD in 1956, Frank Rosenblatt built a custom computer to analyse psychometric survey data. What was it called?",
+    "options": [
+      "SNARC",
+      "The Mark I Perceptron",
+      "The Electronic Profile Analyzing Computer (EPAC)",
+      "MADALINE"
+    ],
+    "answer": "The Electronic Profile Analyzing Computer (EPAC)",
+    "category": "history",
+    "tags": [
+      "frank-rosenblatt",
+      "perceptron",
+      "history"
+    ],
+    "difficulty": 5,
+    "explanation": "Rosenblatt built EPAC for his thesis and used it from 1951 to 1953 on survey data from more than 200 Cornell undergraduates, with an IBM CPC to help. The Mark I Perceptron came later, built in 1960 at the Cornell Aeronautical Laboratory.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Frank Rosenblatt",
+      "label": "Frank Rosenblatt on Wikipedia"
+    },
+    "answerAliases": [
+      "EPAC"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "hst-0105",
+    "text": "John McCarthy, who co-authored the proposal that coined \"artificial intelligence\" and led the development of Lisp, won the Turing Award in which year?",
+    "options": [
+      "1971",
+      "1975",
+      "1969",
+      "1994"
+    ],
+    "answer": "1971",
+    "category": "history",
+    "tags": [
+      "john-mccarthy",
+      "turing-award",
+      "lisp"
+    ],
+    "difficulty": 3,
+    "explanation": "McCarthy received the 1971 Turing Award for his contributions to artificial intelligence. He spent most of his career at Stanford, where he became a full professor in 1962 and remained until retiring in 2000.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "John McCarthy (computer scientist)",
+      "label": "John McCarthy (computer scientist) on Wikipedia"
+    },
+    "answerAliases": [],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

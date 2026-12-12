@@ -3157,5 +3157,63 @@
     ],
     "status": "published",
     "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hwr-0104",
+    "text": "Which of the original Google TPU engineers later founded the chip company Groq?",
+    "options": [
+      "Jonathan Ross",
+      "Andrew Feldman",
+      "Norman Jouppi",
+      "Amir Salek"
+    ],
+    "answer": "Jonathan Ross",
+    "category": "hardware",
+    "tags": [
+      "tpu",
+      "groq",
+      "google"
+    ],
+    "difficulty": 4,
+    "explanation": "Jonathan Ross, one of the original TPU engineers and later Groq's founder, recalls that three groups at Google were building AI accelerators and the TPU's systolic-array design was the one chosen. Norman Jouppi was the TPU's tech lead and principal architect; Amir Salek was recruited in 2013 to build Google's custom silicon.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Tensor Processing Unit",
+      "label": "Tensor Processing Unit on Wikipedia"
+    },
+    "answerAliases": [
+      "Ross"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "hwr-0105",
+    "text": "AlexNet was split across two GPUs in 2012 because it did not fit in one card's memory. How much VRAM did each Nvidia GTX 580 have?",
+    "options": [
+      "1.5 GB",
+      "3 GB",
+      "12 GB",
+      "6 GB"
+    ],
+    "answer": "3 GB",
+    "category": "hardware",
+    "tags": [
+      "alexnet",
+      "gtx-580",
+      "gpu"
+    ],
+    "difficulty": 4,
+    "explanation": "AlexNet was split into two copies, each run on one GPU, because the network did not fit the VRAM of a single Nvidia GTX 580 3GB. Training for 90 epochs took five to six days on two such cards, which cost about $500 each at release.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "AlexNet",
+      "label": "AlexNet on Wikipedia"
+    },
+    "answerAliases": [
+      "3GB"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

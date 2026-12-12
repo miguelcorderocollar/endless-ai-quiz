@@ -3419,5 +3419,152 @@
     ],
     "status": "published",
     "addedAt": "2026-12-11"
+  },
+  {
+    "id": "mod-0114",
+    "text": "Thinking Machines Lab released its open-weights Inkling model under the Apache License on 15 July 2026. How many parameters does it have?",
+    "options": [
+      "1 trillion",
+      "975 billion",
+      "405 billion",
+      "671 billion"
+    ],
+    "answer": "975 billion",
+    "category": "models",
+    "tags": [
+      "inkling",
+      "thinking-machines",
+      "open-weights"
+    ],
+    "difficulty": 4,
+    "explanation": "Inkling launched with 975 billion parameters, alongside a distilled 276-billion-parameter Inkling Small the same month. It was considered the largest and most powerful open-weights model released outside China, ahead of Nvidia's Nemotron 3 Ultra.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Thinking Machines Lab",
+      "label": "Thinking Machines Lab on Wikipedia"
+    },
+    "answerAliases": [
+      "975B"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "mod-0115",
+    "text": "Inkling was partly built on Chinese open-weights models. Which one supplied the synthetic data for its post-training?",
+    "options": [
+      "Moonshot AI's Kimi K2.5",
+      "Z.ai's GLM-5.2",
+      "Alibaba's Qwen",
+      "DeepSeek-V3"
+    ],
+    "answer": "Moonshot AI's Kimi K2.5",
+    "category": "models",
+    "tags": [
+      "inkling",
+      "thinking-machines",
+      "synthetic-data"
+    ],
+    "difficulty": 5,
+    "explanation": "Wikipedia says Inkling was partly developed using DeepSeek-V3 for its foundation and Moonshot AI's Kimi K2.5 for post-training synthetic data. DeepSeek is the tempting wrong answer: it supplied the base, not the post-training data.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Thinking Machines Lab",
+      "label": "Thinking Machines Lab on Wikipedia"
+    },
+    "answerAliases": [
+      "Kimi K2.5",
+      "Kimi"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "mod-0116",
+    "text": "To contain the intrusion by OpenAI's agents that it disclosed in July 2026, Hugging Face used a self-hosted instance of which open-weights model?",
+    "options": [
+      "DeepSeek-V3.1",
+      "GLM-5.2",
+      "Kimi K2.6",
+      "Inkling"
+    ],
+    "answer": "GLM-5.2",
+    "category": "models",
+    "tags": [
+      "glm",
+      "z-ai",
+      "hugging-face",
+      "security"
+    ],
+    "difficulty": 4,
+    "explanation": "Hugging Face said it attempted to mitigate the breach with American proprietary frontier models, but their safety features rejected its requests. It then contained the attack with a self-hosted instance of GLM-5.2, an open-weights model from the Chinese company Z.ai.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Hugging Face",
+      "label": "Hugging Face on Wikipedia"
+    },
+    "answerAliases": [
+      "GLM 5.2"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "mod-0117",
+    "text": "Per a New York Times report summarized on Wikipedia, OpenAI built its Whisper speech model mainly to do what?",
+    "options": [
+      "Powering voice input in ChatGPT",
+      "Detecting AI-generated speech",
+      "Turning YouTube videos and podcasts into extra training text",
+      "Captioning audio for accessibility tools"
+    ],
+    "answer": "Turning YouTube videos and podcasts into extra training text",
+    "category": "models",
+    "tags": [
+      "whisper",
+      "openai",
+      "training-data"
+    ],
+    "difficulty": 4,
+    "explanation": "Wikipedia cites a New York Times report that in 2021 OpenAI believed it had exhausted higher-quality data for its large language models and decided to supplement scraped web text with transcriptions of YouTube videos and podcasts. It developed Whisper for that job and released it as open-source software in September 2022.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Whisper (speech recognition system)",
+      "label": "Whisper (speech recognition system) on Wikipedia"
+    },
+    "answerAliases": [
+      "transcriptions of YouTube videos and podcasts"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "mod-0118",
+    "text": "DeepMind's Chinchilla family uses the same architecture as Gopher. Which optimizer change does Wikipedia list as the difference?",
+    "options": [
+      "SGD with momentum instead of Adam",
+      "Lion instead of Adam",
+      "AdamW instead of Adam",
+      "Adafactor instead of Adam"
+    ],
+    "answer": "AdamW instead of Adam",
+    "category": "models",
+    "tags": [
+      "chinchilla",
+      "gopher",
+      "optimizer"
+    ],
+    "difficulty": 5,
+    "explanation": "Wikipedia says the Chinchilla family is the same as the Gopher family but trained with AdamW instead of Adam. Chinchilla also used four times as much data: 70B parameters and 1.4T training tokens, against Gopher's 300B tokens, at a similar cost.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Chinchilla (language model)",
+      "label": "Chinchilla (language model) on Wikipedia"
+    },
+    "answerAliases": [
+      "AdamW"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

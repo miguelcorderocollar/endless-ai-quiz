@@ -2655,5 +2655,61 @@
     ],
     "status": "published",
     "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ppl-0092",
+    "text": "At 17, during a gap year at Bullfrog Productions, Demis Hassabis co-designed and lead-programmed which 1994 game with Peter Molyneux?",
+    "options": [
+      "Theme Park",
+      "Syndicate",
+      "Evil Genius",
+      "Black & White"
+    ],
+    "answer": "Theme Park",
+    "category": "people",
+    "tags": [
+      "demis-hassabis",
+      "bullfrog",
+      "games"
+    ],
+    "difficulty": 4,
+    "explanation": "Hassabis co-designed and lead-programmed Theme Park, which sold several million copies. He had begun at Bullfrog playtesting Syndicate. Black & White (2001) was his work as lead AI programmer at Lionhead, and Evil Genius was made at his own Elixir Studios.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Demis Hassabis",
+      "label": "Demis Hassabis on Wikipedia"
+    },
+    "answerAliases": [],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "ppl-0093",
+    "text": "Which Safe Superintelligence co-founder left in July 2025 to join Meta Superintelligence Labs?",
+    "options": [
+      "Daniel Gross",
+      "Ilya Sutskever",
+      "Karén Simonyan",
+      "Daniel Levy"
+    ],
+    "answer": "Daniel Gross",
+    "category": "people",
+    "tags": [
+      "ssi",
+      "meta",
+      "daniel-gross"
+    ],
+    "difficulty": 4,
+    "explanation": "Daniel Gross, a former head of Apple's AI efforts, left SSI in July 2025 for Meta Superintelligence Labs after Meta's attempt to acquire SSI was rebuffed. Ilya Sutskever became CEO. Daniel Levy, a former OpenAI researcher, also co-founded the company.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Safe Superintelligence Inc.",
+      "label": "Safe Superintelligence Inc. on Wikipedia"
+    },
+    "answerAliases": [
+      "Gross"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

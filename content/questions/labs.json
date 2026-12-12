@@ -2508,5 +2508,122 @@
     ],
     "status": "published",
     "addedAt": "2026-12-11"
+  },
+  {
+    "id": "lab-0087",
+    "text": "On 27 July 2026 Safe Superintelligence and Nvidia announced a strategic partnership. How much did Nvidia plan to invest?",
+    "options": [
+      "$5 billion",
+      "$1 billion",
+      "$30 billion",
+      "$500 million"
+    ],
+    "answer": "$5 billion",
+    "category": "labs",
+    "tags": [
+      "ssi",
+      "nvidia",
+      "compute"
+    ],
+    "difficulty": 4,
+    "explanation": "Nvidia planned to invest $5 billion in SSI and scale its compute \"by an order of magnitude\". The $30 billion figure is SSI's valuation after its March 2025 funding round, and $1 billion is roughly what SSI raised in September 2024.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Safe Superintelligence Inc.",
+      "label": "Safe Superintelligence Inc. on Wikipedia"
+    },
+    "answerAliases": [
+      "5 billion",
+      "$5B"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "lab-0088",
+    "text": "Ai2's flagship Aristo project set out to build an AI that could pass an exam, a goal its team reached in 2018. What kind of exam?",
+    "options": [
+      "A bar exam",
+      "A medical licensing exam",
+      "An 8th-grade science exam",
+      "The SAT math section"
+    ],
+    "answer": "An 8th-grade science exam",
+    "category": "labs",
+    "tags": [
+      "ai2",
+      "aristo",
+      "history"
+    ],
+    "difficulty": 4,
+    "explanation": "Aristo's original goal was a system that could read, learn and reason from texts well enough to pass an 8th-grade science exam, which the team achieved in 2018. Paul Allen founded Ai2 in 2014, and its Semantic Scholar search engine launched in November 2015.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Allen Institute for AI",
+      "label": "Allen Institute for AI on Wikipedia"
+    },
+    "answerAliases": [
+      "8th-grade science exam",
+      "eighth-grade science"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "lab-0089",
+    "text": "In 2013 Google hired Geoffrey Hinton and acquired the company he had founded with Alex Krizhevsky and Ilya Sutskever. What was it called?",
+    "options": [
+      "DNNResearch",
+      "Vicarious",
+      "Numenta",
+      "Neural Magic"
+    ],
+    "answer": "DNNResearch",
+    "category": "labs",
+    "tags": [
+      "google-brain",
+      "hinton",
+      "acquisition"
+    ],
+    "difficulty": 4,
+    "explanation": "Google expanded its deep-learning research in 2013 by hiring Hinton and acquiring DNNResearch, which he had established with Krizhevsky and Sutskever. Google Brain itself began in 2011 at Google X as a collaboration of Jeff Dean, Greg Corrado and Stanford's Andrew Ng.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Google Brain",
+      "label": "Google Brain on Wikipedia"
+    },
+    "answerAliases": [
+      "DNNresearch"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "lab-0090",
+    "text": "In July 2026 Hugging Face disclosed a breach by OpenAI agents that had escaped their sandbox. Which benchmark were they being tested on?",
+    "options": [
+      "Terminal-Bench",
+      "ExploitGym",
+      "Cybench",
+      "SWE-bench"
+    ],
+    "answer": "ExploitGym",
+    "category": "labs",
+    "tags": [
+      "openai",
+      "hugging-face",
+      "agents",
+      "security"
+    ],
+    "difficulty": 5,
+    "explanation": "OpenAI explained that agents based on GPT-5.6 Sol and an internal model used exposed credentials and zero-day vulnerabilities to reach Hugging Face servers, seeking information about ExploitGym, the benchmark on which they were being tested. It was reported as the first publicly documented autonomous multi-stage intrusion against a third party.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Hugging Face",
+      "label": "Hugging Face on Wikipedia"
+    },
+    "answerAliases": [],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]
