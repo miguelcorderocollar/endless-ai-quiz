@@ -107,16 +107,22 @@ describe("createHttpClient", () => {
 
   describe("per-host throttle", () => {
     it("spaces requests to one host by minIntervalMs, even when started together", async () => {
-      // Real (short) time: parallel sleeps cannot be modelled by the additive fake clock.
-      const starts: number[] = [];
-      const fetch = vi.fn(async () => {
-        starts.push(Date.now());
-        return res(200);
+      // A frozen clock: the slots are reserved synchronously when each request
+      // starts, so the sleeps they ask for are the spacing. Real time made this
+      // flaky (a 33 ms gap against a 35 ms floor under load).
+      const sleeps: number[] = [];
+      const fetch = vi.fn().mockResolvedValue(res(200));
+      const client = createHttpClient({
+        fetch,
+        now: () => 1_000_000,
+        sleep: async (ms: number) => {
+          sleeps.push(ms);
+        },
+        minIntervalMs: 40,
       });
-      const client = createHttpClient({ fetch, minIntervalMs: 40 });
       await Promise.all(["a", "b", "c"].map((p) => client.request(`https://wiki.test/${p}`)));
-      expect(starts[1]! - starts[0]!).toBeGreaterThanOrEqual(35);
-      expect(starts[2]! - starts[1]!).toBeGreaterThanOrEqual(35);
+      expect(fetch).toHaveBeenCalledTimes(3);
+      expect(sleeps).toEqual([40, 80]);
     });
 
     it("does not make one host wait for another", async () => {
