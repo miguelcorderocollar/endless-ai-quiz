@@ -12,7 +12,7 @@ import { RESET_BATCH } from "./lib/history";
 import { getProgress, readHistogram } from "./lib/rollups";
 import { submitAnswers, type SubmitItem } from "./lib/submit";
 import { SUBMIT_BATCH_MAX } from "../src/lib/answers/outboxCore";
-import { STARTING_ELO, scoreAnswer } from "../src/lib/quiz/elo";
+import { STARTING_ELO, authoredQuestionRating, scoreAnswer, scoreQuestion } from "../src/lib/quiz/elo";
 import { bucketForRating } from "../src/lib/quiz/histogram";
 
 /**
@@ -92,7 +92,12 @@ async function insertHistory(t: Test, userId: Id<"users">, questionId: Id<"quest
   });
 }
 
-type Counts = { reads: number; queries: number; writes: number; componentCalls: number; readsByTable: Record<string, number> };
+type Counts = {
+  reads: number; queries: number; writes: number; componentCalls: number;
+  readsByTable: Record<string, number>;
+  /** Writes to `questionStats` (an insert or a patch), the table #33 adds. */
+  questionStatsWrites: number;
+};
 
 /**
  * A ctx whose `db` counts the documents it reads and writes. A read counts the
@@ -101,7 +106,7 @@ type Counts = { reads: number; queries: number; writes: number; componentCalls: 
  * through `runMutation` into the component's own tables, counted apart.
  */
 function counted(ctx: MutationCtx): { ctx: MutationCtx; counts: Counts } {
-  const counts: Counts = { reads: 0, queries: 0, writes: 0, componentCalls: 0, readsByTable: {} };
+  const counts: Counts = { reads: 0, queries: 0, writes: 0, componentCalls: 0, readsByTable: {}, questionStatsWrites: 0 };
   const read = (table: string, n: number) => {
     counts.reads += n;
     counts.readsByTable[table] = (counts.readsByTable[table] ?? 0) + n;
@@ -137,7 +142,12 @@ function counted(ctx: MutationCtx): { ctx: MutationCtx; counts: Counts } {
         };
       }
       if (["insert", "patch", "replace", "delete"].includes(String(prop))) {
-        return (...a: unknown[]) => { counts.writes++; return value.apply(target, a); };
+        return (...a: unknown[]) => {
+          counts.writes++;
+          const first = String(a[0]);
+          if (first === "questionStats" || target.normalizeId("questionStats", first)) counts.questionStatsWrites++;
+          return value.apply(target, a);
+        };
       }
       return typeof value === "function" ? value.bind(target) : value;
     },
@@ -463,19 +473,25 @@ describe("a long history", () => {
     await insertHistory(t, long.userId, questionIds[0]!, 700);
     await long.authed.mutation(api.answers.ensureStats, {});
     for (const id of [userId, long.userId]) await measure(t, id, items(21, 3));
+    // Someone else has answered the measured questions, so both runs patch existing questionStats rows.
+    await measure(t, (await newUser()).userId, items(1, 10));
 
     const small = await measure(t, userId, items(1, 10));
     const big = await measure(t, long.userId, items(1, 10));
     for (const m of [small, big]) {
       expect(m.outcome.results.every((r) => r.status === "recorded")).toBe(true);
-      // Per item: its question and its replay lookup (a miss). Then userStats,
-      // userProgress (read, then read back) and at most the two histogram shard docs.
-      expect(m.counts.reads).toBeLessThanOrEqual(10 + 1 + 3 + 2);
-      // Index lookups issued: a question and a replay per item, then the rollups.
-      expect(m.counts.queries).toBeLessThanOrEqual(10 + 10 + 1 + 3 + 2);
-      // Per item: one event. Then userStats, userProgress, and a histogram move
-      // (two shard patches and the slot on progress) when the bin changes.
-      expect(m.counts.writes).toBeLessThanOrEqual(10 + 1 + 1 + 3);
+      // Per item: its question and its replay lookup (a miss), and per touched
+      // question its questionStats row (#33). Then userStats, userProgress (read,
+      // then read back) and at most the two histogram shard docs.
+      expect(m.counts.reads).toBeLessThanOrEqual(10 + 10 + 1 + 3 + 2);
+      // Index lookups issued: a question and a replay per item, a questionStats
+      // row per touched question, then the rollups.
+      expect(m.counts.queries).toBeLessThanOrEqual(10 + 10 + 10 + 1 + 3 + 2);
+      // Per item: one event, and per touched question one questionStats write.
+      // Then userStats, userProgress, and a histogram move (two shard patches
+      // and the slot on progress) when the bin changes.
+      expect(m.counts.writes).toBeLessThanOrEqual(10 + 10 + 1 + 1 + 3);
+      expect(m.counts.questionStatsWrites).toBe(10);
       // Not one event was read: the history is never on the path.
       expect(m.counts.readsByTable["answerEvents"] ?? 0).toBe(0);
       // The rate limit is one call for the whole batch.
@@ -605,5 +621,103 @@ describe("the rollups", () => {
     const progress = (await progressOf(t, userId))!;
     expect(progress.recent).toHaveLength(1);
     expect(progress.ratingSeries.points).toHaveLength(1);
+  });
+});
+
+describe("question ratings (#33)", () => {
+  const statsRows = (t: Test) => t.run((ctx) => ctx.db.query("questionStats").collect());
+  const rowFor = async (t: Test, id: number) => (await statsRows(t)).find((r) => r.questionId === publicId(id));
+
+  it("one batch updates each touched question once, however many answers it holds", async () => {
+    const { t, userId } = await setup();
+    // Questions 1, 2 and 4 twice or more; 4's answers are wrong, 1 and 2 are right.
+    const batch = [item(1, "a"), item(2, "b"), item(1, "c"), item(4, "d", { picked: "no" }), item(1, "e"), item(4, "f", { picked: "no" })];
+    const m = await measure(t, userId, batch);
+    expect(m.outcome.results.every((r) => r.status === "recorded")).toBe(true);
+    // Three distinct questions: three index reads and three writes, not six.
+    expect(m.counts.questionStatsWrites).toBe(3);
+    const rows = await statsRows(t);
+    expect(rows).toHaveLength(3);
+    expect(await rowFor(t, 1)).toMatchObject({ attempts: 3, correct: 3 });
+    expect(await rowFor(t, 2)).toMatchObject({ attempts: 1, correct: 1 });
+    expect(await rowFor(t, 4)).toMatchObject({ attempts: 2, correct: 0 });
+  });
+
+  it("starts from the authored difficulty and applies the inverse update in order", async () => {
+    const { t, authed } = await setup();
+    // Question 1 has difficulty 2 (1 + 1 % 4).
+    const out = await authed.mutation(api.answers.submitBatch, { items: [item(1, "a"), item(1, "b", { picked: "no" })] });
+    const [first, second] = out.results as { ratingBefore: number }[];
+    let expected = authoredQuestionRating(2);
+    expected = scoreQuestion(expected, first!.ratingBefore, true, 0).rating;
+    expected = scoreQuestion(expected, second!.ratingBefore, false, 1).rating;
+    const row = (await rowFor(t, 1))!;
+    expect(row.rating).toBeCloseTo(expected, 10);
+    expect(row).toMatchObject({ attempts: 2, correct: 1 });
+  });
+
+  it("accumulates across batches and users", async () => {
+    const { t, authed, newUser } = await setup();
+    const other = await newUser();
+    await authed.mutation(api.answers.submitBatch, { items: [item(1, "a")] });
+    await other.authed.mutation(api.answers.submitBatch, { items: [item(1, "b", { picked: "no" })] });
+    await authed.mutation(api.answers.submitBatch, { items: [item(1, "c")] });
+    expect(await statsRows(t)).toHaveLength(1);
+    expect(await rowFor(t, 1)).toMatchObject({ attempts: 3, correct: 2 });
+  });
+
+  it("a question everyone gets right sinks, and one everyone misses climbs", async () => {
+    const { t, authed, newUser } = await setup();
+    const prior = authoredQuestionRating(2);
+    const players = await Promise.all([authed, ...(await Promise.all([1, 2, 3].map(newUser))).map((u) => u.authed)]);
+    for (let round = 0; round < 5; round++) {
+      for (const [n, p] of players.entries()) {
+        await p.mutation(api.answers.submitBatch, { items: [
+          item(1, `r${round}-${n}`), // right
+          item(2, `w${round}-${n}`, { picked: "no" }), // wrong
+        ] });
+      }
+    }
+    expect((await rowFor(t, 1))!.rating).toBeLessThan(prior);
+    expect((await rowFor(t, 2))!.rating).toBeGreaterThan(authoredQuestionRating(3));
+  });
+
+  it("the legacy answers:answer updates it as a one-item batch", async () => {
+    const { t, authed } = await setup();
+    await authed.mutation(api.answers.answer, { questionId: publicId(1), picked: "yes", eventId: "l1" });
+    expect(await rowFor(t, 1)).toMatchObject({ attempts: 1, correct: 1 });
+  });
+
+  it("leaves it alone for a replay, a twin, a rejection and a rate-limited item", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { t, authed, userId } = await setup();
+    await authed.mutation(api.answers.submitBatch, { items: [item(1, "a")] });
+    const before = await statsRows(t);
+    await spendAnswerQuota(t, userId, 0, 1);
+    const out = await authed.mutation(api.answers.submitBatch, {
+      items: [item(1, "a"), { ...item(2, "z"), questionId: "con-9999" }, item(3, "limited")],
+    });
+    expect(out.results.map((r) => r.status)).toEqual(["deduped", "rejected", "rate_limited"]);
+    expect(await statsRows(t)).toEqual(before);
+    // A twin of a pending item is one answer, not two.
+    vi.advanceTimersByTime(5000);
+    await authed.mutation(api.answers.submitBatch, { items: [item(4, "t"), item(4, "t")] });
+    expect(await rowFor(t, 4)).toMatchObject({ attempts: 1 });
+  });
+
+  it("holds aggregates only: no player id, and no read of one", async () => {
+    const { t, authed } = await setup();
+    await authed.mutation(api.answers.submitBatch, { items: items(1, 3) });
+    for (const row of await statsRows(t)) {
+      expect(Object.keys(row).sort()).toEqual(["_creationTime", "_id", "attempts", "correct", "questionId", "rating", "updatedAt"]);
+    }
+  });
+
+  it("is written even for a long-time player whose rollup does not exist yet", async () => {
+    const { t, newUser, questionIds } = await setup();
+    const long = await newUser();
+    await insertHistory(t, long.userId, questionIds[0]!, 50);
+    await long.authed.mutation(api.answers.submitBatch, { items: [item(1, "a")] });
+    expect(await rowFor(t, 1)).toMatchObject({ attempts: 1 });
   });
 });

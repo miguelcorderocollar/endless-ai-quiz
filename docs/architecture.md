@@ -236,6 +236,23 @@ there is no migration). Round only to show a rating, with `displayRating` in
 plays simulated players through the real draw and Elo to show where each skill
 level settles.
 
+**Question ratings (#33).** `questionStats` holds one doc per answered question:
+`attempts`, `correct` and `rating`, keyed by the public question id. It is
+aggregates only, never a player. A question starts at its authored difficulty
+(`authoredQuestionRating`: d1 to d5 is 900, 1150, 1400, 1650, 1900) and every
+recorded answer moves it by the inverse Elo update, `scoreQuestion` in
+`src/lib/quiz/elo.ts`: the question "wins" when the player misses, so one
+everyone gets right drifts down and one everyone misses drifts up. K is
+`QUESTION_K` = 12 (the player's settled K is 24), ramped by
+`(attempts + 1) / 30` until a question has 30 attempts, so the prior holds
+against the first few answers and no answer ever moves it by more than 12.
+`submitBatch` (`convex/lib/questionStats.ts`) applies a batch in the same
+transaction, once per touched question: one read and one write each, however
+many answers the batch holds for it. Scoring and the draw still use the authored
+difficulty (`difficultyRating`); consuming this rating is the next step. Writes
+to one question serialise, which is fine at today's traffic; shard the doc by
+the same trick as `ratingHistogram` if a hot question starts to conflict.
+
 **Placement (#66, #120).** A new player's rating is a guess, so the first
 answers should move it a lot and later ones should not. `kFactor(answered)` in
 `src/lib/quiz/elo.ts` is the one function that owns it:

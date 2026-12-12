@@ -6,6 +6,7 @@ import { rateLimiter } from "../rateLimits";
 import {
   type CategoryCount, beforeReset, emptyFold, foldAnswer, foldEvents, historyStart, roundDelta, statsFromFold, userEvents,
 } from "./history";
+import { type QuestionOutcome, recordQuestionOutcomes } from "./questionStats";
 import { type ScoredAnswer, moveInHistogram, recordProgress, slotFor } from "./rollups";
 import { grade } from "../../src/lib/quiz/core";
 import { STARTING_ELO, scoreAnswer } from "../../src/lib/quiz/elo";
@@ -16,8 +17,9 @@ import { serverCountOf } from "../../src/lib/quiz/progress";
  * `answers:answer` (a one-item batch) both end here. The server re-grades every
  * pick, runs Elo sequentially through the shared core, appends one event per
  * answer, and then writes `userStats`, `userProgress` and `ratingHistogram`
- * once for the whole batch. Cost is a few reads per item and three rollup
- * writes however many answers a player has, so a long history never grows it.
+ * once for the whole batch, and `questionStats` once per touched question
+ * (#33). Cost is a few reads per item and three rollup writes however many
+ * answers a player has, so a long history never grows it.
  */
 
 /** Longest `eventId` accepted. Outbox ids are UUIDs (36); this bounds the index key. */
@@ -193,8 +195,8 @@ async function writeStats(
  * after it. On the legacy path a refusal throws the limiter's own error
  * instead, which installed clients classify.
  *
- * Reads: the question and the replay lookup per item, the `userStats` row, and
- * the rollups. Nothing reads the answer history, except once for a user who
+ * Reads: the question and the replay lookup per item, the `userStats` row, the
+ * rollups, and one `questionStats` row per distinct question recorded. Nothing reads the answer history, except once for a user who
  * has events but no `userStats` yet (`foldEvents`, bounded by `HISTORY_CAP`),
  * and only when something is recorded (or on the legacy path): a batch that
  * records nothing answers from `userStats`, or the newest event, instead.
@@ -282,6 +284,7 @@ export async function submitAnswers(
   const results: ItemResult[] = [];
   const recorded: { correct: boolean; category: string; ratingAfter: number }[] = [];
   const scored: ScoredAnswer[] = [];
+  const outcomes: QuestionOutcome[] = [];
   for (const [i, p] of plan.entries()) {
     const item = items[i]!;
     if (p.kind === "done") { results.push(p.result); continue; }
@@ -304,6 +307,7 @@ export async function submitAnswers(
       ...(item.eventId ? { eventId: item.eventId } : {}),
     });
     recorded.push({ correct, category: question.category, ratingAfter: rating });
+    outcomes.push({ questionId: question.questionId, difficulty: question.difficulty, correct, playerRating: ratingBefore });
     scored.push({
       questionId: question.questionId, correct, at: clampAt(item.answeredAt, now), ratingAfter: rating,
       ...(item.eventId ? { eventId: item.eventId } : {}),
@@ -318,6 +322,8 @@ export async function submitAnswers(
     const stats = await writeStats(ctx, userId, base, recorded, now);
     const progress = await recordProgress(ctx, userId, scored, now);
     await moveInHistogram(ctx, progress, slotFor(userId, stats), now);
+    // The questions' own ratings (#33): one read and one write per touched question.
+    await recordQuestionOutcomes(ctx, outcomes, now);
   }
   return { results, rating, serverAnswered: count };
 }

@@ -176,4 +176,21 @@ export default defineSchema({
     stopped: v.boolean(),
     updatedAt: v.number(),
   }),
+
+  /**
+   * What play says about each question (#33, architecture decision 7): one doc
+   * per question that has been answered, updated by `answers:submitBatch` in the
+   * same transaction, once per touched question per batch. `rating` starts at
+   * the authored difficulty (`authoredQuestionRating`) and moves by the inverse
+   * Elo update. Aggregates only: nothing here names a player. Keyed by the
+   * public `questionId`, so a pruned question leaves a harmless orphan and the
+   * authored git bank stays canonical. A new table, so no migration.
+   */
+  questionStats: defineTable({
+    questionId: v.string(),
+    attempts: v.number(),
+    correct: v.number(),
+    rating: v.number(),
+    updatedAt: v.number(),
+  }).index("by_questionId", ["questionId"]),
 });
