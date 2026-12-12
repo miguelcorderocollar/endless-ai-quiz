@@ -2962,5 +2962,124 @@
     ],
     "status": "published",
     "addedAt": "2026-12-11"
+  },
+  {
+    "id": "bus-0109",
+    "text": "When Microsoft hired most of Inflection AI's team in March 2024, how much did it pay Inflection to license its technology?",
+    "options": [
+      "$1.3 billion",
+      "$650 million",
+      "$4 billion",
+      "$100 million"
+    ],
+    "answer": "$650 million",
+    "category": "business",
+    "tags": [
+      "inflection-ai",
+      "microsoft",
+      "licensing"
+    ],
+    "difficulty": 4,
+    "explanation": "Microsoft paid Inflection $650 million to license its technology and acqui-hired nearly all of its 70-person workforce; the money reimbursed Inflection's investors. The $1.3 billion and $4 billion figures are Inflection's June 2023 raise and the valuation it implied. The UK CMA called the deal a \"merger situation\".",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Inflection AI",
+      "label": "Inflection AI on Wikipedia"
+    },
+    "answerAliases": [
+      "650 million",
+      "$650M"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "bus-0110",
+    "text": "In August 2023 Hugging Face raised $235 million from backers including Salesforce, Google and Nvidia. What valuation did that round give it?",
+    "options": [
+      "$12.9 billion",
+      "$7 billion",
+      "$2 billion",
+      "$4.5 billion"
+    ],
+    "answer": "$4.5 billion",
+    "category": "business",
+    "tags": [
+      "hugging-face",
+      "funding",
+      "valuation"
+    ],
+    "difficulty": 4,
+    "explanation": "The August 2023 round valued Hugging Face at $4.5 billion. The $7 billion figure is what a $500 million Nvidia investment offer in 2025, which it turned down, would have implied, and $12.93 billion is the price of Nvidia's September 2026 agreement to acquire it.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Hugging Face",
+      "label": "Hugging Face on Wikipedia"
+    },
+    "answerAliases": [
+      "4.5 billion",
+      "$4.5B"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "bus-0111",
+    "text": "Scale AI passed a $1 billion valuation and became a unicorn in August 2019 after a $100 million investment from whose firm?",
+    "options": [
+      "Tiger Global Management",
+      "Peter Thiel's Founders Fund",
+      "Index Ventures",
+      "Greenoaks"
+    ],
+    "answer": "Peter Thiel's Founders Fund",
+    "category": "business",
+    "tags": [
+      "scale-ai",
+      "funding",
+      "unicorn"
+    ],
+    "difficulty": 4,
+    "explanation": "Peter Thiel's Founders Fund put $100 million into Scale AI in August 2019, lifting its valuation above $1 billion. Dragoneer, Tiger Global and Index Ventures were among its initial investors, and Greenoaks, Dragoneer and Tiger Global led the July 2021 round that valued it at $7 billion.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Scale AI",
+      "label": "Scale AI on Wikipedia"
+    },
+    "answerAliases": [
+      "Founders Fund"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "bus-0112",
+    "text": "In February 2026 Waymo raised $16 billion at a $126 billion valuation. How much of that did Bloomberg report came from Alphabet?",
+    "options": [
+      "$13 billion",
+      "$5 billion",
+      "$16 billion",
+      "$8 billion"
+    ],
+    "answer": "$13 billion",
+    "category": "business",
+    "tags": [
+      "waymo",
+      "alphabet",
+      "funding"
+    ],
+    "difficulty": 4,
+    "explanation": "Waymo's February 2026 round raised $16 billion at a $126 billion valuation to fund expansion into new markets. Bloomberg reported that $13 billion of it came from Alphabet, Waymo's parent.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Waymo",
+      "label": "Waymo on Wikipedia"
+    },
+    "answerAliases": [
+      "13 billion",
+      "$13B"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

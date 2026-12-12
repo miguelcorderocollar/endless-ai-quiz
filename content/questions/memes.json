@@ -2172,5 +2172,90 @@
     ],
     "status": "published",
     "addedAt": "2026-12-11"
+  },
+  {
+    "id": "mem-0077",
+    "text": "The 2019 site This Person Does Not Exist showed a new StyleGAN-generated face on every reload. Who built it?",
+    "options": [
+      "Ian Goodfellow, a Google researcher",
+      "Phillip Wang, an Uber engineer",
+      "Janelle Shane, an AI researcher",
+      "Tero Karras, an Nvidia researcher"
+    ],
+    "answer": "Phillip Wang, an Uber engineer",
+    "category": "memes",
+    "tags": [
+      "this-person-does-not-exist",
+      "stylegan",
+      "deepfakes"
+    ],
+    "difficulty": 4,
+    "explanation": "Uber engineer Phillip Wang used Nvidia's StyleGAN software to create the site, first announced in a Facebook post on 11 February 2019. Nvidia researchers had introduced StyleGAN in December 2018 and made it source available in February 2019.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "StyleGAN",
+      "label": "StyleGAN on Wikipedia"
+    },
+    "answerAliases": [
+      "Phillip Wang"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "mem-0078",
+    "text": "Artist Steph Maj Swanson says Loab first surfaced in April 2022 from a negative-weighted prompt asking for the opposite of which actor?",
+    "options": [
+      "Humphrey Bogart",
+      "Robert De Niro",
+      "Tom Hanks",
+      "Marlon Brando"
+    ],
+    "answer": "Marlon Brando",
+    "category": "memes",
+    "tags": [
+      "loab",
+      "negative-prompt",
+      "ai-art"
+    ],
+    "difficulty": 4,
+    "explanation": "Swanson's prompt \"Brando::-1\" asked for the opposite of Marlon Brando and returned a skyline logo with the cryptic text \"DIGITA PNTICS\". Asking for the opposite of that logo produced the older woman Swanson nicknamed Loab.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Loab",
+      "label": "Loab on Wikipedia"
+    },
+    "answerAliases": [
+      "Brando"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "mem-0079",
+    "text": "Before the 2021 Agora Road thread that spread the dead Internet theory, its first post is thought to have appeared on which image board?",
+    "options": [
+      "4chan",
+      "8kun",
+      "Something Awful",
+      "Wizardchan"
+    ],
+    "answer": "Wizardchan",
+    "category": "memes",
+    "tags": [
+      "dead-internet-theory",
+      "origins",
+      "imageboards"
+    ],
+    "difficulty": 5,
+    "explanation": "The first dead Internet theory post is thought to have been on Wizardchan. In 2021 a user called IlluminatiPirate posted \"Dead Internet Theory: Most Of The Internet Is Fake\" on Agora Road's Macintosh Cafe, building on earlier posts there and on Wizardchan.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Dead Internet theory",
+      "label": "Dead Internet theory on Wikipedia"
+    },
+    "answerAliases": [],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

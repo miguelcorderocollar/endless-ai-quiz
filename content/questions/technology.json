@@ -2695,5 +2695,93 @@
     ],
     "status": "published",
     "addedAt": "2026-12-11"
+  },
+  {
+    "id": "tec-0092",
+    "text": "Philip Gage first described byte-pair encoding in 1994. What was the algorithm originally designed for?",
+    "options": [
+      "Data compression",
+      "Spell checking",
+      "Speech recognition",
+      "Machine translation"
+    ],
+    "answer": "Data compression",
+    "category": "technology",
+    "tags": [
+      "byte-pair-encoding",
+      "tokenization",
+      "history"
+    ],
+    "difficulty": 4,
+    "explanation": "Gage's 1994 algorithm replaced the most frequent pair of bytes with an unused byte, keeping a lookup table to rebuild the data, so it was a compression method. A modified version that builds tokens from single characters up to whole words is used in LLM tokenizers.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Byte-pair encoding",
+      "label": "Byte-pair encoding on Wikipedia"
+    },
+    "answerAliases": [
+      "compression"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "tec-0093",
+    "text": "Speculative decoding works because decoding a large model is bottlenecked by what, rather than by arithmetic throughput?",
+    "options": [
+      "Network latency",
+      "Tokenizer speed",
+      "Memory bandwidth",
+      "Disk I/O"
+    ],
+    "answer": "Memory bandwidth",
+    "category": "technology",
+    "tags": [
+      "speculative-decoding",
+      "inference",
+      "hbm"
+    ],
+    "difficulty": 4,
+    "explanation": "Most of each decoding step goes on loading parameters from high-bandwidth memory, so a forward pass over one token takes about as long as one over several. That lets the target model verify a whole draft in one pass, cutting latency roughly two to three times.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Speculative decoding",
+      "label": "Speculative decoding on Wikipedia"
+    },
+    "answerAliases": [
+      "memory bandwidth",
+      "loading parameters from HBM"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "tec-0094",
+    "text": "Blockwise parallel decoding (2018), an early precursor of speculative decoding, had which limitation?",
+    "options": [
+      "It required reinforcement learning",
+      "It needed a second GPU",
+      "It only worked on encoder-only models",
+      "It only worked with greedy decoding"
+    ],
+    "answer": "It only worked with greedy decoding",
+    "category": "technology",
+    "tags": [
+      "speculative-decoding",
+      "inference",
+      "history"
+    ],
+    "difficulty": 5,
+    "explanation": "Stern, Shazeer and Uszkoreit predicted several future tokens with auxiliary heads and validated them against the autoregressive model, but their method only worked with greedy decoding and did not preserve the full sampling distribution. Leviathan et al. and Chen et al. later added rejection sampling to keep the output distribution unchanged.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Speculative decoding",
+      "label": "Speculative decoding on Wikipedia"
+    },
+    "answerAliases": [
+      "Only greedy decoding"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]
