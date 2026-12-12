@@ -2526,7 +2526,7 @@
       "lean"
     ],
     "difficulty": 5,
-    "explanation": "OpenAI's October 2026 release held two manuscripts bounding the real parts of the Riemann zeta function's zeros below 1. The first claimed a bound of 7/8 and came with a Lean formalization, though independent verification was still pending as of October 2026; the second claimed the weaker 11/12. Both fall short of the Riemann hypothesis, which puts every zero at 1/2.",
+    "explanation": "OpenAI's October 2026 release held two manuscripts bounding the real parts of the Riemann zeta function's zeros below 1. The first claimed a bound of 7/8 and came with a Lean formalization; the second claimed the weaker 11/12. Both fall short of the Riemann hypothesis, which puts every zero at 1/2.",
     "source": {
       "kind": "wikipedia",
       "title": "Riemann hypothesis",
