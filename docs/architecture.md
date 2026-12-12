@@ -407,20 +407,62 @@ Designed now so nothing blocks them, built after the global leaderboard.
 - Later candidates on the same tables: weekly challenge (#9), async matches
   (#13).
 
-## Free-tier budget (estimates)
+## Free-tier budget (measured 2026-12-12)
 
-Assumptions: a signed-in session is 20 answers, about 5 function calls with
-batching, and about 20 KB of database I/O. A stored answer is about 600 B
-including indexes. Guests make **zero** Convex calls.
+Measured on the dev deployment with `scripts/loadtest.mts` (#103, procedure and
+limits in [`load-test.md`](load-test.md)): 12 to 20 throwaway accounts played
+the app's own calls, and every execution's calls and database I/O were read from
+the Convex function log (`usageStats`), the accounting the dashboard bills from.
+Dev ran the code of #237 (the profile reads the rollups) on top of the batched
+outbox (#233), as of `4b7fcd7`. Guests make **zero** Convex calls, so only
+signed-in app sessions count.
 
-| Month | Calls (1M) | I/O (1 GB) | Storage (0.5 GB) |
-|---|---|---|---|
-| Normal: 1,000 guest + 100 app sessions a day, about 300 accounts | ~3% | ~13% | ~15% |
-| Viral: 10,000 guest + 1,000 app sessions a day, about 3,000 accounts | ~16% | ~67% | ~70%, prune |
+Limits (the free plan, convex.dev/pricing, checked 2026-12-12): 1,000,000
+function calls, 1 GB database I/O, 0.5 GB database storage a month. A hard cap on
+the free plan; Starter bills overage ($2.20 per extra 1M calls, $0.22 per extra
+GB of I/O or storage).
 
-These are estimates from published limits and our document sizes. Measure
-with the Convex usage dashboard after the batching work lands, and update this
-table.
+**One app session** is a launch sync (`ensureProfile`, `me`, `claimProgress`,
+`myStats`, `progress:doneIds`), 20 answers sent as two `submitBatch` calls of 10
+(the outbox's size) and one profile open (`me`, `myStats`, `progress:profile`,
+`stats:distribution`). The cost grows with the player's history, because
+`submitBatch` reads and rewrites the whole `userProgress` document.
+
+| Per player | Calls | Database I/O | Storage |
+|---|---:|---:|---:|
+| Sign-up, once | 3 | 2.6 KB | 2.5 KB (rows) |
+| Session 1 (answers 1–20) | 11.3 | 57 KB | 13.4 KB (answers) |
+| Session 5 (answers 81–100) | 11.3 | 137 KB | 13.4 KB |
+| Session 10 (answers 181–200) | 11.3 | 175 KB | 13.4 KB |
+| A 10-session month, in all | 116 | 1.3 MB | 153 KB |
+
+A stored answer is 669 B (362 B document, about 307 B of index entries by
+estimate). `userProgress` is 17 KB at 200 answers and is part of the account's
+storage; it stops growing at the 2,100-id cap.
+
+| Month (10 sessions per account) | Calls (1M) | I/O (1 GB) | Storage (0.5 GB) |
+|---|---:|---:|---:|
+| Normal: 100 app sessions a day, 300 accounts | 35k, **3.5%** | 406 MB, **41%** | 46 MB, **9%** |
+| Viral: 1,000 app sessions a day, 3,000 accounts | 349k, **35%** | 4,058 MB, **406%** | 460 MB, **92%** |
+
+**Capacity at free-tier limits**, at 10 sessions per account a month: about
+86,000 sessions a month on calls, **7,400 on database I/O (about 250 a day)**
+and 32,600 on storage. Database I/O is the first meter to fill, as decision 6
+predicted, but by a factor of six against the estimate this table replaces
+(20 KB a session, 5 calls): `submitBatch` is 84% of a session's I/O, because every
+batch reads and rewrites the 17 KB rollup. A batch of 20 instead of 10 measured
+16–31% less I/O on the first four sessions.
+
+Two meters project above the 60% trigger in the viral month, so each has a
+follow-up: database I/O (#239) and storage (#240), where the 200-answer prune
+does not help in the first month. A third finding is not a meter: concurrent
+batches collide on the single `ratingHistogram` document (#241).
+
+Not covered: reactive re-runs while a screen stays open, token refresh, the
+leaderboard and groups. Pending the owner: dashboard screenshots to confirm the
+script's totals (calls, database bandwidth, storage) for a run of
+`--players 20 --sessions 5`, see `load-test.md`. Until then the written side of
+I/O (index rows) and the index share of storage are estimates.
 
 ## Research notes
 
@@ -531,7 +573,8 @@ Closed as superseded by this decision: #34, #44, #47, #50, #51, #56, #89.
 ## Revisit when
 
 - Convex usage passes 60% of any free-tier meter: batch harder, prune, or move
-  to Pro.
+  to Pro. Measured on 2026-12-12, the viral month passes it for database I/O
+  and storage (#239, #240).
 - Cheating shows up on the leaderboard: turn on Play Integrity and tighten the
   flags.
 - Few web players install the app: reconsider letting the web sign in,

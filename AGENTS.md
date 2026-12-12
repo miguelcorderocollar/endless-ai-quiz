@@ -24,6 +24,7 @@ Some code still predates that decision; the roadmap issues track the migration.
 - `npm run dupe:refresh` re-adjudicates every pair, ignoring the cache. Use after changing the definition or the pinned model.
 - `npm run dupe:score` scores the reporting threshold against the hand-labelled pairs in `data/dupe/labelled.json`.
 - `npm run dupe -- --offline` runs the embedding shortlist only, no network.
+- `npm run loadtest` measures what a signed-in player costs on the Convex free tier (#103). It signs throwaway `loadtest-…@example.invalid` accounts up on **dev only** (it refuses production and any deployment it does not know, with no flag to override), plays them through `answers:submitBatch` and the profile's queries, and deletes them. It is a few hundred calls at `--players 20`, not a stress test: keep it that small. `--analyze` reads a `convex logs --jsonl` capture and prints per-session calls and database I/O. The procedure, and what the dashboard still has to confirm, are in `docs/load-test.md`.
 - `npm run probe -- "Title" ...` inspects Wikipedia lead sections before authoring.
 - `npm run review` builds `review/review.html`, a self-contained page for human review of draft questions (search, filter, per-ID verdicts). It also shows a `near-duplicate` flag when `npm run dupe` has run, read from `data/dupe/pairs.json`. It stays offline and keyless: the flags are whatever dupe already decided, never a fresh model call.
 - `npm run review:serve` builds it and serves it at `http://localhost:8901/review.html`.
