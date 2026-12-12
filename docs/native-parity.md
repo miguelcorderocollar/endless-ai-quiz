@@ -16,8 +16,8 @@ Convex import it (architecture invariant 6):
 
 | Rule | Core function | Called by |
 | --- | --- | --- |
-| Which question next (no repeats, category filter, Elo-matched) | `nextQuestion`, `firstQuestion` | web `PlayQuiz.tsx` and the session reducer, native `index.tsx` |
-| The play session: pick, reveal, Next or exhausted, resume (#178) | `sessionReducer`, `restore`, `progressAfter`, `filterKey`, `type Phase` (`session.ts`) | web `src/lib/web/usePlaySession.ts`; native `index.tsx` runs `sessionReducer`, `progressAfter` and `filterKey` over the bundled bank (#106; `restore` is not used, a native run does not resume across screens) |
+| Which question next (no repeats, category filter, Elo-matched) | `nextQuestion`, `firstQuestion` | web `PlayQuiz.tsx` and the session reducer, native `lib/playRun.ts` and `lib/usePlaySession.ts` |
+| The play session: pick, reveal, Next or exhausted, resume (#178) | `sessionReducer`, `restore`, `progressAfter`, `filterKey`, `type Phase` (`session.ts`) | web `src/lib/web/usePlaySession.ts`; native `lib/usePlaySession.ts` runs `sessionReducer` and `pickedCorrect`, `lib/recordAnswer.ts` runs `progressAfter`, and `app/index.tsx` keys the run by `filterKey`, over the bundled bank (#106, #185; `restore` is not used, a native run does not resume across screens) |
 | A page of questions | `playableBank`, `firstQuestion`, `nextQuestion` (`drawPage` and `drawPageOf` remain the server's `questions:draw`) | the app's only draw: the bundled bank, no Convex call |
 | Is the pick right | `grade` | both screens, Convex `answers:reveal` and `answers:answer` |
 | Option order per presentation (#54) | `presentOptions(question, seed)`, `presentationSeed` | both screens. Web keeps the seed per session (`seedFor`, sessionStorage) so a reload keeps the order and keys 1-4/A-D follow it; native draws a seed each time a question is shown and keeps none, so a cold restart mid-question shows a new order (intended, not a parity gap) |
@@ -101,7 +101,7 @@ Each of these was a real gap. What follows is what replaced it, because the
    the root layout rather than per route, because a phone moves between four screens and
    the queue has to outlive all of them. The `offline` half comes from NetInfo
    in a store shaped exactly like `src/lib/pwa/network.ts`.
-4. **Elo graph.** `EloChart` from the web's former `src/components/Stats.tsx`
+4. **Elo graph.** `EloChart` from the web's former `src/components/Stats.tsx` (native: `components/EloChart.tsx`)
    (removed with #116, the web is guest-only), redrawn in
    `react-native-svg` with the web's arithmetic intact: same four gridlines,
    same `CHART_MIN_SPAN` floor, same signal median — all three from the shared

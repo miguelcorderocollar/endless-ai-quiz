@@ -150,4 +150,28 @@ describe("drainAndReconcile (#217)", () => {
     );
     expect(progress.getProgress()).toMatchObject({ rating: 1125, serverAnswered: 7 });
   });
+
+  it("reconciles under the handle known when the drain resolves, not when it started", async () => {
+    const { outbox, progress, drain, account } = await load();
+    // No handle yet: the drain starts as a guest-era session would.
+    account.forgetProfile();
+    const cache = await import("./profileCache");
+    progress.updateProgress({ ...progress.getProgress(), rating: 1000 });
+    outbox.enqueueAnswer(ev("e1", 1, null));
+    const held = gate();
+    const pending = drain.drainAndReconcile(async () => {
+      await held.open;
+      return { ratingAfter: 1100, serverAnswered: 6 };
+    }, null);
+    // A first sign-in learns the handle mid-drain, and the player answers
+    // again under it. That answer is sendable now, so the totals, which leave
+    // it out, must not be applied. Reading the start-time handle (null) would
+    // not see it as sendable and would apply them.
+    cache.writeProfileCache({ handle: "atlas", displayName: null, role: "user", isAnonymous: false });
+    outbox.enqueueAnswer(ev("e2", 2, "atlas"));
+    held.release();
+    await pending;
+    expect(progress.getProgress().rating).toBe(1000);
+    expect(outbox.getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual(["e2"]);
+  });
 });
