@@ -1,0 +1,543 @@
+/// <reference types="vite/client" />
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { convexTest } from "convex-test";
+import rateLimiterTest from "@convex-dev/rate-limiter/test";
+
+import { api } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
+import schema from "./schema";
+import { ANSWER_BUCKET_CAPACITY, rateLimiter } from "./rateLimits";
+import { RESET_BATCH } from "./lib/history";
+import { getProgress, readHistogram } from "./lib/rollups";
+import { submitAnswers, type SubmitItem } from "./lib/submit";
+import { SUBMIT_BATCH_MAX } from "../src/lib/answers/outboxCore";
+import { STARTING_ELO, scoreAnswer } from "../src/lib/quiz/elo";
+import { bucketForRating } from "../src/lib/quiz/histogram";
+
+/**
+ * `answers:submitBatch` (#109): the server re-grades every pick, scores Elo
+ * sequentially and writes the rollups once per batch, and `answers:answer` is
+ * the same code as a one-item batch. These specs run the real mutations
+ * against the in-memory backend. convex-test enforces no transaction limit, so
+ * the bound is measured instead: `counted` wraps the db and counts documents
+ * read and written, per table.
+ */
+
+const modules = import.meta.glob("./**/*.*s");
+afterEach(() => vi.useRealTimers());
+
+const QUESTIONS = 40;
+const publicId = (i: number) => `con-${String(i).padStart(4, "0")}`;
+/** Question i's answer is "yes", its difficulty cycles 1 to 4. */
+const FRESH = "2026-01-01";
+
+async function setup() {
+  const t = convexTest(schema, modules);
+  rateLimiterTest.register(t);
+  const questionIds = await t.run(async (ctx) => {
+    const ids: Id<"questions">[] = [];
+    for (let i = 1; i <= QUESTIONS; i++) {
+      ids.push(await ctx.db.insert("questions", {
+        questionId: publicId(i), text: `Question ${i}?`, options: ["yes", "no"], answer: "yes",
+        category: i % 2 ? "concepts" : "history", difficulty: 1 + (i % 4), explanation: "Fixture",
+        source: { kind: "none" }, tags: [], addedAt: FRESH, status: "published", updatedAt: 1,
+      }));
+    }
+    return ids;
+  });
+  const newUser = async () => {
+    const userId = await t.run((ctx) => ctx.db.insert("users", {}));
+    return { userId, authed: t.withIdentity({ subject: userId }) };
+  };
+  return { t, questionIds, newUser, ...(await newUser()) };
+}
+
+/** Item `i` (1-based question), right unless `i` is a multiple of 3. */
+const item = (i: number, eventId = `e-${i}`, over: Partial<SubmitItem> = {}) => ({
+  eventId, questionId: publicId(i), picked: i % 3 === 0 ? "no" : "yes", answeredAt: Date.now(), ...over,
+});
+const items = (from: number, n: number) => Array.from({ length: n }, (_, k) => item(from + k));
+
+type Test = Awaited<ReturnType<typeof setup>>["t"];
+const eventsOf = (t: Test, userId: Id<"users">) =>
+  t.run((ctx) => ctx.db.query("answerEvents").withIndex("by_user", (q) => q.eq("userId", userId)).collect());
+const statsOf = (t: Test, userId: Id<"users">) =>
+  t.run((ctx) => ctx.db.query("userStats").withIndex("by_user", (q) => q.eq("userId", userId)).unique());
+const progressOf = (t: Test, userId: Id<"users">) => t.run((ctx) => getProgress(ctx, userId));
+const histogram = (t: Test) => t.run((ctx) => readHistogram(ctx));
+
+/** Spends the answer quota from the limiter, leaving `left` tokens (see hardening.test.ts). */
+async function spendAnswerQuota(t: Test, userId: Id<"users">, left: number, alreadySpent = 0) {
+  const status = await t.run((ctx) => rateLimiter.limit(ctx, "answer", {
+    key: userId, count: ANSWER_BUCKET_CAPACITY - left - alreadySpent,
+  }));
+  expect(status.ok).toBe(true);
+}
+
+/** Inserts `count` past events for a user, a minute apart, as a long-time player has. */
+async function insertHistory(t: Test, userId: Id<"users">, questionId: Id<"questions">, count: number) {
+  await t.run(async (ctx) => {
+    const start = Date.now() - count * 60_000;
+    let rating = STARTING_ELO;
+    for (let i = 0; i < count; i++) {
+      const correct = i % 3 !== 0;
+      const after = rating + (correct ? 2 : -3);
+      await ctx.db.insert("answerEvents", {
+        userId, questionId, category: "concepts", difficulty: 1, correct,
+        ratingBefore: rating, ratingAfter: after, createdAt: start + i * 60_000,
+      });
+      rating = after;
+    }
+  });
+}
+
+type Counts = { reads: number; queries: number; writes: number; componentCalls: number; readsByTable: Record<string, number> };
+
+/**
+ * A ctx whose `db` counts the documents it reads and writes. A read counts the
+ * documents a `get` or a terminal `take`, `first`, `unique` or `collect`
+ * returns, which for an index range is what Convex bills. Rate-limiter calls go
+ * through `runMutation` into the component's own tables, counted apart.
+ */
+function counted(ctx: MutationCtx): { ctx: MutationCtx; counts: Counts } {
+  const counts: Counts = { reads: 0, queries: 0, writes: 0, componentCalls: 0, readsByTable: {} };
+  const read = (table: string, n: number) => {
+    counts.reads += n;
+    counts.readsByTable[table] = (counts.readsByTable[table] ?? 0) + n;
+  };
+  const wrapQuery = (table: string, q: object): object => new Proxy(q, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop) as unknown;
+      if (typeof value !== "function") return value;
+      return (...args: unknown[]) => {
+        const out = (value as (...a: unknown[]) => unknown).apply(target, args);
+        if (["withIndex", "order", "filter"].includes(String(prop))) return wrapQuery(table, out as object);
+        if (["take", "first", "unique", "collect"].includes(String(prop))) {
+          return (out as Promise<unknown>).then((r) => {
+            read(table, Array.isArray(r) ? r.length : r ? 1 : 0);
+            return r;
+          });
+        }
+        throw new Error(`counted(): unexpected query method ${String(prop)}`);
+      };
+    },
+  });
+  const db = new Proxy(ctx.db, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop) as (...a: unknown[]) => unknown;
+      if (prop === "query") {
+        return (table: string) => { counts.queries++; return wrapQuery(table, target.query(table as never)); };
+      }
+      if (prop === "get") {
+        return async (...a: unknown[]) => {
+          const r = await value.apply(target, a);
+          read("get", r ? 1 : 0);
+          return r;
+        };
+      }
+      if (["insert", "patch", "replace", "delete"].includes(String(prop))) {
+        return (...a: unknown[]) => { counts.writes++; return value.apply(target, a); };
+      }
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const wrapped = new Proxy(ctx, {
+    get(target, prop) {
+      if (prop === "db") return db;
+      const value = Reflect.get(target, prop) as unknown;
+      if (prop === "runMutation") {
+        return (...a: unknown[]) => {
+          counts.componentCalls++;
+          return (value as (...x: unknown[]) => unknown).apply(target, a);
+        };
+      }
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return { ctx: wrapped, counts };
+}
+
+/** One `submitAnswers` call under the counting ctx, as `answers:submitBatch` makes it. */
+async function measure(t: Test, userId: Id<"users">, batch: SubmitItem[]) {
+  return await t.run(async (ctx) => {
+    const user = (await ctx.db.get(userId)) as Doc<"users">;
+    const c = counted(ctx);
+    const outcome = await submitAnswers(c.ctx, user, batch);
+    return { outcome, counts: c.counts };
+  });
+}
+
+describe("answers.submitBatch", () => {
+  it("records a batch in order and returns each result, the rating and the count", async () => {
+    const { t, authed, userId } = await setup();
+    const batch = items(1, 10);
+    const out = await authed.mutation(api.answers.submitBatch, { items: batch });
+    expect(out.results).toHaveLength(10);
+    expect(out.results.map((r) => r.eventId)).toEqual(batch.map((b) => b.eventId));
+    expect(out.results.every((r) => r.status === "recorded")).toBe(true);
+    // Each answer starts from the one before it, from STARTING_ELO.
+    let rating = STARTING_ELO;
+    out.results.forEach((r, k) => {
+      if (r.status !== "recorded") throw new Error("expected recorded");
+      const q = batch[k]!;
+      const correct = q.picked === "yes";
+      const expected = scoreAnswer(rating, 1 + ((k + 1) % 4), correct, k).rating;
+      expect(r).toMatchObject({ correct, ratingBefore: rating });
+      expect(r.ratingAfter).toBeCloseTo(expected, 9);
+      rating = r.ratingAfter;
+    });
+    expect(out).toMatchObject({ rating, serverAnswered: 10 });
+    expect(await statsOf(t, userId)).toMatchObject({ rating, answered: 10, serverAnswered: 10, correct: 7 });
+    expect(await eventsOf(t, userId)).toHaveLength(10);
+  });
+
+  it("re-grades from the stored answer: a client verdict is not an input", async () => {
+    const { authed } = await setup();
+    const out = await authed.mutation(api.answers.submitBatch, {
+      items: [item(1, "g1", { picked: "no" }), item(2, "g2", { picked: "yes" })],
+    });
+    expect(out.results.map((r) => r.status === "recorded" && r.correct)).toEqual([false, true]);
+  });
+
+  it("is idempotent: an exact replay returns the stored results and writes nothing", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { t, authed, userId } = await setup();
+    const first = await authed.mutation(api.answers.submitBatch, { items: items(1, 10) });
+    const snapshot = async () => ({
+      events: await eventsOf(t, userId), stats: await statsOf(t, userId),
+      progress: await progressOf(t, userId), histogram: await histogram(t),
+    });
+    const before = await snapshot();
+    vi.advanceTimersByTime(60_000);
+    const replay = await authed.mutation(api.answers.submitBatch, { items: items(1, 10) });
+    expect(replay.results.every((r) => r.status === "deduped")).toBe(true);
+    expect(replay.results.map((r) => ({ ...r, status: "" }))).toEqual(first.results.map((r) => ({ ...r, status: "" })));
+    expect(replay).toMatchObject({ rating: first.rating, serverAnswered: 10 });
+    // Same rows, byte for byte, `updatedAt` included.
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("completes a partly replayed batch: only the new items are scored", async () => {
+    const { t, authed, userId } = await setup();
+    await authed.mutation(api.answers.submitBatch, { items: items(1, 4) });
+    const out = await authed.mutation(api.answers.submitBatch, { items: items(1, 8) });
+    expect(out.results.map((r) => r.status)).toEqual([...Array(4).fill("deduped"), ...Array(4).fill("recorded")]);
+    expect(await eventsOf(t, userId)).toHaveLength(8);
+    expect(await statsOf(t, userId)).toMatchObject({ answered: 8, serverAnswered: 8 });
+    expect((await progressOf(t, userId))!.recent.map((r) => r.eventId)).toEqual(
+      ["e-8", "e-7", "e-6", "e-5", "e-4", "e-3", "e-2", "e-1"],
+    );
+  });
+
+  it("records only the valid items of a mixed batch, and never fails it (#57)", async () => {
+    const { t, authed, userId } = await setup();
+    await t.run(async (ctx) => {
+      const archived = await ctx.db.query("questions")
+        .withIndex("by_questionId", (q) => q.eq("questionId", publicId(5))).unique();
+      await ctx.db.patch(archived!._id, { status: "archived" });
+    });
+    const out = await authed.mutation(api.answers.submitBatch, {
+      items: [
+        item(1),
+        { ...item(2), questionId: "con-9999" },
+        item(3),
+        item(5), // archived
+        { ...item(4), eventId: "" },
+        { ...item(6), eventId: "x".repeat(101) },
+        item(7),
+      ],
+    });
+    expect(out.results.map((r) => r.status)).toEqual([
+      "recorded", "rejected", "recorded", "rejected", "rejected", "rejected", "recorded",
+    ]);
+    expect(out.results.filter((r) => r.status === "rejected").map((r) => r.status === "rejected" && r.reason)).toEqual([
+      "unknown_question", "unknown_question", "invalid_event_id", "invalid_event_id",
+    ]);
+    expect(await eventsOf(t, userId)).toHaveLength(3);
+    expect(await statsOf(t, userId)).toMatchObject({ answered: 3, serverAnswered: 3 });
+    // Elo chains over the valid ones only.
+    const recorded = out.results.filter((r) => r.status === "recorded");
+    expect(recorded[1]).toMatchObject({ ratingBefore: (recorded[0] as { ratingAfter: number }).ratingAfter });
+    expect(out.rating).toBe((recorded[2] as { ratingAfter: number }).ratingAfter);
+  });
+
+  it("rejects a batch over the cap", async () => {
+    const { t, authed, userId } = await setup();
+    expect(SUBMIT_BATCH_MAX).toBe(25);
+    expect((await authed.mutation(api.answers.submitBatch, { items: items(1, 25) })).results).toHaveLength(25);
+    await expect(authed.mutation(api.answers.submitBatch, { items: items(1, 26) })).rejects.toThrow(/at most 25/);
+    // Refused whole: nothing past the first batch was written.
+    expect(await eventsOf(t, userId)).toHaveLength(25);
+  });
+
+  it("accepts an empty batch and reports the current rating", async () => {
+    const { authed } = await setup();
+    expect(await authed.mutation(api.answers.submitBatch, { items: [] }))
+      .toEqual({ results: [], rating: STARTING_ELO, serverAnswered: 0 });
+    await authed.mutation(api.answers.submitBatch, { items: items(1, 3) });
+    const out = await authed.mutation(api.answers.submitBatch, { items: [] });
+    expect(out.serverAnswered).toBe(3);
+    expect(out.rating).toBe((await authed.query(api.answers.myStats))!.rating);
+  });
+
+  it("needs a signed-in account", async () => {
+    const { t } = await setup();
+    await expect(t.mutation(api.answers.submitBatch, { items: items(1, 1) })).rejects.toThrow("Sign in required.");
+  });
+
+  it("records an event id repeated inside one batch once", async () => {
+    const { t, authed, userId } = await setup();
+    const out = await authed.mutation(api.answers.submitBatch, {
+      items: [item(1, "same"), item(2, "other"), item(1, "same")],
+    });
+    expect(out.results.map((r) => r.status)).toEqual(["recorded", "recorded", "deduped"]);
+    expect(out.results[2]).toMatchObject({ ratingAfter: (out.results[0] as { ratingAfter: number }).ratingAfter });
+    expect(await eventsOf(t, userId)).toHaveLength(2);
+    expect(await statsOf(t, userId)).toMatchObject({ answered: 2 });
+  });
+
+  it("dates the rollup entries with the client clock, clamped to the server's", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(1_800_000_000_000);
+    const { t, authed, userId } = await setup();
+    await authed.mutation(api.answers.submitBatch, {
+      items: [
+        item(1, "past", { answeredAt: 1_799_999_000_000 }),
+        item(2, "future", { answeredAt: 1_900_000_000_000 }),
+        item(4, "nan", { answeredAt: NaN }),
+        item(5, "negative", { answeredAt: -5 }),
+      ],
+    });
+    const ats = Object.fromEntries((await progressOf(t, userId))!.recent.map((r) => [r.eventId, r.at]));
+    // The event log keeps the server's time; the rollups clamp the client's to it.
+    const [{ createdAt: serverNow }] = await eventsOf(t, userId) as [Doc<"answerEvents">];
+    expect(serverNow).toBeGreaterThanOrEqual(1_800_000_000_000);
+    expect((await eventsOf(t, userId)).every((e) => e.createdAt === serverNow)).toBe(true);
+    expect(ats).toEqual({ past: 1_799_999_000_000, future: serverNow, nan: serverNow, negative: 0 });
+  });
+});
+
+describe("one by one", () => {
+  it("scores a batch exactly as the same answers one at a time, rollups included", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { t, newUser, authed: batched, userId: batchedId } = await setup();
+    const single = await newUser();
+    const batch = items(1, 25);
+
+    const batchOut = await batched.mutation(api.answers.submitBatch, { items: batch });
+    const oneByOne: Awaited<ReturnType<typeof single.authed.mutation<typeof api.answers.answer>>>[] = [];
+    for (const b of batch) {
+      oneByOne.push(await single.authed.mutation(api.answers.answer, {
+        questionId: b.questionId, picked: b.picked, eventId: b.eventId,
+      }));
+    }
+
+    batchOut.results.forEach((r, k) => {
+      if (r.status !== "recorded") throw new Error("expected recorded");
+      expect(r).toMatchObject({
+        correct: oneByOne[k]!.correct, ratingBefore: oneByOne[k]!.ratingBefore,
+        ratingAfter: oneByOne[k]!.ratingAfter, delta: oneByOne[k]!.delta,
+      });
+    });
+    expect(batchOut).toMatchObject({ rating: oneByOne[24]!.ratingAfter, serverAnswered: 25 });
+
+    const strip = <T extends object>(row: T | null) => {
+      const { _id, _creationTime, userId, updatedAt, ...rest } = (row ?? {}) as Record<string, unknown>;
+      void _id; void _creationTime; void userId; void updatedAt;
+      return rest;
+    };
+    expect(strip(await statsOf(t, batchedId))).toEqual(strip(await statsOf(t, single.userId)));
+    // The clocks differ (the batch carries the client's, `answer` the server's), so `at` is left out.
+    const noClock = async (id: Id<"users">) => {
+      const p = strip(await progressOf(t, id)) as { recent: object[]; ratingSeries: { points: object[] } };
+      return JSON.parse(JSON.stringify(p, (k, v) => (k === "at" ? undefined : v)));
+    };
+    expect(await noClock(batchedId)).toEqual(await noClock(single.userId));
+    const events = async (id: Id<"users">) => (await eventsOf(t, id)).map(strip);
+    expect(await events(batchedId)).toEqual(await events(single.userId));
+
+    // Both are eligible (25 answers) and in the same bin: the histogram counts each once.
+    const rating = batchOut.rating;
+    const h = await histogram(t);
+    expect(h.total).toBe(2);
+    expect(h.buckets[bucketForRating(rating)]).toBe(2);
+  });
+});
+
+describe("a long history", () => {
+  it("submits for a user with more than 600 events, reading no history", async () => {
+    const { t, authed, userId, questionIds } = await setup();
+    await insertHistory(t, userId, questionIds[0]!, 700);
+    await authed.mutation(api.answers.ensureStats, {});
+    const stats = await statsOf(t, userId);
+    expect(stats).toMatchObject({ answered: 700, serverAnswered: 700 });
+    const out = await authed.mutation(api.answers.submitBatch, { items: items(1, 10) });
+    expect(out.results.every((r) => r.status === "recorded")).toBe(true);
+    expect(out.results[0]).toMatchObject({ ratingBefore: stats!.rating });
+    expect(out.serverAnswered).toBe(710);
+    expect(await statsOf(t, userId)).toMatchObject({ answered: 710, serverAnswered: 710, rating: out.rating });
+    expect(await eventsOf(t, userId)).toHaveLength(710);
+  });
+
+  it("folds a user with events but no rollup once, and scores them as settled (#120)", async () => {
+    const { t, authed, userId, questionIds } = await setup();
+    await insertHistory(t, userId, questionIds[0]!, 700);
+    const last = (await eventsOf(t, userId)).at(-1)!;
+    const out = await authed.mutation(api.answers.submitBatch, { items: items(1, 3) });
+    expect(out.results[0]).toMatchObject({ ratingBefore: last.ratingAfter });
+    expect(out.serverAnswered).toBe(703);
+    expect(await statsOf(t, userId)).toMatchObject({ answered: 703, serverAnswered: 703, rating: out.rating });
+  });
+
+  it("reads and writes a bounded number of documents, whatever the history", async () => {
+    const { t, newUser, userId, questionIds } = await setup();
+    // A fresh account and a 700-event one, both with their rollups, then one more batch each.
+    const long = await newUser();
+    await insertHistory(t, long.userId, questionIds[0]!, 700);
+    await long.authed.mutation(api.answers.ensureStats, {});
+    for (const id of [userId, long.userId]) await measure(t, id, items(21, 3));
+
+    const small = await measure(t, userId, items(1, 10));
+    const big = await measure(t, long.userId, items(1, 10));
+    for (const m of [small, big]) {
+      expect(m.outcome.results.every((r) => r.status === "recorded")).toBe(true);
+      // Per item: its question and its replay lookup (a miss). Then userStats,
+      // userProgress (read, then read back) and at most the two histogram shard docs.
+      expect(m.counts.reads).toBeLessThanOrEqual(10 + 1 + 3 + 2);
+      // Index lookups issued: a question and a replay per item, then the rollups.
+      expect(m.counts.queries).toBeLessThanOrEqual(10 + 10 + 1 + 3 + 2);
+      // Per item: one event. Then userStats, userProgress, and a histogram move
+      // (two shard patches and the slot on progress) when the bin changes.
+      expect(m.counts.writes).toBeLessThanOrEqual(10 + 1 + 1 + 3);
+      // Not one event was read: the history is never on the path.
+      expect(m.counts.readsByTable["answerEvents"] ?? 0).toBe(0);
+      // The rate limit is one call for the whole batch.
+      expect(m.counts.componentCalls).toBe(1);
+    }
+    // The same cost for a long history as for a short one.
+    expect(big.counts).toEqual(small.counts);
+  });
+});
+
+describe("rate limit, per item", () => {
+  it("records the prefix the quota allows and limits the rest, replays free", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { t, authed, userId } = await setup();
+    await spendAnswerQuota(t, userId, 3);
+    const batch = items(1, 5);
+    const out = await authed.mutation(api.answers.submitBatch, { items: batch });
+    expect(out.results.map((r) => r.status)).toEqual(["recorded", "recorded", "recorded", "rate_limited", "rate_limited"]);
+    for (const r of out.results.slice(3)) {
+      expect(r).toMatchObject({ status: "rate_limited", retryAfter: expect.any(Number) });
+      expect((r as { retryAfter: number }).retryAfter).toBeGreaterThan(0);
+    }
+    expect(await eventsOf(t, userId)).toHaveLength(3);
+    // The rating is the third answer's: the limited items did not move it.
+    expect(out.serverAnswered).toBe(3);
+    expect(out.rating).toBe((out.results[2] as { ratingAfter: number }).ratingAfter);
+
+    // Out of tokens: the recorded three are still free to replay, the other two stay limited.
+    const again = await authed.mutation(api.answers.submitBatch, { items: batch });
+    expect(again.results.map((r) => r.status)).toEqual(["deduped", "deduped", "deduped", "rate_limited", "rate_limited"]);
+
+    // A token a second: two seconds later the two go through, in order.
+    vi.advanceTimersByTime(2001);
+    const refilled = await authed.mutation(api.answers.submitBatch, { items: batch });
+    expect(refilled.results.map((r) => r.status)).toEqual(["deduped", "deduped", "deduped", "recorded", "recorded"]);
+    expect(refilled.results[3]).toMatchObject({ ratingBefore: out.rating });
+    expect(await eventsOf(t, userId)).toHaveLength(5);
+    expect(await statsOf(t, userId)).toMatchObject({ answered: 5, serverAnswered: 5 });
+  });
+
+  it("limits an item after the quota ran out even if a later one is a twin of a limited one", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { t, authed, userId } = await setup();
+    await spendAnswerQuota(t, userId, 1);
+    const out = await authed.mutation(api.answers.submitBatch, {
+      items: [item(1), item(2, "second"), item(2, "second")],
+    });
+    expect(out.results.map((r) => r.status)).toEqual(["recorded", "rate_limited", "rate_limited"]);
+    expect(await eventsOf(t, userId)).toHaveLength(1);
+  });
+
+  it("limits nothing for an all-replay or all-rejected batch, even at zero tokens", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { t, authed, userId } = await setup();
+    await authed.mutation(api.answers.submitBatch, { items: items(1, 2) });
+    await spendAnswerQuota(t, userId, 0, 2);
+    const out = await authed.mutation(api.answers.submitBatch, {
+      items: [item(1), item(2), { ...item(3), questionId: "con-9999" }],
+    });
+    expect(out.results.map((r) => r.status)).toEqual(["deduped", "deduped", "rejected"]);
+  });
+});
+
+describe("a reset in progress", () => {
+  it("scores a batch replayed over a retired copy once, then dedupes it", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { t, authed, userId, questionIds } = await setup();
+    await insertHistory(t, userId, questionIds[0]!, RESET_BATCH * 3);
+    const dup = items(1, 3);
+    await authed.mutation(api.answers.submitBatch, { items: dup });
+    vi.advanceTimersByTime(1000);
+    expect(await authed.mutation(api.users.resetProgress, {})).toMatchObject({ done: false });
+    vi.advanceTimersByTime(1000);
+    // The pre-reset copies are still in the table: the replay counts as new...
+    const first = await authed.mutation(api.answers.submitBatch, { items: dup });
+    expect(first.results.map((r) => r.status)).toEqual(["recorded", "recorded", "recorded"]);
+    expect(first.results[0]).toMatchObject({ ratingBefore: STARTING_ELO });
+    expect(first.serverAnswered).toBe(3);
+    // ...exactly once: the next replay finds the newest copies, not the retired ones.
+    const second = await authed.mutation(api.answers.submitBatch, { items: dup });
+    expect(second.results.map((r) => r.status)).toEqual(["deduped", "deduped", "deduped"]);
+    expect(second.rating).toBe(first.rating);
+    expect(await statsOf(t, userId)).toMatchObject({ answered: 3, rating: first.rating });
+    // The rollup was dropped by the reset and rebuilt from this batch alone.
+    expect((await progressOf(t, userId))!.recent.map((r) => r.eventId)).toEqual(["e-3", "e-2", "e-1"]);
+  });
+});
+
+describe("the rollups", () => {
+  it("writes progress and the histogram, once per batch", async () => {
+    const { t, authed, userId } = await setup();
+    await authed.mutation(api.answers.submitBatch, { items: items(1, 10) });
+    const progress = (await progressOf(t, userId))!;
+    // Correct answers only: question 3 and 6 and 9 were picked wrong.
+    expect(progress.doneIds).toEqual(["con-0001", "con-0002", "con-0004", "con-0005", "con-0007", "con-0008", "con-0010"]);
+    expect(progress.ratingSeries.points).toHaveLength(10);
+    expect(progress.recent).toHaveLength(10);
+    // Fewer than 20 answers: not in the histogram yet.
+    expect(progress.histogramSlot).toBeUndefined();
+    expect((await histogram(t)).total).toBe(0);
+
+    const out = await authed.mutation(api.answers.submitBatch, { items: items(11, 15) });
+    const after = (await progressOf(t, userId))!;
+    expect(after.histogramSlot).toEqual({ shard: 0, bucket: bucketForRating(out.rating) });
+    const h = await histogram(t);
+    expect(h.total).toBe(1);
+    expect(h.buckets[bucketForRating(out.rating)]).toBe(1);
+
+    // More answers move the player between bins, never counting them twice.
+    await authed.mutation(api.answers.submitBatch, { items: items(26, 10) });
+    expect((await histogram(t)).total).toBe(1);
+  });
+
+  it("the legacy answers:answer writes them too", async () => {
+    const { t, authed, userId } = await setup();
+    for (let i = 1; i <= 21; i++) {
+      await authed.mutation(api.answers.answer, { questionId: publicId(i), picked: "yes", eventId: `legacy-${i}` });
+    }
+    expect((await progressOf(t, userId))!.doneIds).toHaveLength(21);
+    expect((await histogram(t)).total).toBe(1);
+  });
+
+  it("does not add a replayed answer to progress twice", async () => {
+    const { t, authed, userId } = await setup();
+    await authed.mutation(api.answers.answer, { questionId: publicId(1), picked: "yes", eventId: "once" });
+    await authed.mutation(api.answers.answer, { questionId: publicId(1), picked: "yes", eventId: "once" });
+    const progress = (await progressOf(t, userId))!;
+    expect(progress.recent).toHaveLength(1);
+    expect(progress.ratingSeries.points).toHaveLength(1);
+  });
+});

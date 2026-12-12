@@ -131,7 +131,7 @@ export default defineSchema({
    * not `Id<"questions">`, which would be four times larger), `points` by
    * `SERIES_MAX_POINTS` and `recent` by `RECENT_MAX` (`convex/lib/rollups.ts`).
    * A maximal doc is measured in `convex/rollups.test.ts`. A new table, so
-   * existing deployments need no migration; #111 backfills it.
+   * existing deployments need no migration; `answers:submitBatch` writes it (#109) and #111 backfills it.
    */
   userProgress: defineTable({
     userId: v.id("users"),
