@@ -1,10 +1,10 @@
-import type { HistoryPoint, Population } from "./api";
+import type { HistoryPoint, Population } from "./apiTypes";
 import { createPersistedStore } from "./persistedStore";
 
 /**
  * The stats snapshot that makes the profile instant on revisit: the two
  * queries the chart tabs are built from, painted on the first frame while the
- * live queries revalidate behind them. The result types come from `api.ts`, so
+ * live queries revalidate behind them. The result types come from `apiTypes.ts`, so
  * a field added server-side breaks this file at typecheck time.
  */
 function sanitizeHistory(value: unknown): HistoryPoint[] | null {

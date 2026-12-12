@@ -1,3 +1,4 @@
+import { type FunctionReference, getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Question } from "@shared/lib/questions/schema";
@@ -36,8 +37,7 @@ type Stats = {
 /** A client whose calls are answered per function; a value that is an Error rejects. */
 function fakeClient(handlers: Record<string, unknown>) {
   const call = async (ref: unknown) => {
-    const key = Object.getOwnPropertySymbols(ref as object)[0] as symbol;
-    const name = (ref as Record<symbol, string>)[key] as string;
+    const name = getFunctionName(ref as FunctionReference<"query" | "mutation">);
     const out = handlers[name];
     if (out instanceof Error) throw out;
     return out;

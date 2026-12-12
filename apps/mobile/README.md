@@ -11,20 +11,36 @@ of it.
 | `src/lib/quiz/elo.ts` — ratings, tiers, `scoreAnswer` | Storage: `src/lib/progress.ts`, `src/lib/outbox.ts`, `src/lib/profileCache.ts` (AsyncStorage behind one `createPersistedStore` in `src/lib/persistedStore.ts` — same keys and shapes as the web's localStorage modules; what comes off disk goes through the shared `sanitizeProgress` / `sanitizeFilter`, so a rule changed in the core applies to both apps, and screens read a store with `usePersistedStore`) |
 | `src/lib/quiz/core.ts` — `nextQuestion`, `drawPage`, `grade`, `presentOptions`, `applyAnswer` (the game core, #104), over `weighting.ts`'s sampler | Views: the screens in `src/app` only compose and the components live in `src/components` (none over 250 lines, #185). What a screen does lives in `src/lib`: `usePlaySession` (the reducer's native adapter), `recordAnswer` (progress, outbox, drain and reconcile for one pick) and `useProfileData` (the profile's queries and caches) |
 | `src/lib/quiz/categoryAccuracy.ts` — the per-category accuracy bars | |
-| `src/lib/questions/schema.ts` — `CATEGORIES`, `questionSchema`, source links | Backend calls: `src/lib/api.ts` (see below) |
+| `src/lib/questions/schema.ts` — `CATEGORIES`, `questionSchema`, source links | Backend calls: none declared here; the generated `api` from `convex/_generated` (see below) |
 | `src/lib/questions/bankFile.ts` — the bundled-bank reader | |
 | `src/lib/answers/outboxCore.ts` — the replay rules | |
 | `src/lib/quiz/progress.ts` — the `SavedProgress` model, `EMPTY_PROGRESS` and `RECENT_CAP` | |
 
-`@shared/*` in `tsconfig.json` and the shared config in the app's
-`metro.config.js` are what make those imports resolve. Nothing under
+`@shared/*` in `tsconfig.json` is what makes those imports resolve (Expo's Metro
+reads `compilerOptions.paths`, and `metro.config.js` watches the repo root). Nothing under
 `src/lib/quiz` or `src/lib/questions` is copied — if the two drift, one of them
 is wrong and the typechecker or the unit tests should say so.
 
-`src/lib/api.ts` is the one deliberate exception. It declares the Convex
-functions this app calls client-side instead of importing the generated `api`,
-because the generated types drag in the whole Node backend and Expo types
-`process.env` for a client. The comment in that file spells out the trade.
+**The Convex api is the generated one (#183).** The app imports
+`api` from `@convex/_generated/api` (`@convex/*` → `../../convex/*` in
+`tsconfig.json`, the same way `@shared/*` reaches `../../src`) and calls
+`api.answers.answer`, `api.users.me` and the rest. There is no hand-written
+function reference and no copy of a result type: `src/lib/apiTypes.ts` derives
+`HistoryPoint`, `Population` and `Profile` with `FunctionReturnType<typeof
+api.x.y>`, so a server-side `returns` change is a type error in the app.
+`src/lib/quiz/guestNoConvex.test.ts` refuses `makeFunctionReference` here.
+
+At runtime `convex/_generated/api.js` is only `anyApi` from `convex/server`, so
+none of the backend is bundled. At typecheck time `api.d.ts` does pull every
+`convex/*.ts` module into the app's program (that is how a result type is
+known), and they typecheck under this tsconfig because the backend reads env
+through the typed `env` export and no longer touches `process.env` (#179). No
+narrower `include` was needed: the `include` globs are relative to this
+package, so `convex/*.test.ts` and `convex/vite-env.d.ts` are never reached,
+only the modules `api.d.ts` imports. If a backend file starts to leak a
+Node-only type into the app, fix it in `convex/` first, and scope this tsconfig
+only if that is not possible. `npm run typecheck` here is the check that ties a
+change in `convex/` to the app, and `npm run verify` runs it.
 
 ## The two things that are not code
 

@@ -3,7 +3,7 @@ import { useQuery, useConvexAuth } from "convex/react";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { myStats as myStatsRef } from "@/lib/api";
+import { api } from "@convex/_generated/api";
 import { localBank } from "@/lib/localBank";
 import { filterStore, progressStore } from "@/lib/progress";
 import { usePersistedStore } from "@/lib/usePersistedStore";
@@ -34,7 +34,7 @@ export default function CategoriesScreen() {
   const filter = usePersistedStore(filterStore);
   const progress = usePersistedStore(progressStore);
   const { isAuthenticated } = useConvexAuth();
-  const stats = useQuery(myStatsRef, isAuthenticated ? {} : "skip");
+  const stats = useQuery(api.answers.myStats, isAuthenticated ? {} : "skip");
 
   const selected = useMemo(() => new Set(filter), [filter]);
 

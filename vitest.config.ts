@@ -18,6 +18,8 @@ export default defineConfig({
     // same way the app does instead of counting directories to reach a sibling.
     alias: {
       "@shared": fileURLToPath(new URL("./src", import.meta.url)),
+      // The generated Convex api, which the app imports as `@convex/_generated/api` (#183).
+      "@convex": fileURLToPath(new URL("./convex", import.meta.url)),
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },

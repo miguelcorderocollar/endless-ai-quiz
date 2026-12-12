@@ -60,14 +60,20 @@ An Expo / React Native build of the same quiz, for issue #18. Read
 
 - **The quiz logic is imported, never copied.** `src/lib/quiz/*`,
   `src/lib/questions/*` and `src/lib/answers/outboxCore.ts` are reached through
-  the `@shared/*` alias, which is declared in both `apps/mobile/tsconfig.json` and
-  `metro.config.js`. If you add a file under one of those, the native app can
-  import it — do not fork it into `apps/mobile`. Storage is the only thing
+  the `@shared/*` alias, which is declared in `apps/mobile/tsconfig.json` (Expo's
+  Metro reads its `paths`; vitest has the twin in `vitest.config.ts`). If you add
+  a file under one of those, the native app can import it — do not fork it into
+  `apps/mobile`. Storage is the only thing
   reimplemented, because localStorage and AsyncStorage are different stores. The
   replay rules are shared rather than ported on purpose: `outboxCore.ts` owns
   ordering, the cap, stop-at-first-failure and per-account attribution. Only the
   app has an adapter now: the web is guest-only and has no outbox (#116), but the
   core stays under `src/lib/answers` because the app reaches it from there.
+- **The Convex api is the generated one (#183).** The app calls
+  `api.answers.answer` and the rest from `@convex/_generated/api` (`@convex/*` in
+  the same tsconfig) and derives the result types it stores with
+  `FunctionReturnType` (`src/lib/apiTypes.ts`). Never declare a function
+  reference by hand: a server `returns` change must be an app type error.
 - **A release build bakes in its Convex URL.** `EXPO_PUBLIC_*` is inlined by
   Metro, so there is no runtime override: an APK pointed at the dev deployment
   is a public app reading disposable dev data. See `docs/deployment.md`.
