@@ -2287,7 +2287,7 @@
       "rosenblatt"
     ],
     "difficulty": 4,
-    "explanation": "The Mark I used 400 photocells in a 20x20 grid as its S-units, connected through association units to response units. It was built at Cornell in the late 1950s and demonstrated to the press as a learning machine.",
+    "explanation": "The Mark I used 400 photocells in a 20x20 grid as its S-units, connected through association units to response units. It was built at the Cornell Aeronautical Laboratory in Buffalo in the late 1950s and demonstrated to the press as a learning machine.",
     "source": {
       "kind": "wikipedia",
       "title": "Perceptron",

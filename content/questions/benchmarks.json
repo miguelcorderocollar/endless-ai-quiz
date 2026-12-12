@@ -2550,7 +2550,7 @@
       "2026"
     ],
     "difficulty": 4,
-    "explanation": "BenchCAD 2.1 is the hardware-engineering benchmark in Anthropic's table. The post says Fable 5.2 scores 83.5 at Max effort, ahead of Opus 5.5 at 65.3 and Fable 5.1 at 44.4.",
+    "explanation": "BenchCAD 2.1 appears in the chart section of Anthropic's post rather than its main benchmark table. The post says Fable 5.2 scores 83.5 at Max effort, ahead of Opus 5.5 at 65.3 and Fable 5.1 at 44.4.",
     "source": {
       "kind": "url",
       "url": "https://www.anthropic.com/claude-fable-and-mythos-5-2",

@@ -2560,7 +2560,7 @@
       "schmidhuber"
     ],
     "difficulty": 5,
-    "explanation": "The original 1997 LSTM by Hochreiter and Schmidhuber had no forget gate. Gers, Schmidhuber and Cummins added it in 2000, and that variant became the standard form.",
+    "explanation": "The original 1997 LSTM by Hochreiter and Schmidhuber had no forget gate. Gers, Schmidhuber and Cummins introduced it in work published in 2000, and that variant became the standard form.",
     "source": {
       "kind": "wikipedia",
       "title": "Jürgen Schmidhuber",
@@ -2588,7 +2588,7 @@
       "sutskever"
     ],
     "difficulty": 4,
-    "explanation": "Word2vec learned word embeddings with shallow two-layer networks and made vector arithmetic like king minus man plus woman famous. Sutskever left Google Brain to co-found OpenAI in 2015.",
+    "explanation": "Word2vec learned word embeddings with shallow two-layer networks and made word-vector arithmetic famous. Sutskever later co-founded OpenAI in 2015.",
     "source": {
       "kind": "wikipedia",
       "title": "Word2vec",
