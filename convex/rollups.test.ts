@@ -8,7 +8,7 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import {
-  DONE_IDS_MAX, HISTOGRAM_MIN_ANSWERS, RECENT_MAX, SERIES_MAX_POINTS, type RatingSeries, type ScoredAnswer,
+  DONE_IDS_MAX, HISTOGRAM_MIN_ANSWERS, HISTOGRAM_SHARDS, RECENT_MAX, SERIES_MAX_POINTS, type RatingSeries, type ScoredAnswer,
   appendRating, applyAnswers, emptyProgress, emptySeries, getProgress, moveInHistogram,
   normalizedBuckets, readHistogram, recordProgress, removeRollups, shardFor, slotFor,
 } from "./lib/rollups";
@@ -175,7 +175,7 @@ describe("ratingHistogram", () => {
 
   it("counts only players past the minimum answers", () => {
     expect(slotFor("u", { rating: 1500, serverAnswered: HISTOGRAM_MIN_ANSWERS - 1 })).toBeNull();
-    expect(slotFor("u", eligible(1500))).toEqual({ shard: 0, bucket: bucketForRating(1500) });
+    expect(slotFor("u", eligible(1500))).toEqual({ shard: shardFor("u"), bucket: bucketForRating(1500) });
     // A legacy row without the field is not eligible, whatever `answered` says.
     expect(slotFor("u", { rating: 1500 })).toBeNull();
     // Sharding is deterministic and in range.
@@ -217,14 +217,17 @@ describe("ratingHistogram", () => {
     expect(h.buckets[bucketForRating(1900)]).toBe(1);
     expect(h.total).toBe(2);
     expect(await t.run((ctx) => getProgress(ctx, a))).toMatchObject({
-      histogramSlot: { shard: 0, bucket: bucketForRating(1900) },
+      histogramSlot: { shard: shardFor(a), bucket: bucketForRating(1900) },
     });
 
     // Leaving: the slot is cleared and the count drops.
     h = await enter(a, null);
     expect(h.total).toBe(1);
     expect((await t.run((ctx) => getProgress(ctx, a)))!.histogramSlot).toBeUndefined();
-    expect(await t.run((ctx) => ctx.db.query("ratingHistogram").collect())).toHaveLength(1);
+    // One shard document per shard in use, however the two players fell.
+    const docs = await t.run((ctx) => ctx.db.query("ratingHistogram").collect());
+    expect(docs.length).toBeLessThanOrEqual(2);
+    expect(docs.reduce((n, d) => n + d.total, 0)).toBe(1);
   });
 
   it("normalizes a shard's buckets to the current bin count", () => {
@@ -255,20 +258,84 @@ describe("ratingHistogram", () => {
     warn.mockRestore();
   });
 
-  it("a recorded slot on another shard is left, so raising the shard count is safe", async () => {
+  it("spreads players over every shard, and one player always on the same", () => {
+    const ids = Array.from({ length: 2_000 }, (_, i) => `k57${i.toString(36)}ab${(i * 7919).toString(36)}`);
+    const counts = new Array<number>(HISTOGRAM_SHARDS).fill(0);
+    for (const id of ids) counts[shardFor(id)]!++;
+    expect(HISTOGRAM_SHARDS).toBeGreaterThan(1);
+    // Even enough that no shard carries more than twice its fair share (#241).
+    expect(Math.min(...counts)).toBeGreaterThan(0);
+    expect(Math.max(...counts)).toBeLessThan((2 * ids.length) / HISTOGRAM_SHARDS);
+  });
+
+  it("a player recorded on another shard decrements that shard, and the read sums all", async () => {
     const t = setup();
     const userId = await t.run((ctx) => ctx.db.insert("users", {}));
     const h = await t.run(async (ctx) => {
       const p = await recordProgress(ctx, userId, [], 1);
       await moveInHistogram(ctx, p, { shard: 3, bucket: 5 }, 1);
-      await moveInHistogram(ctx, (await getProgress(ctx, userId))!, { shard: 0, bucket: 5 }, 2);
+      // A bin change: leaves shard 3, enters the shard they belong on now.
+      await moveInHistogram(ctx, (await getProgress(ctx, userId))!, { shard: 0, bucket: 6 }, 2);
       return {
         all: await readHistogram(ctx),
         shards: (await ctx.db.query("ratingHistogram").collect()).map((d) => [d.shard, d.total]),
       };
     });
     expect(h.all.total).toBe(1);
+    expect(h.all.buckets[5]).toBe(0);
+    expect(h.all.buckets[6]).toBe(1);
     expect(h.shards.sort()).toEqual([[0, 1], [3, 0]]);
+  });
+
+  it("while the bin holds, a player on an old shard is left alone: no shard is read or written", async () => {
+    const t = setup();
+    const userId = await t.run((ctx) => ctx.db.insert("users", {}));
+    // Counted on shard 0 (as every player was while there was one shard), now belonging elsewhere.
+    const elsewhere = shardFor(userId) === 0 ? 1 : shardFor(userId);
+    await t.run(async (ctx) => {
+      const p = await recordProgress(ctx, userId, [], 1);
+      await moveInHistogram(ctx, p, { shard: 0, bucket: 5 }, 1);
+    });
+    const shardsRead = await t.run(async (ctx) => {
+      // Count the queries a move makes against the histogram table: a read alone
+      // puts the document in the transaction's read set, so a concurrent writer conflicts.
+      let queried = 0;
+      const db = new Proxy(ctx.db, {
+        get(target, prop, receiver) {
+          if (prop === "query") return (table: string) => { if (table === "ratingHistogram") queried++; return target.query(table as never); };
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const p = (await getProgress(ctx, userId))!;
+      await moveInHistogram({ ...ctx, db } as typeof ctx, p, { shard: elsewhere, bucket: 5 }, 2);
+      return queried;
+    });
+    expect(shardsRead).toBe(0);
+    expect(await t.run((ctx) => getProgress(ctx, userId))).toMatchObject({ histogramSlot: { shard: 0, bucket: 5 } });
+    expect(await t.run(async (ctx) => (await ctx.db.query("ratingHistogram").collect()).map((d) => [d.shard, d.updatedAt]))).toEqual([[0, 1]]);
+  });
+
+  it("a move between two shards leaves counts additive: the sum over shards follows the bins", async () => {
+    const t = setup();
+    const users = await t.run(async (ctx) => Promise.all(Array.from({ length: 40 }, () => ctx.db.insert("users", {}))));
+    const total = await t.run(async (ctx) => {
+      for (const [i, u] of users.entries()) {
+        const p = await recordProgress(ctx, u, [], 1);
+        await moveInHistogram(ctx, p, slotFor(u, eligible(700 + i * 30)), 1);
+      }
+      // Everyone climbs two bins, then half leave.
+      for (const [i, u] of users.entries()) {
+        const p = (await getProgress(ctx, u))!;
+        await moveInHistogram(ctx, p, slotFor(u, eligible(700 + i * 30 + 160)), 2);
+      }
+      for (const u of users.slice(0, 20)) await moveInHistogram(ctx, (await getProgress(ctx, u))!, null, 3);
+      const docs = await ctx.db.query("ratingHistogram").collect();
+      return { read: await readHistogram(ctx), sums: docs.reduce((n, d) => n + d.total, 0), docs: docs.length };
+    });
+    expect(total.read.total).toBe(20);
+    expect(total.sums).toBe(20);
+    expect(total.read.buckets.reduce((a, b) => a + b, 0)).toBe(20);
+    expect(total.docs).toBeGreaterThan(1);
   });
 });
 

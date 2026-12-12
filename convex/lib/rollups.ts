@@ -33,12 +33,23 @@ export const RECENT_MAX = 50;
  */
 export const HISTOGRAM_MIN_ANSWERS = 20;
 /**
- * Histogram shards. One until write contention shows up: every eligible
- * answer batch rewrites its shard. Raising it is safe at any time, because a
- * player's slot (shard and bin) is recorded on their `userProgress` and they
- * always leave the slot they were counted in, whatever the count is now.
+ * Histogram shards (#241). A batch that moves a player to another bin rewrites
+ * one shard, and one shard was one document that every concurrent move
+ * collided on (a load test of 20 players, 5 at a time, turned 120 batches into
+ * 204 executions and failed 3). A player's shard is `shardFor(userId)`: stable,
+ * so the same player always lands on the same document, and spread evenly
+ * across the others. 16 shards of 20 small numbers cost a population read 16
+ * tiny documents.
+ *
+ * Raising or lowering it is safe at any time, with no migration: a player's
+ * slot (shard and bin) is recorded on their `userProgress`, a move always
+ * leaves the shard they were counted in, and a read sums every shard. A player
+ * recorded on another shard than `shardFor` now gives (every player counted
+ * while this was 1 sits on shard 0) stays there while their bin holds, so a
+ * change of this number writes nothing by itself, and moves to their own shard
+ * the next time their bin changes. Keep it under `HISTOGRAM_SHARDS_READ_CAP`.
  */
-export const HISTOGRAM_SHARDS = 1;
+export const HISTOGRAM_SHARDS = 16;
 
 export type RatingPoint = { at: number; rating: number };
 /**
@@ -209,8 +220,16 @@ export function slotFor(
   return { shard: shardFor(userId, shards), bucket: bucketForRating(stats.rating) };
 }
 
-const sameSlot = (a: HistogramSlot | null | undefined, b: HistogramSlot | null | undefined) =>
-  (a ?? null) === (b ?? null) || (!!a && !!b && a.shard === b.shard && a.bucket === b.bucket);
+/**
+ * Whether two slots count a player in the same bin. The shard is deliberately
+ * not compared: it is where a count is kept, not part of what the histogram
+ * says, and a player whose recorded shard differs from `shardFor` now (the
+ * shard count changed since they were counted) must not cost a write, or read,
+ * of any shard while their bin holds (#241). Used by `moveInHistogram` and by
+ * the backfill's check.
+ */
+export const sameSlot = (a: HistogramSlot | null | undefined, b: HistogramSlot | null | undefined) =>
+  (a ?? null) === (b ?? null) || (!!a && !!b && a.bucket === b.bucket);
 
 async function shardDoc(ctx: QueryCtx | MutationCtx, shard: number) {
   const rows = await ctx.db.query("ratingHistogram")
@@ -248,8 +267,11 @@ async function bumpShard(ctx: MutationCtx, slot: HistogramSlot, by: 1 | -1, now:
 /**
  * Moves a player from the slot they were counted in to the one they belong in
  * now (null: out of the histogram), and records the new slot on their progress.
- * Writes nothing when the slot did not change, which is most answers: a bin is
- * 80 rating points wide. Call it after `recordProgress`, once per batch.
+ * Touches no shard, not even to read it, when the bin did not change, which is
+ * most answers: a bin is 80 rating points wide. A read alone would put the
+ * shard in the transaction's read set and make another player's write to it a
+ * conflict (#241). On a move it leaves the recorded shard and enters the shard
+ * `to` names. Call it after `recordProgress`, once per batch.
  *
  * The only writer of `histogramSlot`. A backfill (#111) goes through it too:
  * writing a slot directly would leave the counts and the slots out of step.
@@ -264,6 +286,8 @@ export async function moveInHistogram(
   if (sameSlot(from, to)) return;
   // Two patches of the same shard doc when the shard did not change: cheap,
   // and inside one transaction they cannot interleave with another writer.
+  // A move between shards writes two documents, once, and leaves the player
+  // on the shard `shardFor` gives them from then on.
   if (from) await bumpShard(ctx, from, -1, now);
   if (to) await bumpShard(ctx, to, 1, now);
   await ctx.db.patch(progress._id, { histogramSlot: to ?? undefined });

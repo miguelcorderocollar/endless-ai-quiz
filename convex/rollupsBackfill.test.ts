@@ -7,7 +7,7 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { HISTORY_CAP } from "./lib/history";
-import { DONE_IDS_MAX, HISTOGRAM_MIN_ANSWERS, getProgress, moveInHistogram, readHistogram } from "./lib/rollups";
+import { DONE_IDS_MAX, HISTOGRAM_MIN_ANSWERS, getProgress, moveInHistogram, readHistogram, shardFor } from "./lib/rollups";
 import { BACKFILL_READ_BUDGET, BACKFILL_USERS_PER_STEP } from "./rollupsBackfill";
 import { bucketForRating } from "../src/lib/quiz/histogram";
 
@@ -118,7 +118,7 @@ describe("backfill", () => {
     expect(rowA.recent).toHaveLength(40);
     expect(rowA.recent[0]).toMatchObject({ correct: false, eventId: expect.stringMatching(/-39$/) });
     expect(rowA.ratingSeries.points).toHaveLength(40);
-    expect(rowA.histogramSlot).toEqual({ shard: 0, bucket: bucketForRating(1000 + 26 * 2 - 14 * 3) });
+    expect(rowA.histogramSlot).toEqual({ shard: shardFor(a), bucket: bucketForRating(1000 + 26 * 2 - 14 * 3) });
     // c has not answered enough to count; a and b have.
     expect((await progressOf(t, c))?.histogramSlot).toBeUndefined();
     const h = await histogram(t);
@@ -346,7 +346,7 @@ describe("backfill", () => {
     expect(await progressOf(t, nothing)).toBeNull();
     const empty = (await progressOf(t, eligibleNoEvents))!;
     expect(empty.doneIds).toEqual([]);
-    expect(empty.histogramSlot).toEqual({ shard: 0, bucket: bucketForRating(1300) });
+    expect(empty.histogramSlot).toEqual({ shard: shardFor(eligibleNoEvents), bucket: bucketForRating(1300) });
     // An account being deleted is the deletion's: untouched.
     expect(await progressOf(t, deleting)).toBeNull();
     expect((await histogram(t)).total).toBe(1);
