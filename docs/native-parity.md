@@ -137,7 +137,13 @@ Each of these was a real gap. What follows is what replaced it, because the
    resolves ids against is the bundled bank (#64: the profile no longer
    subscribes to the server's list), so the list works on a plane, which the
    web's does too. The done ids are the device's own list, replaced once per
-   session on sign-in from `progress:doneIds`.
+   session on sign-in from `progress:doneIds`, except when `myStats` says the
+   account's server count is the one the device's list was last known to match
+   (`doneSync.ts`, #239), in which case the read is skipped and the list the
+   device kept (plus the account's still-queued correct answers) stands. The
+   count is stored per account, follows the device's own drains while they
+   explain the server's count, and is forgotten on sign-out and on a reset. A
+   count that moved means another device played, so the list is read again.
 8. **Display name and the two things next to it.** The profile header carries
    the web's three actions: rename, reset, sign out, each behind a `Popup` —
    `Modal` on native, because a dialog that ignores the status bar and the
