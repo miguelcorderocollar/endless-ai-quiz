@@ -7,10 +7,14 @@ import {
   writeProfileCache,
 } from "./profileCache";
 import { clearStatsCaches } from "./statsCache";
+import { sendableEvents } from "@shared/lib/answers/outboxCore";
+import { grade } from "@shared/lib/quiz/core";
 import { STARTING_ELO } from "@shared/lib/quiz/elo";
 import { serverCountOf } from "@shared/lib/quiz/progress";
 
 import type { Profile } from "./apiTypes";
+import { localBank } from "./localBank";
+import { getOutboxSnapshot, hydrateOutbox } from "./outbox";
 import { getProgress, updateProgress } from "./progress";
 
 /**
@@ -45,6 +49,25 @@ let sessionEpoch = 0;
 
 export function currentSession(): number {
   return sessionEpoch;
+}
+
+/**
+ * The server's done list plus the correct answers this account still has
+ * queued. An answer given offline is on the device before the server has it, so
+ * a sign-in sync that replaced the list with the server's alone would drop it
+ * until the outbox drained, and a cold start in between would lose it from the
+ * profile and let the question be drawn again. Queued picks are graded against
+ * the bundled bank (the app plays from it); one for a question it does not hold
+ * is left out.
+ */
+export function withPendingDone(serverIds: readonly string[], account: string | null): string[] {
+  const done = new Set(serverIds);
+  const bank = new Map(localBank().map((q) => [q.id, q] as const));
+  for (const event of sendableEvents(getOutboxSnapshot().pending, account)) {
+    const question = bank.get(event.questionId);
+    if (question && grade(question, event.picked).correct) done.add(event.questionId);
+  }
+  return [...done];
 }
 
 /**
@@ -113,10 +136,12 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
     // Existing account: the server is truth, so overwrite the device cache.
     // This is the one read of the done list per device session (#64): the
     // profile and the quiz use the cached copy, which answers keep current.
-    const [stats, completed] = await Promise.all([
+    const [stats, serverDone] = await Promise.all([
       client.query(api.answers.myStats, {}),
       client.query(api.progress.doneIds, {}),
     ]);
+    await hydrateOutbox();
+    const completed = withPendingDone(serverDone, currentHandle());
     if (stats) {
       updateProgress({
         ...getProgress(),

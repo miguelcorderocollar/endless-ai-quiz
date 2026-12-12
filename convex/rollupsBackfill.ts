@@ -281,7 +281,8 @@ export const stop = internalMutation({
  * by itself when it ends; this is for turning them on after the `check` has
  * come back clean on a deployment whose rows were built another way, and, above
  * all, the way back: `setReady {"ready": false}` returns every read to the
- * events at once, with nothing to redeploy. Returns the new state.
+ * events at once, with nothing to redeploy, and stops a backfill chain still
+ * running so it cannot switch them on again. Returns the new state.
  * `npx convex run rollupsBackfill:setReady '{"ready":false}' --deployment <name>`
  */
 export const setReady = internalMutation({
@@ -291,7 +292,9 @@ export const setReady = internalMutation({
     const now = Date.now();
     const control = await ctx.db.query("rollupBackfillRun").first();
     const completedAt = args.ready ? now : undefined;
-    if (control) await ctx.db.patch(control._id, { completedAt, updatedAt: now });
+    // Turning it off also stops a chain still running: its last step would
+    // otherwise set `completedAt` again and undo the rollback. `start` clears `stopped`.
+    if (control) await ctx.db.patch(control._id, { completedAt, ...(args.ready ? {} : { stopped: true }), updatedAt: now });
     else if (args.ready) await ctx.db.insert("rollupBackfillRun", { run: 0, stopped: false, completedAt, updatedAt: now });
     return args.ready;
   },

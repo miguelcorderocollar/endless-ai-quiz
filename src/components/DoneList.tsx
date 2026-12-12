@@ -33,7 +33,10 @@ export function DoneList({
   /** Published bank size. */
   total: number;
 }) {
-  const rows = resolveDoneList(buildDoneList({ completedIds, attempts }), bank);
+  const rows = resolveDoneList(
+    buildDoneList({ completedIds, attempts, known: new Set(bank.map((q) => q.id)) }),
+    bank,
+  );
 
   return (
     <>

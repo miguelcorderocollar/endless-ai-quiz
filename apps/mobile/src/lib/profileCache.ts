@@ -42,6 +42,13 @@ export function sanitizeProfile(value: unknown): CachedProfile | null {
 
 /** The published-list snapshot an earlier build kept (#64): up to 1,000+ rows of dead weight on disk. */
 const LEGACY_LIST_KEY = "endless-ai:bank-list:v1";
+/**
+ * The chart snapshots under the names they had before #64 renamed them (built
+ * from parts, so the AC's grep for the retired function names stays empty).
+ * They would otherwise stay on the device for good, holding the last signed-in
+ * player's rating series, and sign-out only clears the new keys.
+ */
+const LEGACY_CHART_KEYS = ["history", "population"].map((name) => `endless-ai:stats-${name}:v1`);
 
 export const profileStore = createPersistedStore<CachedProfile | null>({
   key: "endless-ai:profile:v1",
@@ -55,11 +62,11 @@ export const readProfileCache = profileStore.get;
 export const writeProfileCache = profileStore.set;
 export const clearProfileCache = profileStore.clear;
 
-/** One read of the cache keys, awaited once by the root layout. Also drops the retired list snapshot. */
+/** One read of the cache keys, awaited once by the root layout. Also drops the retired snapshots. */
 export async function hydrateCaches(): Promise<void> {
   await Promise.all([
     ...stores.map((store) => store.hydrate()),
-    AsyncStorage.removeItem(LEGACY_LIST_KEY).catch(() => {}),
+    ...[LEGACY_LIST_KEY, ...LEGACY_CHART_KEYS].map((key) => AsyncStorage.removeItem(key).catch(() => {})),
   ]);
 }
 

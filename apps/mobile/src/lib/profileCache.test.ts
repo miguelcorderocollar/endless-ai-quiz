@@ -63,6 +63,18 @@ describe("the cached profile's role (#232)", () => {
   });
 });
 
+describe("the retired chart snapshots (#64)", () => {
+  it("are removed from disk on launch, so the last player's series does not stay", async () => {
+    vi.resetModules();
+    disk.clear();
+    const keys = ["history", "population"].map((n) => `endless-ai:stats-${n}:v1`);
+    for (const key of keys) disk.set(key, JSON.stringify([{ t: 1, r: 1000 }]));
+    const { hydrateCaches } = await import("./profileCache");
+    await hydrateCaches();
+    for (const key of keys) expect(disk.has(key)).toBe(false);
+  });
+});
+
 describe("the retired published-list snapshot (#64)", () => {
   it("is removed from disk on launch, and the identity beside it is kept", async () => {
     vi.resetModules();

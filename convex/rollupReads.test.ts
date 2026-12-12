@@ -43,7 +43,7 @@ async function setup() {
 type Test = Awaited<ReturnType<typeof setup>>["t"];
 
 /** A user with `events` past answers (question `i % QUESTIONS`, right unless `i % 3 === 0`) and a `userStats` row. */
-async function seedUser(t: Test, questionIds: Id<"questions">[], events: number, over: { serverAnswered?: number } = {}) {
+async function seedUser(t: Test, questionIds: Id<"questions">[], events: number, over: { serverAnswered?: number; rating?: number } = {}) {
   return t.run(async (ctx) => {
     const userId = await ctx.db.insert("users", {});
     let rating = 1000;
@@ -57,7 +57,7 @@ async function seedUser(t: Test, questionIds: Id<"questions">[], events: number,
       rating = after;
     }
     await ctx.db.insert("userStats", {
-      userId, rating, answered: events, correct: 0, streak: 0, bestStreak: 0, byCategory: [], updatedAt: 1,
+      userId, rating: over.rating ?? rating, answered: events, correct: 0, streak: 0, bestStreak: 0, byCategory: [], updatedAt: 1,
       serverAnswered: over.serverAnswered ?? events,
     });
     return userId;
@@ -156,7 +156,33 @@ describe("before the backfill has finished", () => {
     expect(await authed.query(api.answers.myRecent, { limit: 200 })).toHaveLength(40);
   });
 
-  it("does not switch on a trial run, a resumed one or a stop, and does on a full run", async () => {
+  it("keeps the old bounds exactly: 100 recent by default, 200 at most, 500 chart points", async () => {
+    const { t, questionIds } = await setup();
+    const userId = await seedUser(t, questionIds, 700);
+    const authed = t.withIdentity({ subject: userId });
+    expect(await authed.query(api.answers.myRecent, {})).toHaveLength(100);
+    expect(await authed.query(api.answers.myRecent, { limit: 150 })).toHaveLength(150);
+    expect(await authed.query(api.answers.myRecent, { limit: 1000 })).toHaveLength(200);
+    expect(await authed.query(api.answers.myRecent, { limit: 0 })).toHaveLength(1);
+    const history = await authed.query(api.stats.history, {});
+    expect(history).toHaveLength(500);
+    // Thinned, oldest first, from the whole log: it starts at the first answer and ends near the last.
+    expect(history[0]).toEqual({ t: 1_000_000, r: 997 });
+    expect(history[499]!.t).toBeGreaterThan(1_000_000 + 690 * 1000);
+  });
+
+  it("population is the exact scan: median is a player's rating, percentile counts players below", async () => {
+    const { t, questionIds } = await setup();
+    await seedUser(t, questionIds, 25, { rating: 700 });
+    const mid = await seedUser(t, questionIds, 60, { rating: 1020 });
+    await seedUser(t, questionIds, 22, { rating: 1300 });
+    const authed = t.withIdentity({ subject: mid });
+    const p = await authed.query(api.stats.population, {});
+    expect(p).toMatchObject({ count: 3, median: 1020, percentile: 33, capped: false });
+    expect(p.buckets[bucketForRating(700)]).toBe(1);
+  });
+
+  it("does not switch on a trial run, a resumed one or a stopped one, and does on a full run", async () => {
     const { t, questionIds } = await setup();
     for (let i = 0; i < 5; i++) await seedUser(t, questionIds, 4);
     await t.mutation(internal.rollupsBackfill.start, { limit: 3 });
@@ -165,7 +191,25 @@ describe("before the backfill has finished", () => {
     await t.mutation(internal.rollupsBackfill.start, { after: 0 });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect((await control(t))?.completedAt).toBeUndefined();
+    // A full run that is stopped before its last step never gets there.
+    await t.mutation(internal.rollupsBackfill.start, { perStep: 2 });
+    expect(await t.mutation(internal.rollupsBackfill.stop, {})).toBe(true);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect((await control(t))?.completedAt).toBeUndefined();
 
+    await backfill(t);
+    expect((await control(t))?.completedAt).toBeGreaterThan(0);
+  });
+
+  it("setReady false stops a chain still running, so it cannot switch the reads on again", async () => {
+    const { t, questionIds } = await setup();
+    for (let i = 0; i < 5; i++) await seedUser(t, questionIds, 4);
+    await t.mutation(internal.rollupsBackfill.start, { perStep: 2 });
+    await t.mutation(internal.rollupsBackfill.setReady, { ready: false });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect((await control(t))?.completedAt).toBeUndefined();
+    expect((await control(t))?.stopped).toBe(true);
+    // Starting again clears the stop and the run completes as usual.
     await backfill(t);
     expect((await control(t))?.completedAt).toBeGreaterThan(0);
   });
@@ -205,12 +249,10 @@ describe("after the backfill", () => {
     });
     const population = await authed.query(api.stats.population, {});
     expect(await authed.query(api.stats.distribution, {})).toEqual(population);
-    // Exact where the histogram is: the count and the bins. Estimated inside a bin: median and percentile.
+    // Exact where the histogram is: the count and the bins.
     expect(population.count).toBe(before.population.count);
     expect(population.buckets).toEqual(before.population.buckets);
     expect(population.capped).toBe(false);
-    expect(Math.abs((population.median ?? 0) - (before.population.median ?? 0))).toBeLessThanOrEqual(40);
-    expect(Math.abs((population.percentile ?? 0) - (before.population.percentile ?? 0))).toBeLessThanOrEqual(50);
     void other;
   });
 
@@ -315,6 +357,20 @@ describe("after the backfill", () => {
     await authed.mutation(api.users.resetProgress, {});
     expect(await authed.query(api.progress.doneIds, {})).toEqual([]);
     expect(await authed.query(api.progress.profile, {})).toEqual({ history: [], recent: [] });
+  });
+
+  it("population from the histogram: exact count and bins, the median and percentile placed inside their bin", async () => {
+    const { t, questionIds } = await setup();
+    await seedUser(t, questionIds, 25, { rating: 700 });
+    const mid = await seedUser(t, questionIds, 60, { rating: 1020 });
+    await seedUser(t, questionIds, 22, { rating: 1300 });
+    await backfill(t);
+    const p = await t.withIdentity({ subject: mid }).query(api.stats.population, {});
+    // The old scan gave median 1020; the bin [1000, 1080) holds one player, so the estimate is its middle.
+    expect(p).toMatchObject({ count: 3, median: 1040, percentile: 33, capped: false });
+    expect(p.buckets[bucketForRating(700)]).toBe(1);
+    expect(p.buckets[bucketForRating(1020)]).toBe(1);
+    expect(p.buckets[bucketForRating(1300)]).toBe(1);
   });
 
   it("guests read nothing", async () => {
