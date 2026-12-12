@@ -2552,5 +2552,148 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0087",
+    "text": "QLoRA (2023) fine-tunes a 65B-parameter model on a single GPU with how much memory?",
+    "options": [
+      "12 GB",
+      "48 GB",
+      "24 GB",
+      "640 GB"
+    ],
+    "answer": "48 GB",
+    "category": "technology",
+    "tags": [
+      "qlora",
+      "fine-tuning"
+    ],
+    "difficulty": 4,
+    "explanation": "QLoRA backpropagates through a frozen 4-bit quantized model into LoRA adapters. Its Guanaco models reached 99.3% of ChatGPT on the Vicuna benchmark after 24 hours of fine-tuning on one GPU.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2305.14314",
+      "label": "arXiv:2305.14314"
+    },
+    "answerAliases": [
+      "48GB"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "tec-0088",
+    "text": "The vLLM paper's PagedAttention improved throughput of popular LLMs by what factor at the same latency?",
+    "options": [
+      "1.1 to 1.3 times",
+      "50 to 100 times",
+      "10 to 20 times",
+      "2 to 4 times"
+    ],
+    "answer": "2 to 4 times",
+    "category": "technology",
+    "tags": [
+      "vllm",
+      "kv-cache"
+    ],
+    "difficulty": 4,
+    "explanation": "PagedAttention borrows virtual-memory paging to manage the KV cache, giving near-zero waste and sharing across requests. The gain grows with longer sequences and larger models.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2309.06180",
+      "label": "arXiv:2309.06180"
+    },
+    "answerAliases": [
+      "2-4x"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "tec-0089",
+    "text": "Google said on 24 November 2026 that agents must use Workspace MCP servers or the Workspace CLI, not REST APIs, once technical enforcement begins. When?",
+    "options": [
+      "1 January 2027",
+      "1 April 2027",
+      "1 August 2026",
+      "1 February 2027"
+    ],
+    "answer": "1 February 2027",
+    "category": "technology",
+    "tags": [
+      "mcp",
+      "google-workspace",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "The announcement made the MCP servers and CLI generally available, with a Scaled tier for higher quotas. Agents calling Workspace REST APIs directly are covered by the change.",
+    "source": {
+      "kind": "url",
+      "url": "https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html",
+      "label": "Workspace MCP servers and CLI, standardized usage tiers (Google, Nov 2026)"
+    },
+    "answerAliases": [
+      "February 1, 2027"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "tec-0090",
+    "text": "A 6 November 2026 post on vLLM adopting the LibTorch Stable ABI says it means that updating LibTorch does what?",
+    "options": [
+      "Breaks old wheels at each patch",
+      "Needs no rebuild or update of vLLM",
+      "Needs a full recompile of every CUDA kernel",
+      "Removes the need for CUDA"
+    ],
+    "answer": "Needs no rebuild or update of vLLM",
+    "category": "technology",
+    "tags": [
+      "vllm",
+      "pytorch",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "With a stable ABI, users can swap the torch wheel without rebuilding vLLM. The post notes compatibility still depends on Python APIs, CUDA versions and third-party dependencies, and that v0.33.0 publishes stable-ABI CUDA wheels.",
+    "source": {
+      "kind": "url",
+      "url": "https://vllm.ai/blog/2026-11-06-stable-abi-cuda",
+      "label": "Migrating vLLM to the LibTorch Stable ABI (vLLM blog, Nov 2026)"
+    },
+    "answerAliases": [
+      "Stable ABI"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "tec-0091",
+    "text": "A December 2026 LiteRT-LM post says Qwen4-35B-A3B runs on laptops with 256K context by default, extendable to what maximum?",
+    "options": [
+      "512K tokens",
+      "1 million tokens",
+      "2 million tokens",
+      "10 million tokens"
+    ],
+    "answer": "1 million tokens",
+    "category": "technology",
+    "tags": [
+      "qwen",
+      "litert-lm",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "LiteRT-LM is Google's production LLM runtime, and the post says Qwen4-35B-A3B works from day 0 with image understanding and tool calling on Apple Silicon and NVIDIA RTX GPUs.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/litert-community/qwen4-in-litertlm",
+      "label": "Bringing Qwen 4 to your laptop with LiteRT-LM (Hugging Face blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "1M"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

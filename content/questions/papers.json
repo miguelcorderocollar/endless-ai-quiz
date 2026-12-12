@@ -2222,5 +2222,291 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pap-0083",
+    "text": "ALiBi trains a 1.3B model on 1,024-token inputs that extrapolates to 2,048 with the perplexity of a sinusoidal model trained on 2,048. What does it save?",
+    "options": [
+      "Nothing; it only matches perplexity",
+      "About 11% of training time and 11% of memory",
+      "About 50% of memory and no speed",
+      "About 25% of training time and no memory"
+    ],
+    "answer": "About 11% of training time and 11% of memory",
+    "category": "papers",
+    "tags": [
+      "alibi",
+      "position-encoding"
+    ],
+    "difficulty": 4,
+    "explanation": "ALiBi adds no position embeddings. It biases each query-key attention score with a penalty proportional to their distance, which lets a model train short and test long. The paper reports training 11% faster and using 11% less memory than the sinusoidal baseline.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2108.12409",
+      "label": "arXiv:2108.12409"
+    },
+    "answerAliases": [
+      "11%"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pap-0084",
+    "text": "FlashAttention (2022) reported a speedup on BERT-large at sequence length 512 against which record, and by how much?",
+    "options": [
+      "15% over the MLPerf 1.1 training record",
+      "3x over the MLPerf 1.1 training record",
+      "40% over Megatron-LM training speed",
+      "15% over the original BERT recipe"
+    ],
+    "answer": "15% over the MLPerf 1.1 training record",
+    "category": "papers",
+    "tags": [
+      "flashattention",
+      "gpu"
+    ],
+    "difficulty": 5,
+    "explanation": "FlashAttention is exact attention that tiles computation to cut reads and writes between GPU HBM and on-chip SRAM. Its abstract claims a 15% end-to-end speedup on BERT-large versus the MLPerf 1.1 record, 3x on GPT-2 at length 1K and 2.4x on Long Range Arena.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2205.14135",
+      "label": "arXiv:2205.14135"
+    },
+    "answerAliases": [
+      "15%"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pap-0085",
+    "text": "The Mamba paper (Gu and Dao, December 2023) claims about what inference throughput advantage over Transformers, with linear scaling in sequence length?",
+    "options": [
+      "5x higher",
+      "10x higher",
+      "3x higher",
+      "40x higher"
+    ],
+    "answer": "5x higher",
+    "category": "papers",
+    "tags": [
+      "mamba",
+      "ssm"
+    ],
+    "difficulty": 4,
+    "explanation": "Mamba is a selective state space model whose parameters depend on the input, so it can choose what to remember or forget. The abstract reports 5x higher throughput than Transformers, and Mamba-3B beating same-size Transformers and matching ones twice its size.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2312.00752",
+      "label": "arXiv:2312.00752"
+    },
+    "answerAliases": [
+      "5x",
+      "five times"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pap-0086",
+    "text": "Direct Preference Optimization (2023) shows the RLHF objective can be solved in closed form using what, with no separate reward model or RL sampling loop?",
+    "options": [
+      "A constitution of written principles",
+      "A simple classification loss on preference pairs",
+      "Rejection sampling and supervised fine-tuning",
+      "A frozen critic network updated with PPO"
+    ],
+    "answer": "A simple classification loss on preference pairs",
+    "category": "papers",
+    "tags": [
+      "dpo",
+      "rlhf"
+    ],
+    "difficulty": 4,
+    "explanation": "DPO reparameterizes the reward model so the optimal policy has a closed form. The result trains on pairwise preferences with a classification-style loss, and the paper's subtitle says the language model is secretly a reward model.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2305.18290",
+      "label": "arXiv:2305.18290"
+    },
+    "answerAliases": [
+      "classification loss"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pap-0087",
+    "text": "Nemotron-Cascade, a NeurIPS 2026 Main Track best paper, trains a 14B model that reached silver-medal performance on which contest's 2025 problems?",
+    "options": [
+      "William Lowell Putnam competition",
+      "ICPC World Finals",
+      "International Mathematical Olympiad",
+      "International Olympiad in Informatics"
+    ],
+    "answer": "International Olympiad in Informatics",
+    "category": "papers",
+    "tags": [
+      "neurips",
+      "nemotron",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "Nemotron-Cascade (from NVIDIA's Nemotron family) trains a reasoning model one domain at a time, so each stage can use its own settings. NeurIPS announced the award on 8 December 2026. The 14B model also surpassed its larger teacher on three LiveCodeBench evaluations.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.neurips.cc/2026/12/08/neurips-2026-best-paper-awards/",
+      "label": "NeurIPS 2026 Best Paper Awards (NeurIPS blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "IOI"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pap-0088",
+    "text": "MOVEBENCH, the Evaluations and Datasets best paper at NeurIPS 2026, pairs 2.6 million GPS observations from over 800 animals spanning how many species?",
+    "options": [
+      "110",
+      "25",
+      "60",
+      "300"
+    ],
+    "answer": "110",
+    "category": "papers",
+    "tags": [
+      "neurips",
+      "benchmark",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "MoveBench pairs GPS tracks with 160 environmental variables and scores probabilistic forecasts of where animals go next. Methods did better on familiar individuals than on animals they had never seen.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.neurips.cc/2026/12/08/neurips-2026-best-paper-awards/",
+      "label": "NeurIPS 2026 Best Paper Awards (NeurIPS blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "110 species"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pap-0089",
+    "text": "A NeurIPS 2026 runner-up ran 1,134 versions of resume-screening bias studies. Changing a single design choice reversed an original conclusion up to what share of the time?",
+    "options": [
+      "3%",
+      "51%",
+      "9%",
+      "26%"
+    ],
+    "answer": "26%",
+    "category": "papers",
+    "tags": [
+      "neurips",
+      "bias",
+      "evaluation",
+      "2026"
+    ],
+    "difficulty": 5,
+    "explanation": "The authors examined 40 papers, found 46 design choices, and varied them across 1,134 counterfactual studies. In some settings one change flipped the original finding up to 26% of the time, so outcomes can be artifacts of evaluation design.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.neurips.cc/2026/12/08/neurips-2026-best-paper-awards/",
+      "label": "NeurIPS 2026 Best Paper Awards (NeurIPS blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "26 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pap-0090",
+    "text": "Chinchilla, trained on Gopher's compute budget with 70B parameters and 4x more data, reached what average accuracy on MMLU in the 2022 paper?",
+    "options": [
+      "72.8%",
+      "67.5%",
+      "54.2%",
+      "61.0%"
+    ],
+    "answer": "67.5%",
+    "category": "papers",
+    "tags": [
+      "chinchilla",
+      "scaling-laws"
+    ],
+    "difficulty": 4,
+    "explanation": "The paper says model size and training tokens should scale equally. Chinchilla beat Gopher (280B), GPT-3, Jurassic-1 and Megatron-Turing NLG, and its 67.5% MMLU average was more than 7 points above Gopher.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2203.15556",
+      "label": "arXiv:2203.15556"
+    },
+    "answerAliases": [
+      "67.5 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pap-0091",
+    "text": "NeurIPS 2026 announced its best paper awards on 8 December 2026. How many Best Paper Awards, not counting runner-up awards, did it give across all tracks?",
+    "options": [
+      "Six",
+      "Four",
+      "Five",
+      "Three"
+    ],
+    "answer": "Five",
+    "category": "papers",
+    "tags": [
+      "neurips",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "The post names five Best Paper Awards and four Best Paper Runner-Up awards. Six papers were recognized in the Main Track and three in the Evaluations and Datasets Track, with presentations in Sydney, Paris and Atlanta.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.neurips.cc/2026/12/08/neurips-2026-best-paper-awards/",
+      "label": "NeurIPS 2026 Best Paper Awards (NeurIPS blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "five",
+      "5"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pap-0092",
+    "text": "The Switch Transformer paper (2021) scaled sparse models to a trillion parameters. It reported a 4x pre-training speedup over which dense baseline?",
+    "options": [
+      "GPT-3 175B",
+      "T5-Small",
+      "BERT-large",
+      "T5-XXL"
+    ],
+    "answer": "T5-XXL",
+    "category": "papers",
+    "tags": [
+      "switch-transformer",
+      "moe"
+    ],
+    "difficulty": 4,
+    "explanation": "Switch Transformers simplify mixture-of-experts routing and show large sparse models can be trained in bfloat16. Versions built on T5-Base and T5-Large reached up to 7x faster pre-training, and the trillion-parameter model beat T5-XXL by 4x.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2101.03961",
+      "label": "arXiv:2101.03961"
+    },
+    "answerAliases": [
+      "T5 XXL"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

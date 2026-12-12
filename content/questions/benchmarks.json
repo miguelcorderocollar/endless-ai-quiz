@@ -2330,5 +2330,236 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0076",
+    "text": "In the 2023 GPQA paper, domain experts reached 65% on its questions. What accuracy did highly skilled non-expert validators reach on the same questions?",
+    "options": [
+      "12%",
+      "52%",
+      "25%",
+      "34%"
+    ],
+    "answer": "34%",
+    "category": "benchmarks",
+    "tags": [
+      "gpqa",
+      "evaluation"
+    ],
+    "difficulty": 4,
+    "explanation": "GPQA has 448 hard multiple-choice questions in biology, physics and chemistry. Non-experts reached only 34%, and the strongest GPT-4 baseline 39%, which is why the set was called Google-proof. Note that 25% is chance on four options, so 34% is only a little above guessing.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2311.12022",
+      "label": "arXiv:2311.12022"
+    },
+    "answerAliases": [
+      "34 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0077",
+    "text": "The original TruthfulQA paper found the best model truthful on 58% of its 817 questions. What share of questions did humans answer truthfully?",
+    "options": [
+      "99%",
+      "94%",
+      "71%",
+      "82%"
+    ],
+    "answer": "94%",
+    "category": "benchmarks",
+    "tags": [
+      "truthfulqa",
+      "evaluation"
+    ],
+    "difficulty": 4,
+    "explanation": "TruthfulQA spans 38 categories such as health, law and finance, with questions that mimic common misconceptions. The paper's surprising finding was that larger models were often less truthful, because they imitated popular falsehoods better.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2109.07958",
+      "label": "arXiv:2109.07958"
+    },
+    "answerAliases": [
+      "94 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0078",
+    "text": "The 2023 IFEval benchmark scores instruction following with about 500 prompts. How many types of automatically verifiable instruction does it define?",
+    "options": [
+      "100",
+      "25",
+      "50",
+      "10"
+    ],
+    "answer": "25",
+    "category": "benchmarks",
+    "tags": [
+      "ifeval",
+      "instruction-following"
+    ],
+    "difficulty": 4,
+    "explanation": "IFEval uses instructions a script can check, such as 'write at least 300 words' or 'use no commas', so no judge model is needed. It defines 25 instruction types and builds about 500 prompts from them.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2311.07911",
+      "label": "arXiv:2311.07911"
+    },
+    "answerAliases": [
+      "25 types",
+      "twenty-five"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0079",
+    "text": "In OpenAI's 2021 Codex paper, GPT-3 solved 0% of HumanEval and Codex solved 28.8% with one sample. What share did the open model GPT-J solve?",
+    "options": [
+      "28.8%",
+      "19.7%",
+      "4.2%",
+      "11.4%"
+    ],
+    "answer": "11.4%",
+    "category": "benchmarks",
+    "tags": [
+      "humaneval",
+      "codex"
+    ],
+    "difficulty": 4,
+    "explanation": "GPT-J, trained on The Pile (which includes 8% GitHub code), solved 11.4% of problems. Codex, fine-tuned on GitHub code, reached 28.8% from a single sample and 70.2% when given 100 samples per problem.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2107.03374",
+      "label": "arXiv:2107.03374"
+    },
+    "answerAliases": [
+      "11.4 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0080",
+    "text": "In METR's Q4 2026 capability update, published 20 November 2026, how often did it estimate frontier models' 50% time horizons double on its combined task suite?",
+    "options": [
+      "Roughly every 7 months",
+      "Roughly every 12 months",
+      "Roughly every 5 weeks",
+      "Roughly every 3.6 months"
+    ],
+    "answer": "Roughly every 3.6 months",
+    "category": "benchmarks",
+    "tags": [
+      "metr",
+      "time-horizon",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "METR combined its Time Horizon 1.1 and TH2 suites and estimated a doubling time of about 3.6 months (95% CI 2.08 to 4.94), or about 110 days. TH2 is harder, so any model's measured horizon is lower on the combined suite.",
+    "source": {
+      "kind": "url",
+      "url": "https://metr.org/blog/2026-11-20-q4-2026-capability-update/",
+      "label": "METR Q4 2026 capability update (Nov 2026)"
+    },
+    "answerAliases": [
+      "3.6 months",
+      "110 days"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0081",
+    "text": "METR's November 2026 update put the combined doubling time of time horizons near 3.6 months. For the verifiable-task subset of TH2, what doubling time did it estimate?",
+    "options": [
+      "About 3 weeks",
+      "About 9 months",
+      "About 1.65 months",
+      "About 5 months"
+    ],
+    "answer": "About 1.65 months",
+    "category": "benchmarks",
+    "tags": [
+      "metr",
+      "time-horizon",
+      "2026"
+    ],
+    "difficulty": 5,
+    "explanation": "The estimate was 1.65 months, but with a very wide 95% interval of 0.79 to 3.99 months, and METR called its data noisy. The faster trend on verifiable tasks hints at acceleration that the combined trend hides.",
+    "source": {
+      "kind": "url",
+      "url": "https://metr.org/blog/2026-11-20-q4-2026-capability-update/",
+      "label": "METR Q4 2026 capability update (Nov 2026)"
+    },
+    "answerAliases": [
+      "1.65 months"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0082",
+    "text": "METR's November 2026 update measured a 'Lifecycle Cost' for each task. A doubling of that cost is roughly equivalent to what change in an agent's time horizon?",
+    "options": [
+      "Cutting it by 10%",
+      "Doubling it",
+      "Halving it",
+      "No measurable change"
+    ],
+    "answer": "Halving it",
+    "category": "benchmarks",
+    "tags": [
+      "metr",
+      "evaluation",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "METR found that a doubling of lifecycle cost for a task of a given length imposes a difficulty penalty very roughly equal to halving the time horizon. Costlier, more realistic evals were harder, yet progress rates on high-cost and low-cost subsets were similar.",
+    "source": {
+      "kind": "url",
+      "url": "https://metr.org/blog/2026-11-20-q4-2026-capability-update/",
+      "label": "METR Q4 2026 capability update (Nov 2026)"
+    },
+    "answerAliases": [
+      "halving the time horizon"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0083",
+    "text": "Anthropic's launch post for Claude Fable 5.2 (November 2026) listed 83.5 on BenchCAD 2.1 at Max effort, ahead of Fable 5.1 (44.4) and which model at 65.3?",
+    "options": [
+      "Claude Haiku 5.5",
+      "Claude Opus 5.5",
+      "Claude Mythos 5.1",
+      "GPT-6 Astra"
+    ],
+    "answer": "Claude Opus 5.5",
+    "category": "benchmarks",
+    "tags": [
+      "anthropic",
+      "fable",
+      "benchcad",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "BenchCAD 2.1 is the hardware-engineering benchmark in Anthropic's table. The post says Fable 5.2 scores 83.5 at Max effort, ahead of Opus 5.5 at 65.3 and Fable 5.1 at 44.4.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
+      "label": "Introducing Claude Fable 5.2 and Claude Mythos 5.2 (Anthropic, Nov 2026)"
+    },
+    "answerAliases": [
+      "Opus 5.5"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

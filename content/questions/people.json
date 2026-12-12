@@ -2431,5 +2431,229 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ppl-0084",
+    "text": "In 1985 Geoffrey Hinton co-invented Boltzmann machines with which two researchers?",
+    "options": [
+      "David Ackley and Terry Sejnowski",
+      "Yann LeCun and Yoshua Bengio",
+      "Paul Smolensky and Ronald Williams",
+      "John Hopfield and David Rumelhart"
+    ],
+    "answer": "David Ackley and Terry Sejnowski",
+    "category": "people",
+    "tags": [
+      "hinton",
+      "boltzmann"
+    ],
+    "difficulty": 4,
+    "explanation": "Boltzmann machines were an early neural network model. Hinton shared the 2024 Nobel Prize in Physics with John Hopfield for foundational discoveries and inventions that enable machine learning with artificial neural networks.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Geoffrey Hinton",
+      "label": "Geoffrey Hinton on Wikipedia"
+    },
+    "answerAliases": [
+      "Ackley and Sejnowski"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ppl-0085",
+    "text": "After his 1987 PhD in Paris, Yann LeCun was briefly a postdoctoral researcher under which scientist at the University of Toronto?",
+    "options": [
+      "Richard Sutton",
+      "Yoshua Bengio",
+      "Geoffrey Hinton",
+      "Jürgen Schmidhuber"
+    ],
+    "answer": "Geoffrey Hinton",
+    "category": "people",
+    "tags": [
+      "lecun",
+      "hinton"
+    ],
+    "difficulty": 4,
+    "explanation": "LeCun then went to Bell Labs, where he applied convolutional networks to reading printed and handwritten text. He joined NYU in 2003, after a brief tenure as a fellow at NEC Research Institute.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Yann LeCun",
+      "label": "Yann LeCun on Wikipedia"
+    },
+    "answerAliases": [
+      "Hinton"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ppl-0086",
+    "text": "In which year did Yann LeCun join New York University, after a brief tenure as a fellow of NEC Research Institute?",
+    "options": [
+      "1996",
+      "2000",
+      "2003",
+      "2013"
+    ],
+    "answer": "2003",
+    "category": "people",
+    "tags": [
+      "lecun",
+      "nyu"
+    ],
+    "difficulty": 4,
+    "explanation": "At NYU he works at the Courant Institute. On 9 December 2013 he became the first director of Meta AI Research in New York City.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Yann LeCun",
+      "label": "Yann LeCun on Wikipedia"
+    },
+    "answerAliases": [
+      "2003"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ppl-0087",
+    "text": "In 1991 Jürgen Schmidhuber published adversarial neural networks that contest in what form, a precursor of the 2014 GANs he later claimed credit for?",
+    "options": [
+      "A genetic algorithm",
+      "A reinforcement learning environment",
+      "A cooperative game",
+      "A zero-sum game"
+    ],
+    "answer": "A zero-sum game",
+    "category": "people",
+    "tags": [
+      "schmidhuber",
+      "gan"
+    ],
+    "difficulty": 4,
+    "explanation": "In his 1991 setup one network's gain is the other's loss. Goodfellow's 2014 generative adversarial networks are the better-known version, and the dispute over credit was a long-running public one.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Jürgen Schmidhuber",
+      "label": "Jürgen Schmidhuber on Wikipedia"
+    },
+    "answerAliases": [
+      "zero sum game"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ppl-0088",
+    "text": "The 'standard' LSTM architecture with a forget gate was introduced in 2000 by Felix Gers, Fred Cummins and which co-author?",
+    "options": [
+      "Alex Graves",
+      "Jürgen Schmidhuber",
+      "Yoshua Bengio",
+      "Sepp Hochreiter"
+    ],
+    "answer": "Jürgen Schmidhuber",
+    "category": "people",
+    "tags": [
+      "lstm",
+      "schmidhuber"
+    ],
+    "difficulty": 5,
+    "explanation": "The original 1997 LSTM by Hochreiter and Schmidhuber had no forget gate. Gers, Schmidhuber and Cummins added it in 2000, and that variant became the standard form.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Jürgen Schmidhuber",
+      "label": "Jürgen Schmidhuber on Wikipedia"
+    },
+    "answerAliases": [
+      "Schmidhuber"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ppl-0089",
+    "text": "Which later OpenAI co-founder was one of the five Google authors of the 2013 word2vec work, alongside Tomáš Mikolov, Kai Chen, Greg Corrado and Jeff Dean?",
+    "options": [
+      "Wojciech Zaremba",
+      "Ilya Sutskever",
+      "Andrej Karpathy",
+      "Dario Amodei"
+    ],
+    "answer": "Ilya Sutskever",
+    "category": "people",
+    "tags": [
+      "word2vec",
+      "sutskever"
+    ],
+    "difficulty": 4,
+    "explanation": "Word2vec learned word embeddings with shallow two-layer networks and made vector arithmetic like king minus man plus woman famous. Sutskever left Google Brain to co-found OpenAI in 2015.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Word2vec",
+      "label": "Word2vec on Wikipedia"
+    },
+    "answerAliases": [
+      "Sutskever"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ppl-0090",
+    "text": "In October 2016 Yoshua Bengio co-founded Element AI. What was it?",
+    "options": [
+      "A Montreal AI incubator for turning research into business products",
+      "A Toronto nonprofit for AI safety research",
+      "A Cambridge chipmaker for neural accelerators",
+      "A Paris lab building open language models"
+    ],
+    "answer": "A Montreal AI incubator for turning research into business products",
+    "category": "people",
+    "tags": [
+      "bengio",
+      "element-ai"
+    ],
+    "difficulty": 4,
+    "explanation": "Element AI was a Montreal incubator aimed at turning AI research into real-world applications, and it was later acquired by ServiceNow. Bengio's own lab, Mila, remained the academic centre of his work.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Yoshua Bengio",
+      "label": "Yoshua Bengio on Wikipedia"
+    },
+    "answerAliases": [
+      "Element AI"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ppl-0091",
+    "text": "Jürgen Schmidhuber has directed which Swiss AI lab since 1995?",
+    "options": [
+      "IDSIA",
+      "EPFL LCAV",
+      "ETH Zurich AI Lab",
+      "Idiap"
+    ],
+    "answer": "IDSIA",
+    "category": "people",
+    "tags": [
+      "schmidhuber",
+      "idsia"
+    ],
+    "difficulty": 4,
+    "explanation": "IDSIA is the Dalle Molle Institute for Artificial Intelligence Research, a Swiss AI lab.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Jürgen Schmidhuber",
+      "label": "Jürgen Schmidhuber on Wikipedia"
+    },
+    "answerAliases": [
+      "Dalle Molle Institute"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]
