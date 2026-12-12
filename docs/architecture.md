@@ -518,8 +518,8 @@ function.
   (docs.convex.dev/production/state/limits). The best-practices page says "a
   table with three indexes uses about 4× its document size"
   (docs.convex.dev/understanding/best-practices). Read literally, a stored
-  answer is 4 × 362 B = 1,448 B, not 669 B, and the viral month's storage is
-  about 198%, not 92%. The tables below give both readings: **E**, the load
+  answer is 4 × 362 B = 1,448 B, not 669 B, and the viral month adds about
+  198% of the tier, not 92%. The tables below give both readings: **E**, the load
   test's estimate (indexed values plus 40 B an entry), and **D**, the docs'
   wording. The owner's dashboard run (`load-test.md`) settles which one holds.
 - **Deleting costs I/O.** The deletion cascade measured 1.14 KB of I/O per
@@ -542,7 +542,10 @@ the viral month would be about $0.67 of I/O overage.
 I/O is KB of database I/O per player session (launch, 20 answers, profile), from
 the model. "Long-time" is a session for a player with 3,000 answers and 2,100
 done ids. The viral column scales the measured 406% by the change in a 10-session
-month. Each row includes the rows above it only where it says "+".
+month. Each row includes the rows above it only where it says "+". Units are
+the budget table's: `KB` is 1,024 B and the limits are taken as decimal. Every
+percentage here is scaled from a measured one, so it carries the same caveat:
+up to 7% too high if Convex's GB is 2^30 B.
 
 | Option | Session 1 | Session 10 | Month avg | Long-time | Viral I/O |
 |---|---:|---:|---:|---:|---:|
@@ -565,16 +568,25 @@ only the server half of phase 1 (it still flushes at 10 and reads the done list
 at every launch), so its players stay near 317% until they update. After phase
 3, an old APK is at about 128%.
 
-Storage, the viral month (3,000 accounts × 200 answers), % of 0.5 GB:
+Storage does not reset each month: it accumulates. The table gives what one
+viral month (3,000 accounts × 200 answers) adds, as a % of the 0.5 GB tier,
+and how many normal months (a tenth of the viral month) fill the tier with
+nothing pruned. A second viral month adds the same again, so today's 92%
+becomes about 184%.
 
-| Option | Per stored answer, E / D | Rollups per account, E / D | Viral, E | Viral, D |
+| Option | Per stored answer, E / D | Rollups per account, E / D | Viral month adds, E / D | Normal months to fill, E / D |
 |---|---:|---:|---:|---:|
-| Today | 669 B / 1,448 B | 19.6 KB / ~40 KB | 92% | ~198% |
-| Drop `by_user_question` | 565 B / 1,086 B | same | 80% | 154% |
-| + slim events (no `category`, `difficulty`) | 524 B / 963 B | same | 75% | 140% |
-| Keep the last 50 answers per user (decision 6's rule, at 50) | as today | same | 32% | 67% |
-| **Phase 2**: packed log, ~170 B an answer, two indexes | ~180 B / ~500 B | same | 33% | 84% |
-| + **Phase 3**: progress tails (~5 KB, not 17 KB) | same | ~8 KB / ~16 KB | 26% | 70% |
+| Today | 669 B / 1,448 B | 19.6 KB / ~40 KB | 92% / ~198% | 11 / 5 |
+| Drop `by_user_question` | 565 B / 1,086 B | same | 80% / 154% | 12 / 6 |
+| + slim events (no `category`, `difficulty`) | 524 B / 963 B | same | 75% / 140% | 13 / 7 |
+| Keep the last 50 answers per user (decision 6's rule, at 50) | as today | same | 32% / 67% | grows with accounts only |
+| **Phase 2**: packed log, ~170 B an answer, two indexes | ~180 B / ~500 B | same | 33% / 84% | 30 / 12 |
+| + **Phase 3**: progress tails (~5 KB, not 17 KB) | same | ~8 KB / ~16 KB | 26% / 70% | 38 / 14 |
+
+Because storage accumulates, every row except the count rule fills the tier
+eventually. The phases buy time: after phases 2 and 3, two viral months take
+52% of the tier at reading E, against about 184% today. A retention rule (phase 4) is what
+bounds it.
 
 Per-answer storage for the packed log is `getDocumentSize` of a 20-item batch,
 2,841 B, scaled to the load test's JSON measure.
@@ -586,7 +598,8 @@ Per-answer storage for the packed log is `getDocumentSize` of a 20-item batch,
   background, reconnect or launch, so a 20-answer session sends one batch. It
   halves every per-batch cost: the rollup round trip, `userStats`, the
   histogram. Fewer, larger transactions also give #241 fewer chances to
-  collide. The cost is that the server's rating reaches the device a few
+  collide. In run 1, 123 `submitBatch` calls became 204 executions: 81 were
+  retried by the server and 3 failed. The cost is that the server's rating reaches the device a few
   answers later, and feedback is local anyway. It is an app change, so it
   needs a new APK and no server change. Run 4 measured 16–31% less I/O at
   batch 20.
@@ -663,9 +676,10 @@ Per-answer storage for the packed log is `getDocumentSize` of a 20-item batch,
    after phase 3.
 3. **Do phase 2 next, for storage.** It cuts storage per answer by 3 to 4
    times without deleting anything, which retention cannot do in a first
-   month. At reading E it takes the viral month to 33%. At reading D, phases 2
-   and 3 together reach 70%, and the rest needs the retention window or
-   Starter. It is also the biggest I/O cut after phase 1.
+   month. At reading E a viral month then adds 33% of the tier, not 92%, and
+   the normal pace fills it in about 30 months, not 11. At reading D, phases 2
+   and 3 together still add 70% a viral month. Storage accumulates, so the rest
+   needs the retention window or Starter. It is also the biggest I/O cut after phase 1.
 4. **Do phase 3 when long-time players show up.** It makes a session's cost
    flat over a career: 34 KB at 3,000 answers against 358 KB today.
 5. **Phase 4, retention, comes last: by age, with the window computed rather than guessed.**
