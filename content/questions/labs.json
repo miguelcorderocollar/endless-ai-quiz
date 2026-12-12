@@ -2394,5 +2394,119 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "lab-0083",
+    "text": "When OpenAI was founded in 2015 as a nonprofit, who served as its co-chairs, and who resigned in 2018?",
+    "options": [
+      "Elon Musk and Sam Altman; Musk resigned",
+      "Greg Brockman and Ilya Sutskever; Brockman resigned",
+      "Sam Altman and Reid Hoffman; Hoffman resigned",
+      "Elon Musk and Peter Thiel; Thiel resigned"
+    ],
+    "answer": "Elon Musk and Sam Altman; Musk resigned",
+    "category": "labs",
+    "tags": [
+      "openai",
+      "founding"
+    ],
+    "difficulty": 3,
+    "explanation": "OpenAI launched in December 2015 with Musk and Altman as co-chairs. Musk left the board in 2018, and he later sued the company over its move away from its nonprofit structure.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "OpenAI",
+      "label": "OpenAI on Wikipedia"
+    },
+    "answerAliases": [
+      "Musk and Altman"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "lab-0084",
+    "text": "Mistral AI was founded in April 2023 by three French researchers. Which pairing of founder and previous employer is right?",
+    "options": [
+      "Guillaume Lample, from Google DeepMind",
+      "Arthur Mensch, from Meta",
+      "Arthur Mensch, from Google DeepMind",
+      "Timothée Lacroix, from OpenAI"
+    ],
+    "answer": "Arthur Mensch, from Google DeepMind",
+    "category": "labs",
+    "tags": [
+      "mistral",
+      "founders"
+    ],
+    "difficulty": 4,
+    "explanation": "Mensch had worked at Google DeepMind, while Guillaume Lample and Timothée Lacroix, specialists in large-scale AI models, came from Meta.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Mistral AI",
+      "label": "Mistral AI on Wikipedia"
+    },
+    "answerAliases": [
+      "Mensch"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "lab-0085",
+    "text": "Stability AI was founded in 2019 by Emad Mostaque and which co-founder, who later sued Mostaque for fraud?",
+    "options": [
+      "Patrick Esser",
+      "Andreas Blattmann",
+      "Cyrus Hodes",
+      "Robin Rombach"
+    ],
+    "answer": "Cyrus Hodes",
+    "category": "labs",
+    "tags": [
+      "stability-ai",
+      "founders"
+    ],
+    "difficulty": 4,
+    "explanation": "In July 2023 Hodes filed a lawsuit alleging fraud, misrepresentation and breach of fiduciary duty.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Stability AI",
+      "label": "Stability AI on Wikipedia"
+    },
+    "answerAliases": [
+      "Hodes"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "lab-0086",
+    "text": "MiniMax's December 2026 Forge V2.0 post says it tackled agentic RL scaling at 3T parameters and what context window, on a 10,000-accelerator cluster?",
+    "options": [
+      "10M tokens",
+      "256K tokens",
+      "1M tokens",
+      "128K tokens"
+    ],
+    "answer": "1M tokens",
+    "category": "labs",
+    "tags": [
+      "minimax",
+      "rl",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "Forge is MiniMax's agent RL framework, behind its open-weight M4 model. The post covers rollout scheduling, expert hot-switching and an FP4 recipe, all aimed at keeping a 10,000-accelerator RL run stable.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/MiniMaxAI/forge-v2",
+      "label": "Forge V2.0 (MiniMax, Hugging Face blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "1M context window",
+      "1 million tokens"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

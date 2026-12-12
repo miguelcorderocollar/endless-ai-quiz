@@ -3217,5 +3217,207 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "mod-0107",
+    "text": "Mixtral 8x7B has about 47B parameters in total. How many parameters does each token use during inference?",
+    "options": [
+      "About 47B",
+      "About 13B",
+      "About 7B",
+      "About 24B"
+    ],
+    "answer": "About 13B",
+    "category": "models",
+    "tags": [
+      "mixtral",
+      "moe"
+    ],
+    "difficulty": 4,
+    "explanation": "Mixtral routes each token to two of eight experts per layer, so it has access to 47B parameters but uses only 13B active ones. It was trained with a 32k context.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2401.04088",
+      "label": "arXiv:2401.04088"
+    },
+    "answerAliases": [
+      "13B"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "mod-0108",
+    "text": "DeepSeek-V3 has 671B total parameters, 37B active per token. How many H800 GPU hours does its report say full training took?",
+    "options": [
+      "27.9 million",
+      "279 million",
+      "2.788 million",
+      "278,800"
+    ],
+    "answer": "2.788 million",
+    "category": "models",
+    "tags": [
+      "deepseek",
+      "training-cost"
+    ],
+    "difficulty": 4,
+    "explanation": "The report presents 2.788M H800 GPU hours as the full training cost,  It excludes prior research and ablation experiments, so it is not the lab's total spend.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2412.19437",
+      "label": "arXiv:2412.19437"
+    },
+    "answerAliases": [
+      "2.788M"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "mod-0109",
+    "text": "What was the longest text context at which Gemini 1.5's technical report claimed near-perfect (over 99%) retrieval?",
+    "options": [
+      "128 thousand",
+      "100 million",
+      "1 million",
+      "10 million"
+    ],
+    "answer": "10 million",
+    "category": "models",
+    "tags": [
+      "gemini",
+      "long-context"
+    ],
+    "difficulty": 4,
+    "explanation": "The report says recall was 99.7% at 1M tokens and stayed above 99% up to at least 10M tokens for text, with audio and video tested to about 9.7M and 9.9M tokens.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2403.05530",
+      "label": "arXiv:2403.05530"
+    },
+    "answerAliases": [
+      "10M"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "mod-0110",
+    "text": "In theory, a 175-billion-parameter GPT-3 stored at 16-bit precision needs roughly how much storage?",
+    "options": [
+      "700 GB",
+      "35 GB",
+      "350 GB",
+      "175 GB"
+    ],
+    "answer": "350 GB",
+    "category": "models",
+    "tags": [
+      "gpt-3",
+      "memory"
+    ],
+    "difficulty": 4,
+    "explanation": "Each 16-bit parameter takes two bytes, so 175 billion parameters need about 350 GB.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "GPT-3",
+      "label": "GPT-3 on Wikipedia"
+    },
+    "answerAliases": [
+      "350GB"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "mod-0111",
+    "text": "Claude Fable 5.2 launched on 9 November 2026. What API price per million input and output tokens did Anthropic list?",
+    "options": [
+      "$5 and $25",
+      "$3 and $15",
+      "$15 and $75",
+      "$8 and $40"
+    ],
+    "answer": "$8 and $40",
+    "category": "models",
+    "tags": [
+      "anthropic",
+      "fable",
+      "pricing",
+      "2026"
+    ],
+    "difficulty": 3,
+    "explanation": "Anthropic said Fable 5.2 and Mythos 5.2 generate outputs up to 30% faster than the 5.1 models and cost less. Fast mode raises the price to $16 and $80 for up to 2.5 times the speed.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
+      "label": "Introducing Claude Fable 5.2 and Claude Mythos 5.2 (Anthropic, Nov 2026)"
+    },
+    "answerAliases": [
+      "$8/$40"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "mod-0112",
+    "text": "Claude Fable 5.2 has an optional fast mode that Anthropic says speeds up token generation by up to how much?",
+    "options": [
+      "2.5 times faster",
+      "4 times faster",
+      "2 times faster",
+      "30% faster"
+    ],
+    "answer": "2.5 times faster",
+    "category": "models",
+    "tags": [
+      "anthropic",
+      "fable",
+      "fast-mode",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "The November 2026 launch post lists fast mode at $16 per million input tokens and $80 per million output tokens. The separate 30% claim is about default generation speed versus Fable 5.1.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
+      "label": "Introducing Claude Fable 5.2 and Claude Mythos 5.2 (Anthropic, Nov 2026)"
+    },
+    "answerAliases": [
+      "2.5x"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "mod-0113",
+    "text": "Multiverse Computing's Ash robot models, published in December 2026, were built by applying its CompactifAI technology to which open-source model?",
+    "options": [
+      "Gemini Robotics 1.5",
+      "OpenVLA",
+      "π0.5",
+      "RT-2"
+    ],
+    "answer": "π0.5",
+    "category": "models",
+    "tags": [
+      "robotics",
+      "vla",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "Ash comes in two versions, Ash-Droid and Ash-Libero, both about 60% smaller than π0.5, a vision-language-action model from Physical Intelligence. Compression is aimed at running on the robot's own board instead of the cloud.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
+      "label": "Ash: a compact robot model (Multiverse Computing, Hugging Face blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "pi0.5",
+      "pi-zero-point-five"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

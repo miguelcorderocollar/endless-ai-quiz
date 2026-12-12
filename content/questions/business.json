@@ -2878,5 +2878,89 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "bus-0106",
+    "text": "In February 2026 ChatGPT reached how many weekly active users?",
+    "options": [
+      "700 million",
+      "1.2 billion",
+      "900 million",
+      "500 million"
+    ],
+    "answer": "900 million",
+    "category": "business",
+    "tags": [
+      "chatgpt",
+      "users"
+    ],
+    "difficulty": 4,
+    "explanation": "Wikipedia dates the 900 million weekly active user mark to February 2026. ChatGPT reached 100 million monthly active users two months after its release in November 2022.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "ChatGPT",
+      "label": "ChatGPT on Wikipedia"
+    },
+    "answerAliases": [
+      "900M"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "bus-0107",
+    "text": "In April 2025 OpenAI raised $40 billion at what post-money valuation, the highest-value private technology deal in history at that time?",
+    "options": [
+      "$157 billion",
+      "$500 billion",
+      "$300 billion",
+      "$852 billion"
+    ],
+    "answer": "$300 billion",
+    "category": "business",
+    "tags": [
+      "openai",
+      "funding"
+    ],
+    "difficulty": 3,
+    "explanation": "The round came before OpenAI's later valuations. The $157 billion figure is from its October 2024 round.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "OpenAI",
+      "label": "OpenAI on Wikipedia"
+    },
+    "answerAliases": [
+      "300 billion"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "bus-0108",
+    "text": "In September 2025 Anthropic completed a Series F raising $13 billion at what post-money valuation?",
+    "options": [
+      "$183 billion",
+      "$380 billion",
+      "$500 billion",
+      "$61.5 billion"
+    ],
+    "answer": "$183 billion",
+    "category": "business",
+    "tags": [
+      "anthropic",
+      "funding"
+    ],
+    "difficulty": 4,
+    "explanation": "The $61.5 billion figure was the March 2025 Series E valuation.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Anthropic",
+      "label": "Anthropic on Wikipedia"
+    },
+    "answerAliases": [
+      "183 billion"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

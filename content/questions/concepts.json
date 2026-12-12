@@ -2272,5 +2272,202 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0080",
+    "text": "Kaplan et al.'s 2020 scaling-laws paper concluded that compute-efficient training means very large models on modest data and doing what?",
+    "options": [
+      "Repeating the data for a hundred epochs",
+      "Keeping model size fixed while growing data",
+      "Stopping significantly before convergence",
+      "Training every run to full convergence"
+    ],
+    "answer": "Stopping significantly before convergence",
+    "category": "concepts",
+    "tags": [
+      "scaling-laws",
+      "kaplan"
+    ],
+    "difficulty": 4,
+    "explanation": "Kaplan et al. found loss falls as a power law in model size, data and compute, and that large models are more sample-efficient. Chinchilla later argued this allocation under-trained models and that data should scale with size.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2001.08361",
+      "label": "arXiv:2001.08361"
+    },
+    "answerAliases": [
+      "stop before convergence"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0081",
+    "text": "The 2022 speculative decoding paper reported what speedup on T5-XXL, without changing the output distribution?",
+    "options": [
+      "5x to 8x",
+      "2x to 3x",
+      "1.2x to 1.5x",
+      "10x to 20x"
+    ],
+    "answer": "2x to 3x",
+    "category": "concepts",
+    "tags": [
+      "speculative-decoding",
+      "inference"
+    ],
+    "difficulty": 4,
+    "explanation": "A small draft model proposes several tokens and the large model verifies them in one parallel pass, accepting or rejecting them so the output distribution is exactly the large model's. The paper measured a 2X-3X acceleration.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2211.17192",
+      "label": "arXiv:2211.17192"
+    },
+    "answerAliases": [
+      "2X-3X"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0082",
+    "text": "In BERT's masked language modeling, 15% of tokens are chosen for prediction. What share of the chosen tokens is replaced with the [MASK] token?",
+    "options": [
+      "100%",
+      "80%",
+      "50%",
+      "90%"
+    ],
+    "answer": "80%",
+    "category": "concepts",
+    "tags": [
+      "bert",
+      "pretraining"
+    ],
+    "difficulty": 4,
+    "explanation": "Of the chosen tokens, 80% become [MASK], 10% are swapped for a random token and 10% are left unchanged. The mix reduces the mismatch with downstream use, where sentences contain no [MASK] tokens.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "BERT (language model)",
+      "label": "BERT (language model) on Wikipedia"
+    },
+    "answerAliases": [
+      "80 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0083",
+    "text": "According to word2vec's authors, which of its two architectures does a better job for infrequent words?",
+    "options": [
+      "Skip-gram",
+      "Neither; it needs GloVe counts",
+      "Continuous bag of words",
+      "Both equally"
+    ],
+    "answer": "Skip-gram",
+    "category": "concepts",
+    "tags": [
+      "word2vec",
+      "embeddings"
+    ],
+    "difficulty": 4,
+    "explanation": "Skip-gram predicts the surrounding context words from the current word. CBOW predicts a word from its context and is faster, which is the trade-off the authors noted.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Word2vec",
+      "label": "Word2vec on Wikipedia"
+    },
+    "answerAliases": [
+      "skip gram"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0084",
+    "text": "MiniMax's December 2026 Forge V2.0 post describes M4's post-training as Domain-Expert RL followed by which distillation stage, shortened to MOPD?",
+    "options": [
+      "Masked Offline Policy Descent",
+      "Mixture-of-Experts Preference Distillation",
+      "Multi-Objective Prompt Decoding",
+      "Multi-Teacher On-Policy Distillation"
+    ],
+    "answer": "Multi-Teacher On-Policy Distillation",
+    "category": "concepts",
+    "tags": [
+      "minimax",
+      "distillation",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "In MOPD, dozens of domain-specialist teachers score trajectories that the student itself generates. The post says one M4 MOPD run can have 40+ expert models scoring at once, so experts are hot-switched in under 10 seconds for a 3T model.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/MiniMaxAI/forge-v2",
+      "label": "Forge V2.0 (MiniMax, Hugging Face blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "MOPD"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0085",
+    "text": "FlashAttention reached only 25-40% of an A100's theoretical maximum FLOPs per second. What range did FlashAttention-2 (2023) reach?",
+    "options": [
+      "15-25%",
+      "50-73%",
+      "99% or more",
+      "80-95%"
+    ],
+    "answer": "50-73%",
+    "category": "concepts",
+    "tags": [
+      "flashattention",
+      "gpu"
+    ],
+    "difficulty": 5,
+    "explanation": "FlashAttention-2 reduces non-matmul FLOPs, parallelizes a single head across thread blocks and splits work between warps differently. That gave about a 2x speedup and up to 225 TFLOPs/s per A100 in GPT-style training, 72% model FLOPs utilization.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2307.08691",
+      "label": "arXiv:2307.08691"
+    },
+    "answerAliases": [
+      "50-73 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0086",
+    "text": "QLoRA introduced 4-bit NF4, a data type tuned for normally distributed weights. What does NF4 stand for?",
+    "options": [
+      "Narrow Float 4",
+      "Non-Fused 4-bit",
+      "4-bit Normalized Fixed-point",
+      "4-bit NormalFloat"
+    ],
+    "answer": "4-bit NormalFloat",
+    "category": "concepts",
+    "tags": [
+      "qlora",
+      "quantization"
+    ],
+    "difficulty": 4,
+    "explanation": "NormalFloat is designed to be information-theoretically optimal for normally distributed weights. QLoRA pairs it with double quantization and paged optimizers, so a 65B model can be fine-tuned on one 48GB GPU.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2305.14314",
+      "label": "arXiv:2305.14314"
+    },
+    "answerAliases": [
+      "NormalFloat"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

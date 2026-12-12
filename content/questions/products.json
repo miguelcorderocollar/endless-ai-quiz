@@ -2821,5 +2821,33 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0105",
+    "text": "Google's AI Overviews expanded to over 100 countries on 28 October 2024. Roughly how many countries and territories did it reach by May 2025?",
+    "options": [
+      "Over 200",
+      "Exactly 195",
+      "Fewer than 50",
+      "About 100 to 150"
+    ],
+    "answer": "Over 200",
+    "category": "products",
+    "tags": [
+      "google",
+      "ai-overviews"
+    ],
+    "difficulty": 4,
+    "explanation": "By May 2025 it was available in more than 200 countries and territories and over 40 languages, everywhere except Cuba, Iran and mainland China.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "AI Overviews",
+      "label": "AI Overviews on Wikipedia"
+    },
+    "answerAliases": [
+      "over 200"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

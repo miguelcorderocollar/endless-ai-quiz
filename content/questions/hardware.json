@@ -3013,5 +3013,149 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hwr-0099",
+    "text": "Nvidia's two-die Blackwell package links its GB100 dies with the NV-HBI interface. What bandwidth does that link provide?",
+    "options": [
+      "10 TB/s",
+      "100 TB/s",
+      "1.8 TB/s",
+      "900 GB/s"
+    ],
+    "answer": "10 TB/s",
+    "category": "hardware",
+    "tags": [
+      "blackwell",
+      "nvidia",
+      "packaging"
+    ],
+    "difficulty": 5,
+    "explanation": "Because GB100 sits at the reticle limit, Nvidia joined two dies in one package, which act like a single chip with full cache coherency. The link is based on the NVLink 7 protocol.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Blackwell (microarchitecture)",
+      "label": "Blackwell (microarchitecture) on Wikipedia"
+    },
+    "answerAliases": [
+      "10 terabytes per second"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hwr-0100",
+    "text": "The Cerebras WSE-2 (2021) had 850,000 cores. How much on-chip SRAM did it have?",
+    "options": [
+      "2 GB",
+      "256 GB",
+      "40 GB",
+      "18 GB"
+    ],
+    "answer": "40 GB",
+    "category": "hardware",
+    "tags": [
+      "cerebras",
+      "wse"
+    ],
+    "difficulty": 4,
+    "explanation": "The first WSE had 400,000 cores, 1.2 trillion transistors and 18 GB of memory. The WSE-2 raised that to 2.6 trillion transistors and 40 GB, and the WSE-3 to 4 trillion transistors and 900,000 cores.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Cerebras",
+      "label": "Cerebras on Wikipedia"
+    },
+    "answerAliases": [
+      "40 gigabytes"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hwr-0101",
+    "text": "Google's first-generation TPU paired its 256x256 systolic array with 8 GiB of DDR3 memory. About how much bandwidth did that memory offer?",
+    "options": [
+      "3.35 TB/s",
+      "900 GB/s",
+      "300 MB/s",
+      "34 GB/s"
+    ],
+    "answer": "34 GB/s",
+    "category": "hardware",
+    "tags": [
+      "tpu",
+      "memory"
+    ],
+    "difficulty": 5,
+    "explanation": "The first TPU was an 8-bit matrix engine built on 28 nm at 700 MHz, with 28 MiB of on-chip memory. Its external DDR3 bandwidth of 34 GB/s is modest next to the high-bandwidth memory of later accelerators.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Tensor Processing Unit",
+      "label": "Tensor Processing Unit on Wikipedia"
+    },
+    "answerAliases": [
+      "34 GB/s"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hwr-0102",
+    "text": "On 1 December 2026 Cerebras and NVIDIA announced a collaboration on disaggregated inference. Which systems handle prompt processing and which handle token generation?",
+    "options": [
+      "GB300 NVL72 for both stages",
+      "GB300 NVL72 for prompts, Cerebras CS-3 for tokens",
+      "Cerebras CS-3 for prompts, GB300 NVL72 for tokens",
+      "CS-3 and Vera Rubin NVL72 for prompts, CS-4 for tokens"
+    ],
+    "answer": "GB300 NVL72 for prompts, Cerebras CS-3 for tokens",
+    "category": "hardware",
+    "tags": [
+      "cerebras",
+      "nvidia",
+      "inference",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "Disaggregation splits prefill from decode, with NVIDIA Dynamo coordinating both stages. The 2027 roadmap in the announcement lists NVIDIA Vera Rubin NVL72 and Cerebras CS-4 and CS-5.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.cerebras.ai/press-release/cerebras-and-nvidia-collaborate-to-accelerate-agentic-inference",
+      "label": "Cerebras and NVIDIA collaborate to accelerate agentic inference (Dec 1, 2026)"
+    },
+    "answerAliases": [
+      "GB300 for prefill"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hwr-0103",
+    "text": "Cerebras announced on 7 December 2026 its first data centre in Brazil, hosted by Scala Data Centers in Greater São Paulo. What is the initial critical capacity?",
+    "options": [
+      "32.5 MW",
+      "10 MW",
+      "3.25 MW",
+      "100 MW"
+    ],
+    "answer": "32.5 MW",
+    "category": "hardware",
+    "tags": [
+      "cerebras",
+      "datacenter",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "The deployment at Scala's Tamboré Campus is Cerebras's first data centre presence in Brazil and widens its inference footprint in South America.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.cerebras.ai/press-release/scala-data-centers-to-host-cerebras-first-ai-inference-deployment-in-brazil",
+      "label": "Scala Data Centers to host Cerebras's first AI inference deployment in Brazil (Dec 2026)"
+    },
+    "answerAliases": [
+      "32.5MW"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]
