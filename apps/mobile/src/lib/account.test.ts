@@ -145,7 +145,7 @@ describe("syncOnSignIn (#215)", () => {
         "users:claimProgress": { seeded: false },
         // Read before queued answers landed: the server has since scored 3 more.
         "answers:myStats": stats({ rating: 1100, answered: 10, serverAnswered: 10, seeded: false }),
-        "answers:myCompleted": [],
+        "progress:doneIds": [],
       }),
     );
     expect(progress.getProgress().serverAnswered).toBe(10);
@@ -166,7 +166,7 @@ describe("syncOnSignIn (#215)", () => {
         "users:me": null,
         "users:claimProgress": { seeded: false },
         "answers:myStats": stats({ rating: 1410, answered: 12, serverAnswered: undefined, seeded: false }),
-        "answers:myCompleted": ["con-0001"],
+        "progress:doneIds": ["con-0001"],
       }),
     );
     expect(progress.getProgress()).toMatchObject({

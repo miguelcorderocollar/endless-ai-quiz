@@ -42,8 +42,8 @@ describe("hydrateStatsCaches", () => {
   });
 
   it("survives truncated values instead of wedging the profile", async () => {
-    store.set("endless-ai:stats-history:v1", "{not json");
-    store.set("endless-ai:stats-population:v1", "[1,2");
+    store.set("endless-ai:chart-series:v1", "{not json");
+    store.set("endless-ai:chart-distribution:v1", "[1,2");
     const { readHistory, readPopulation } = await load();
     expect(readHistory()).toBeNull();
     expect(readPopulation()).toBeNull();
@@ -77,11 +77,11 @@ describe("hydrateStatsCaches", () => {
 
   it("drops malformed rows and shapes instead of trusting the disk", async () => {
     store.set(
-      "endless-ai:stats-history:v1",
+      "endless-ai:chart-series:v1",
       JSON.stringify([{ t: 1, r: 1000 }, { t: "x" }, null, 7]),
     );
     store.set(
-      "endless-ai:stats-population:v1",
+      "endless-ai:chart-distribution:v1",
       JSON.stringify({ count: "many", buckets: "nope" }),
     );
     const { readHistory, readPopulation } = await load();

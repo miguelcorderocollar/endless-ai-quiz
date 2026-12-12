@@ -62,3 +62,16 @@ describe("the cached profile's role (#232)", () => {
     expect(await hydrateWith(undefined)).toBeNull();
   });
 });
+
+describe("the retired published-list snapshot (#64)", () => {
+  it("is removed from disk on launch, and the identity beside it is kept", async () => {
+    vi.resetModules();
+    disk.clear();
+    disk.set("endless-ai:bank-list:v1", JSON.stringify({ questions: [{ id: "con-0001" }] }));
+    disk.set(KEY, JSON.stringify({ displayName: "Ada", handle: "ada", role: "user", isAnonymous: false }));
+    const { hydrateCaches, readProfileCache } = await import("./profileCache");
+    await hydrateCaches();
+    expect(disk.has("endless-ai:bank-list:v1")).toBe(false);
+    expect(readProfileCache()?.handle).toBe("ada");
+  });
+});

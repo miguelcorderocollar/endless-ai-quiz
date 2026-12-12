@@ -111,9 +111,11 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
     }
 
     // Existing account: the server is truth, so overwrite the device cache.
+    // This is the one read of the done list per device session (#64): the
+    // profile and the quiz use the cached copy, which answers keep current.
     const [stats, completed] = await Promise.all([
       client.query(api.answers.myStats, {}),
-      client.query(api.answers.myCompleted, {}),
+      client.query(api.progress.doneIds, {}),
     ]);
     if (stats) {
       updateProgress({

@@ -28,7 +28,7 @@ export const SERIES_MAX_POINTS = 200;
 export const RECENT_MAX = 50;
 /**
  * Server-scored answers before a player counts in the histogram. The same bar
- * as the population query (`MIN_POPULATION_ANSWERS` in `convex/stats.ts`), so
+ * as the population query (`MIN_POPULATION_ANSWERS` in `convex/lib/reads.ts`), so
  * the histogram replaces that scan without moving anyone in or out.
  */
 export const HISTOGRAM_MIN_ANSWERS = 20;
