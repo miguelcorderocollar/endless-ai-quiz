@@ -62,7 +62,7 @@ and commit only the aggregated `--analyze` output, as in `evidence/103/`.
 The run is split into phases with a 4 s idle gap between them: `signup`, then
 per session `sN-launch` (what the app sends when it starts: `ensureProfile`,
 `me`, `claimProgress`, `myStats`, `progress:doneIds`), `sN-play` (20 answers in
-batches of 10, the outbox's `DEFAULT_BATCH_SIZE`) and `sN-profile` (the four
+one batch of 20, `SUBMIT_BATCH_MAX` is 25; `--batch-size 10` reproduces runs 1-3) and `sN-profile` (the four
 queries `useProfileData` makes: `users:me`, `answers:myStats`,
 `progress:profile`, `stats:distribution`). `--analyze` assigns every logged
 execution to the phase whose window holds its timestamp.

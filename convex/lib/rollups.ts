@@ -147,7 +147,46 @@ export async function getProgress(ctx: QueryCtx | MutationCtx, userId: Id<"users
 }
 
 /**
- * Folds answers into the user's progress: one insert or one patch.
+ * Writes a progress row once and returns it as stored, without reading it
+ * back (#239). A patch returns the existing row with the fields laid over it;
+ * the one insert (a user's first answer) reads the new row once, for its
+ * `_creationTime`. `move` is a histogram change from `planHistogramMove`: its
+ * `histogramSlot` goes in the same patch as the progress, so a batch that
+ * moves a player to another bin still writes `userProgress` once.
+ */
+async function writeProgress(
+  ctx: MutationCtx,
+  existing: Doc<"userProgress"> | null,
+  userId: Id<"users">,
+  next: ProgressFields,
+  now: number,
+  move: HistogramMove | null = null,
+): Promise<Doc<"userProgress">> {
+  const fields = { ...next, updatedAt: now };
+  if (!existing) {
+    const id = await ctx.db.insert("userProgress", {
+      userId, ...fields, ...(move?.histogramSlot ? { histogramSlot: move.histogramSlot } : {}),
+    });
+    return (await ctx.db.get(id))!;
+  }
+  await ctx.db.patch(existing._id, { ...fields, ...move });
+  const merged: Doc<"userProgress"> = { ...existing, ...fields };
+  if (move) {
+    if (move.histogramSlot) merged.histogramSlot = move.histogramSlot;
+    else delete merged.histogramSlot;
+  }
+  return merged;
+}
+
+/**
+ * Folds answers into the user's progress: one insert or one patch, and no
+ * read after it (#239). Returns the row as stored.
+ *
+ * `to`, when given (a slot, or null for "not in the histogram"), also moves the
+ * player in the histogram, with the new slot in this same patch: a batch writes
+ * `userProgress` once, however far the player's rating moved. Leave it out to
+ * leave the histogram alone. The shards are touched by `planHistogramMove`
+ * exactly as `moveInHistogram` does, so a same-bin batch reads no shard (#241).
  *
  * Not idempotent by itself: every answer adds a rating point and a recent
  * entry. Pass only the events this transaction actually inserted, after the
@@ -159,15 +198,12 @@ export async function recordProgress(
   userId: Id<"users">,
   answers: readonly ScoredAnswer[],
   now: number,
+  to?: HistogramSlot | null,
 ): Promise<Doc<"userProgress">> {
   const existing = await getProgress(ctx, userId);
   const next = applyAnswers(existing ?? emptyProgress(), answers);
-  if (existing) {
-    await ctx.db.patch(existing._id, { ...next, updatedAt: now });
-  } else {
-    await ctx.db.insert("userProgress", { userId, ...next, updatedAt: now });
-  }
-  return (await getProgress(ctx, userId))!;
+  const move = to === undefined ? null : await planHistogramMove(ctx, existing?.histogramSlot ?? null, to, now);
+  return writeProgress(ctx, existing, userId, next, now, move);
 }
 
 /**
@@ -186,12 +222,7 @@ export async function rebuildProgress(
 ): Promise<Doc<"userProgress">> {
   const existing = await getProgress(ctx, userId);
   const next = applyAnswers(emptyProgress(), answers);
-  if (existing) {
-    await ctx.db.patch(existing._id, { ...next, updatedAt: now });
-  } else {
-    await ctx.db.insert("userProgress", { userId, ...next, updatedAt: now });
-  }
-  return (await getProgress(ctx, userId))!;
+  return writeProgress(ctx, existing, userId, next, now);
 }
 
 /** Deterministic shard for a user: FNV-1a over the id, mod the shard count. */
@@ -264,17 +295,48 @@ async function bumpShard(ctx: MutationCtx, slot: HistogramSlot, by: 1 | -1, now:
   else await ctx.db.insert("ratingHistogram", { shard: slot.shard, buckets, total, updatedAt: now });
 }
 
+/** The `userProgress` field change a histogram move makes: the new slot, or none (`undefined` removes it). */
+export type HistogramMove = { histogramSlot: HistogramSlot | undefined };
+
 /**
- * Moves a player from the slot they were counted in to the one they belong in
- * now (null: out of the histogram), and records the new slot on their progress.
+ * Moves the counts from the slot a player was counted in to the one they
+ * belong in now (null: out of the histogram), and returns the field change for
+ * their progress row, or null when the bin did not change.
+ *
  * Touches no shard, not even to read it, when the bin did not change, which is
  * most answers: a bin is 80 rating points wide. A read alone would put the
  * shard in the transaction's read set and make another player's write to it a
  * conflict (#241). On a move it leaves the recorded shard and enters the shard
- * `to` names. Call it after `recordProgress`, once per batch.
+ * `to` names. It writes the shards but not the progress row: the caller
+ * patches the returned change, in the same patch as its other fields
+ * (`recordProgress`, #239) or alone (`moveInHistogram`).
+ */
+async function planHistogramMove(
+  ctx: MutationCtx,
+  from: HistogramSlot | null,
+  to: HistogramSlot | null,
+  now: number,
+): Promise<HistogramMove | null> {
+  if (sameSlot(from, to)) return null;
+  // Two patches of the same shard doc when the shard did not change: cheap,
+  // and inside one transaction they cannot interleave with another writer.
+  // A move between shards writes two documents, once, and leaves the player
+  // on the shard `shardFor` gives them from then on.
+  if (from) await bumpShard(ctx, from, -1, now);
+  if (to) await bumpShard(ctx, to, 1, now);
+  return { histogramSlot: to ?? undefined };
+}
+
+/**
+ * Moves a player from the slot they were counted in to the one they belong in
+ * now (null: out of the histogram), and records the new slot on their progress.
+ * See `planHistogramMove` for what it touches. Used by the backfill (#111),
+ * which rebuilds the row separately; the answer path passes the slot to
+ * `recordProgress` instead and so writes the row once.
  *
- * The only writer of `histogramSlot`. A backfill (#111) goes through it too:
- * writing a slot directly would leave the counts and the slots out of step.
+ * With `planHistogramMove`, the only source of `histogramSlot` values: nothing
+ * else writes the field. A backfill goes through it too: writing a slot
+ * directly would leave the counts and the slots out of step.
  */
 export async function moveInHistogram(
   ctx: MutationCtx,
@@ -282,15 +344,8 @@ export async function moveInHistogram(
   to: HistogramSlot | null,
   now: number,
 ): Promise<void> {
-  const from = progress.histogramSlot ?? null;
-  if (sameSlot(from, to)) return;
-  // Two patches of the same shard doc when the shard did not change: cheap,
-  // and inside one transaction they cannot interleave with another writer.
-  // A move between shards writes two documents, once, and leaves the player
-  // on the shard `shardFor` gives them from then on.
-  if (from) await bumpShard(ctx, from, -1, now);
-  if (to) await bumpShard(ctx, to, 1, now);
-  await ctx.db.patch(progress._id, { histogramSlot: to ?? undefined });
+  const move = await planHistogramMove(ctx, progress.histogramSlot ?? null, to, now);
+  if (move) await ctx.db.patch(progress._id, move);
 }
 
 /** The whole histogram: every shard summed. Reads `HISTOGRAM_SHARDS` small docs. */

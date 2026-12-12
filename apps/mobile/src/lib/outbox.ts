@@ -155,7 +155,7 @@ export async function drainOutbox(
   const { pending: queued } = store.get();
   draining += 1;
   try {
-    const { sent, lastRating, lastServerAnswered, maxAt, settledIds, retryAfter } = await runDrain(
+    const { sent, recorded, lastRating, lastServerAnswered, maxAt, settledIds, retryAfter } = await runDrain(
       queued,
       send,
       account,
@@ -168,7 +168,7 @@ export async function drainOutbox(
       const retryAt = retryAfter === undefined ? undefined : Date.now() + retryAfter;
       if (pending.length !== now.pending.length || now.retryAt !== retryAt) set(pending, retryAt);
     }
-    return { sent, lastRating, lastServerAnswered, maxAt };
+    return { sent, recorded, lastRating, lastServerAnswered, maxAt };
   } finally {
     draining -= 1;
   }

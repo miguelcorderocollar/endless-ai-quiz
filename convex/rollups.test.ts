@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
 import schema from "./schema";
 import {
   DONE_IDS_MAX, HISTOGRAM_MIN_ANSWERS, HISTOGRAM_SHARDS, RECENT_MAX, SERIES_MAX_POINTS, type RatingSeries, type ScoredAnswer,
@@ -27,6 +28,8 @@ function setup() {
   rateLimiterTest.register(t);
   return t;
 }
+
+const readHistogram_ = (t: ReturnType<typeof setup>) => t.run((ctx) => readHistogram(ctx));
 
 const publicId = (i: number) => `con-${String(i).padStart(4, "0")}`;
 const answer = (i: number, over: Partial<ScoredAnswer> = {}): ScoredAnswer => ({
@@ -123,6 +126,103 @@ describe("userProgress", () => {
     expect(second).toMatchObject({ doneIds: ["con-0001", "con-0002", "con-0003"], updatedAt: 20 });
     expect(second.ratingSeries.points.map((p) => p.rating)).toEqual([1001, 1002, 1002, 1003]);
     expect(await t.run((ctx) => ctx.db.query("userProgress").collect())).toHaveLength(1);
+  });
+
+  describe("recordProgress writes once and returns the row as stored (#239)", () => {
+    /** The progress writes (an insert or a patch) and the shard reads a call makes. */
+    async function traced<R>(t: ReturnType<typeof setup>, run: (ctx: MutationCtx) => Promise<R>) {
+      return t.run(async (ctx) => {
+        const trace = { progressWrites: 0, progressReads: 0, shardQueries: 0 };
+        const db = new Proxy(ctx.db, {
+          get(target, prop, receiver) {
+            const value = Reflect.get(target, prop, receiver) as (...a: unknown[]) => unknown;
+            if (prop === "query") {
+              return (table: string) => {
+                if (table === "userProgress") trace.progressReads++;
+                if (table === "ratingHistogram") trace.shardQueries++;
+                return target.query(table as never);
+              };
+            }
+            if (prop === "get") { trace.progressReads++; return value.bind(target); }
+            if (prop === "patch" || prop === "insert") {
+              return (...a: unknown[]) => {
+                if (a[0] === "userProgress" || (typeof a[0] === "string" && target.normalizeId("userProgress", a[0]))) trace.progressWrites++;
+                return value.apply(target, a);
+              };
+            }
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        });
+        const result = await run({ ...ctx, db } as typeof ctx);
+        return { result, trace };
+      });
+    }
+
+    it("returns exactly the stored row, for the insert, a patch, a move and a removal", async () => {
+      const t = setup();
+      const userId = await t.run((ctx) => ctx.db.insert("users", {}));
+      const slot = { shard: shardFor(userId), bucket: 7 };
+      const stored = () => t.run((ctx) => getProgress(ctx, userId));
+
+      const first = await t.run((ctx) => recordProgress(ctx, userId, [answer(1)], 10));
+      expect(first).toEqual(await stored());
+
+      const entered = await t.run((ctx) => recordProgress(ctx, userId, [answer(2)], 20, slot));
+      expect(entered).toEqual(await stored());
+      expect(entered.histogramSlot).toEqual(slot);
+
+      const held = await t.run((ctx) => recordProgress(ctx, userId, [answer(3)], 30, slot));
+      expect(held).toEqual(await stored());
+      expect(held.histogramSlot).toEqual(slot);
+
+      const moved = await t.run((ctx) => recordProgress(ctx, userId, [answer(4)], 40, { shard: slot.shard, bucket: 8 }));
+      expect(moved).toEqual(await stored());
+      expect(moved.histogramSlot?.bucket).toBe(8);
+
+      // No slot argument leaves the histogram and the recorded slot alone.
+      const untouched = await t.run((ctx) => recordProgress(ctx, userId, [answer(5)], 50));
+      expect(untouched).toEqual(await stored());
+      expect(untouched.histogramSlot?.bucket).toBe(8);
+
+      const left = await t.run((ctx) => recordProgress(ctx, userId, [answer(6)], 60, null));
+      expect(left).toEqual(await stored());
+      expect("histogramSlot" in left).toBe(false);
+      expect((await readHistogram_(t)).total).toBe(0);
+    });
+
+    it("writes the row once and reads it once, with or without a bin move", async () => {
+      const t = setup();
+      const [a, b] = await t.run(async (ctx) => [await ctx.db.insert("users", {}), await ctx.db.insert("users", {})]);
+      // First batch: the insert, entering the histogram. Its one extra read is the
+      // new row's `_creationTime`, paid once in a player's life.
+      const first = await traced(t, (ctx) => recordProgress(ctx, a, [answer(1)], 1, { shard: shardFor(a), bucket: 5 }));
+      expect(first.trace).toMatchObject({ progressWrites: 1, progressReads: 2 });
+      expect(first.trace.shardQueries).toBe(1);
+      // A bin move: the slot rides in the same patch.
+      const moved = await traced(t, (ctx) => recordProgress(ctx, a, [answer(2)], 2, { shard: shardFor(a), bucket: 6 }));
+      expect(moved.trace).toMatchObject({ progressWrites: 1, progressReads: 1 });
+      expect(moved.trace.shardQueries).toBe(2); // out of bin 5, into bin 6
+      // The same bin: one write, no shard queried at all (#241).
+      const held = await traced(t, (ctx) => recordProgress(ctx, a, [answer(3)], 3, { shard: shardFor(a), bucket: 6 }));
+      expect(held.trace).toEqual({ progressWrites: 1, progressReads: 1, shardQueries: 0 });
+      // Not eligible and not counted (also an insert): nothing to move.
+      const quiet = await traced(t, (ctx) => recordProgress(ctx, b, [answer(1)], 1, null));
+      expect(quiet.trace).toEqual({ progressWrites: 1, progressReads: 2, shardQueries: 0 });
+    });
+
+    it("keeps the counts and the recorded slots in step across moves", async () => {
+      const t = setup();
+      const userId = await t.run((ctx) => ctx.db.insert("users", {}));
+      const total = () => readHistogram_(t);
+      await t.run((ctx) => recordProgress(ctx, userId, [answer(1)], 1, { shard: shardFor(userId), bucket: 3 }));
+      expect((await total()).buckets[3]).toBe(1);
+      await t.run((ctx) => recordProgress(ctx, userId, [answer(2)], 2, { shard: shardFor(userId), bucket: 4 }));
+      expect(await total()).toMatchObject({ total: 1 });
+      expect((await total()).buckets[3]).toBe(0);
+      expect((await total()).buckets[4]).toBe(1);
+      await t.run((ctx) => recordProgress(ctx, userId, [answer(3)], 3, null));
+      expect((await total()).total).toBe(0);
+    });
   });
 
   /** A row built only through the writers: `n` correct answers with outbox ids, then a histogram slot. */

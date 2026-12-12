@@ -6,6 +6,7 @@ import {
   readProfileCache,
   writeProfileCache,
 } from "./profileCache";
+import { clearDoneSync, readDoneSyncCount, writeDoneSyncCount } from "./doneSync";
 import { clearStatsCaches } from "./statsCache";
 import { sendableEvents } from "@shared/lib/answers/outboxCore";
 import { grade } from "@shared/lib/quiz/core";
@@ -95,9 +96,15 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
   // with the last known handle, and without this it would keep the previous
   // account's (or nobody's) until the first profile visit — an answer given
   // right after signing in as somebody else would drain under the wrong tag.
+  // The handle read here, not the cached one: the done-list count below is
+  // kept per account, and a stale cache must never file it under the last one.
+  let handle: string | null = null;
   try {
     const identity = await client.query(api.users.me, {});
-    if (identity) rememberProfile(identity);
+    if (identity) {
+      rememberProfile(identity);
+      handle = identity.handle;
+    }
   } catch {
     /* best-effort: the stale cache stands */
   }
@@ -134,14 +141,23 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
     }
 
     // Existing account: the server is truth, so overwrite the device cache.
-    // This is the one read of the done list per device session (#64): the
-    // profile and the quiz use the cached copy, which answers keep current.
-    const [stats, serverDone] = await Promise.all([
-      client.query(api.answers.myStats, {}),
-      client.query(api.progress.doneIds, {}),
-    ]);
+    // The done list is read once per device session (#64) and the profile and
+    // the quiz use the cached copy, which answers keep current. It is not read
+    // at all when `myStats` says the account has the answer count this device's
+    // list was last known to match (`doneSync.ts`, #239): nobody else played,
+    // so the cached list is still the account's.
+    const stats = await client.query(api.answers.myStats, {});
+    const known = readDoneSyncCount(handle);
+    const unchanged = stats !== null && known !== undefined && serverCountOf(stats) === known;
+    const serverDone = unchanged ? null : await client.query(api.progress.doneIds, {});
     await hydrateOutbox();
-    const completed = withPendingDone(serverDone, currentHandle());
+    // Either way the account's own queued answers are merged in (#64): they are
+    // on the device before the server has them.
+    const completed = withPendingDone(serverDone ?? getProgress().completed, currentHandle());
+    if (handle !== null) {
+      if (stats !== null && serverDone !== null) writeDoneSyncCount(handle, serverCountOf(stats));
+      else if (stats === null) clearDoneSync(handle);
+    }
     if (stats) {
       updateProgress({
         ...getProgress(),
@@ -182,6 +198,9 @@ export function forgetProfile(): void {
   if (serverAnswered !== undefined) updateProgress(guest);
   clearProfileCache();
   clearStatsCaches();
+  // A guest's answers change the done list without moving any account's
+  // count, so no account's list is known to match the device's any more.
+  clearDoneSync();
 }
 
 /** The handle of the last signed-in identity, for tagging a queued answer. */
@@ -211,4 +230,6 @@ export async function saveDisplayName(
  */
 export async function resetProgress(client: ConvexReactClient): Promise<void> {
   await client.mutation(api.users.resetProgress, {});
+  // The server's list is empty now and the device is about to follow it.
+  clearDoneSync(currentHandle());
 }

@@ -15,7 +15,7 @@ import { rateLimitData } from "./errors";
  * kept and when to notify. The web is guest-only and has no outbox (#116).
  *
  * Answers leave in batches (#110): `runDrain` groups the sendable queue, oldest
- * first, into chunks of `DEFAULT_BATCH_SIZE` and sends each with one
+ * first, into chunks of `SUBMIT_BATCH_MAX` and sends each with one
  * `answers:submitBatch` call. The adapters decide only *when* to drain (see
  * `shouldFlushNow`); how a batch settles is here.
  *
@@ -28,9 +28,15 @@ import { rateLimitData } from "./errors";
 export const OUTBOX_CAP = 1000;
 
 /**
- * Most answers one `answers:submitBatch` call takes (#109). Bounds the
+ * Most answers one `answers:submitBatch` call takes (#109), and the number the
+ * outbox sends per call (#239): it is also the threshold at which the app
+ * flushes on its own (`shouldFlushNow`), so a 20-answer session goes as one
+ * batch on app background, reconnect or launch, or at 25 queued. Bounds the
  * transaction (one event insert and a few lookups per item) and the burst of
- * rate-limit tokens; a client sends its outbox in chunks of at most this many.
+ * rate-limit tokens. Every per-batch cost (the rollup round trip, `userStats`,
+ * the histogram) is paid once for up to this many answers; the price is that
+ * the server's rating reaches the device a few answers later, and feedback is
+ * local anyway. Configurable per drain, down to 1.
  */
 export const SUBMIT_BATCH_MAX = 25;
 
@@ -48,14 +54,6 @@ export type QueuedAnswer = {
 export type OutboxState = { pending: readonly QueuedAnswer[]; retryAt?: number };
 
 export const EMPTY_OUTBOX: OutboxState = { pending: [] };
-
-/**
- * Answers per `submitBatch` call. Also the threshold at which the app flushes
- * on its own (`shouldFlushNow`): fewer than this wait for the app to go to the
- * background, a reconnect or a launch. Configurable per drain, up to
- * `SUBMIT_BATCH_MAX`.
- */
-export const DEFAULT_BATCH_SIZE = 10;
 
 /** One answer on the wire, as `answers:submitBatch` takes it. */
 export type SubmitItem = {
@@ -98,6 +96,13 @@ export type SendBatch = (items: SubmitItem[]) => Promise<BatchReply>;
 export type DrainResult = {
   /** Answers the server holds after this drain: recorded now or deduped. */
   sent: number;
+  /**
+   * Of `sent`, the ones this drain made the server record. A replayed answer is
+   * `deduped`, and the server's count did not move for it. Lets the app tell a
+   * count that moved only by this drain's own answers from one another device
+   * moved too (#239).
+   */
+  recorded: number;
   lastRating: number | null;
   /** The server's answer count after the last batch, for the K schedule (#215). */
   lastServerAnswered: number | null;
@@ -206,11 +211,12 @@ export async function runDrain(
   send: SendBatch,
   account: string | null,
   shouldContinue: () => boolean = () => true,
-  batchSize: number = DEFAULT_BATCH_SIZE,
+  batchSize: number = SUBMIT_BATCH_MAX,
 ): Promise<DrainResult & { settledIds: Set<string>; retryAfter?: number }> {
   const settledIds = new Set<string>();
   let retryAfter: number | undefined;
   let sent = 0;
+  let recorded = 0;
   let lastRating: number | null = null;
   let lastServerAnswered: number | null = null;
   let maxAt: number | null = null;
@@ -255,6 +261,7 @@ export async function runDrain(
         settledIds.add(event.eventId);
         if (result.status !== "rejected") {
           delivered += 1;
+          if (result.status === "recorded") recorded += 1;
           maxAt = maxAt === null ? event.at : Math.max(maxAt, event.at);
         }
       }
@@ -267,13 +274,13 @@ export async function runDrain(
     if (stalled) break;
     next += chunk.length;
   }
-  return { sent, lastRating, lastServerAnswered, maxAt, settledIds, ...(retryAfter === undefined ? {} : { retryAfter }) };
+  return { sent, recorded, lastRating, lastServerAnswered, maxAt, settledIds, ...(retryAfter === undefined ? {} : { retryAfter }) };
 }
 
 function clampBatchSize(size: number): number {
   return Number.isFinite(size)
     ? Math.min(SUBMIT_BATCH_MAX, Math.max(1, Math.floor(size)))
-    : DEFAULT_BATCH_SIZE;
+    : SUBMIT_BATCH_MAX;
 }
 
 /**
@@ -286,7 +293,7 @@ export function shouldFlushNow(
   state: OutboxState,
   account: string | null,
   now: number,
-  threshold: number = DEFAULT_BATCH_SIZE,
+  threshold: number = SUBMIT_BATCH_MAX,
 ): boolean {
   if (state.retryAt !== undefined && state.retryAt > now) return false;
   return sendableEvents(state.pending, account).length >= clampBatchSize(threshold);

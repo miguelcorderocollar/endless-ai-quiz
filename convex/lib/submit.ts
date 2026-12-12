@@ -6,8 +6,9 @@ import { rateLimiter } from "../rateLimits";
 import {
   type CategoryCount, beforeReset, emptyFold, foldAnswer, foldEvents, historyStart, roundDelta, statsFromFold, userEvents,
 } from "./history";
+import { type GradingKey, loadGradingKeys } from "./questionKeys";
 import { type QuestionOutcome, recordQuestionOutcomes } from "./questionStats";
-import { HISTOGRAM_MIN_ANSWERS, type ScoredAnswer, moveInHistogram, recordProgress, slotFor } from "./rollups";
+import { HISTOGRAM_MIN_ANSWERS, type ScoredAnswer, recordProgress, slotFor } from "./rollups";
 import { grade } from "../../src/lib/quiz/core";
 import { STARTING_ELO, scoreAnswer } from "../../src/lib/quiz/elo";
 import { serverCountOf } from "../../src/lib/quiz/progress";
@@ -66,7 +67,7 @@ export type SubmitOutcome = {
 
 type Plan =
   | { kind: "done"; result: ItemResult }
-  | { kind: "pending"; question: Doc<"questions"> }
+  | { kind: "pending"; question: GradingKey }
   /** The same `eventId` as the earlier pending item `of`: it dedupes against it. */
   | { kind: "twin"; of: number };
 
@@ -195,7 +196,7 @@ async function writeStats(
  * after it. On the legacy path a refusal throws the limiter's own error
  * instead, which installed clients classify.
  *
- * Reads: the question and the replay lookup per item, the `userStats` row, the
+ * Reads: the grading key (`questionKeys`, #239; `questions` only while an id has no key) and the replay lookup per item, the `userStats` row, the
  * rollups, and one `questionStats` row per distinct question recorded. Nothing reads the answer history, except once for a user who
  * has events but no `userStats` yet (`foldEvents`, bounded by `HISTORY_CAP`),
  * and only when something is recorded (or on the legacy path): a batch that
@@ -214,12 +215,8 @@ export async function submitAnswers(
   // reads that skip retired events would skip this one too.
   const now = since === undefined ? Date.now() : Math.max(Date.now(), since + 1);
 
-  const questions = new Map<string, Doc<"questions"> | null>();
-  await Promise.all([...new Set(items.map((i) => i.questionId))].map(async (publicId) => {
-    const row = await ctx.db.query("questions")
-      .withIndex("by_questionId", (q) => q.eq("questionId", publicId)).take(1).then((rows) => rows[0] ?? null);
-    questions.set(publicId, row && row.status === "published" ? row : null);
-  }));
+  // Graded from the slim `questionKeys` row, not the whole question (#239).
+  const questions = await loadGradingKeys(ctx, items.map((i) => i.questionId));
 
   // Pass 1, reads only: settle every item that costs no token.
   const plan: Plan[] = [];
@@ -306,7 +303,7 @@ export async function submitAnswers(
     ({ rating } = scoreAnswer(ratingBefore, question.difficulty, correct, count));
     count += 1;
     await ctx.db.insert("answerEvents", {
-      userId, questionId: question._id, category: question.category, difficulty: question.difficulty,
+      userId, questionId: question.docId, category: question.category, difficulty: question.difficulty,
       correct, ratingBefore, ratingAfter: rating, createdAt: now,
       ...(item.eventId ? { eventId: item.eventId } : {}),
     });
@@ -324,8 +321,9 @@ export async function submitAnswers(
   // what this call inserted, after the replay lookups above.
   if (recorded.length > 0) {
     const stats = await writeStats(ctx, userId, base, recorded, now);
-    const progress = await recordProgress(ctx, userId, scored, now);
-    await moveInHistogram(ctx, progress, slotFor(userId, stats), now);
+    // One write of `userProgress`: the folded answers and the histogram slot
+    // go in the same patch, and the row is not read back (#239).
+    await recordProgress(ctx, userId, scored, now, slotFor(userId, stats));
     // The questions' own ratings (#33): one read and one write per touched question, from placed players only.
     await recordQuestionOutcomes(ctx, outcomes, now);
   }

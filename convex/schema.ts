@@ -72,6 +72,31 @@ export default defineSchema({
     .index("by_questionId", ["questionId"])
     .index("by_status", ["status"]),
 
+  /**
+   * What grading needs of a published question, and nothing else (#239): the
+   * answer key, difficulty and category, the status, and the id of the
+   * `questions` row an `answerEvents` row points at. About 170 B against the
+   * 920 B of a whole `questions` row (text, options, explanation, source), so
+   * a 20-answer session reads about 3 KB of questions instead of 18 KB.
+   *
+   * Derived, never authored: `questions:sync` and `questions:prune` keep it in
+   * step with `questions` (`convex/lib/questionKeys.ts`), and `submitAnswers`
+   * grades from it, falling back to `questions` for an id with no row here, so
+   * a deployment is correct before the first publish after this table ships.
+   * Additive: a new table, no existing row changes. `questions` stays the one
+   * source of truth for everything a player reads.
+   */
+  questionKeys: defineTable({
+    questionId: v.string(),
+    questionDocId: v.id("questions"),
+    answer: v.string(),
+    category: v.string(),
+    difficulty: v.number(),
+    status: v.union(v.literal("published"), v.literal("archived")),
+  })
+    .index("by_questionId", ["questionId"])
+    .index("by_status", ["status"]),
+
   answerEvents: defineTable({
     userId: v.id("users"),
     questionId: v.id("questions"),

@@ -136,7 +136,7 @@ describe("drainOutbox on AsyncStorage", () => {
     }, "atlas", 1);
 
     expect(sent).toEqual(["e1"]);
-    expect(result).toEqual({ sent: 1, lastRating: 1010, lastServerAnswered: null, maxAt: 1 });
+    expect(result).toEqual({ sent: 1, recorded: 1, lastRating: 1010, lastServerAnswered: null, maxAt: 1 });
     // e2 and e3 survive the drain, and they are still on disk for the next try.
     expect(getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual([
       "e2",
@@ -168,7 +168,7 @@ describe("drainOutbox on AsyncStorage", () => {
     }, "atlas");
     // One call carries both; the rejected answer does not block the one behind it.
     expect(attempts).toEqual([["bad", "ok"]]);
-    expect(result).toEqual({ sent: 1, lastRating: 1010, lastServerAnswered: null, maxAt: 2 });
+    expect(result).toEqual({ sent: 1, recorded: 1, lastRating: 1010, lastServerAnswered: null, maxAt: 2 });
     expect(getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual(["new"]);
     const reloaded = await load();
     expect(reloaded.getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual([
@@ -176,9 +176,9 @@ describe("drainOutbox on AsyncStorage", () => {
     ]);
   });
 
-  it("30 answers queued offline go out as 3 calls on reconnect, in order (#110)", async () => {
+  it("60 answers queued offline go out as 3 calls on reconnect, in order (#110, #239)", async () => {
     const { drainOutbox, enqueueAnswer, getOutboxSnapshot } = await load();
-    for (let i = 1; i <= 30; i += 1) enqueueAnswer(event({ eventId: `e${i}`, at: i }));
+    for (let i = 1; i <= 60; i += 1) enqueueAnswer(event({ eventId: `e${i}`, at: i }));
 
     // Airplane mode: the first call fails, nothing leaves the queue.
     const offline = vi.fn(async () => {
@@ -186,7 +186,7 @@ describe("drainOutbox on AsyncStorage", () => {
     });
     await drainOutbox(offline, "atlas");
     expect(offline).toHaveBeenCalledTimes(1);
-    expect(getOutboxSnapshot().pending).toHaveLength(30);
+    expect(getOutboxSnapshot().pending).toHaveLength(60);
 
     // Reconnect.
     const batches: string[][] = [];
@@ -195,9 +195,9 @@ describe("drainOutbox on AsyncStorage", () => {
       return recordedAll(items, 1000 + batches.length, batches.length * 10);
     });
     const result = await drainOutbox(online, "atlas");
-    expect(batches.map((b) => b.length)).toEqual([10, 10, 10]);
-    expect(batches.flat()).toEqual(Array.from({ length: 30 }, (_, i) => `e${i + 1}`));
-    expect(result).toMatchObject({ sent: 30, lastRating: 1003, lastServerAnswered: 30, maxAt: 30 });
+    expect(batches.map((b) => b.length)).toEqual([25, 25, 10]);
+    expect(batches.flat()).toEqual(Array.from({ length: 60 }, (_, i) => `e${i + 1}`));
+    expect(result).toMatchObject({ sent: 60, recorded: 60, lastRating: 1003, lastServerAnswered: 30, maxAt: 60 });
     expect(getOutboxSnapshot().pending).toEqual([]);
   });
 

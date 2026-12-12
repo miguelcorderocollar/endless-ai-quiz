@@ -67,13 +67,21 @@ describe("runDrain batches (#110)", () => {
     return { calls, send };
   }
 
-  it("flushes 25 pending answers as 3 calls, in order", async () => {
+  it("flushes a full batch of 25 pending answers as one call (#239)", async () => {
     const { calls, send } = recorder();
     const result = await runDrain(queue(25), send, "atlas");
-    expect(calls.map((c) => c.length)).toEqual([10, 10, 5]);
-    expect(calls.flatMap(ids)).toEqual(queue(25).map((e) => e.eventId));
+    expect(SUBMIT_BATCH_MAX).toBe(25);
+    expect(calls.map((c) => c.length)).toEqual([25]);
     expect(result).toMatchObject({ sent: 25, lastRating: 1035, lastServerAnswered: 35, maxAt: 25 });
-    expect(result.settledIds.size).toBe(25);
+  });
+
+  it("flushes 60 pending answers as 3 calls, in order", async () => {
+    const { calls, send } = recorder();
+    const result = await runDrain(queue(60), send, "atlas");
+    expect(calls.map((c) => c.length)).toEqual([25, 25, 10]);
+    expect(calls.flatMap(ids)).toEqual(queue(60).map((e) => e.eventId));
+    expect(result).toMatchObject({ sent: 60, lastRating: 1070, lastServerAnswered: 70, maxAt: 60 });
+    expect(result.settledIds.size).toBe(60);
     expect(result.retryAfter).toBeUndefined();
   });
 
@@ -111,11 +119,11 @@ describe("runDrain batches (#110)", () => {
         3,
       );
     };
-    const result = await runDrain(queue(12), send, "atlas");
-    expect(calls).toEqual([queue(10).map((e) => e.eventId), ["e11", "e12"]]);
-    expect(result.settledIds.size).toBe(12);
-    expect(result.sent).toBe(11);
-    expect(result.maxAt).toBe(12);
+    const result = await runDrain(queue(27), send, "atlas");
+    expect(calls).toEqual([queue(25).map((e) => e.eventId), ["e26", "e27"]]);
+    expect(result.settledIds.size).toBe(27);
+    expect(result.sent).toBe(26);
+    expect(result.maxAt).toBe(27);
   });
 
   it("a batch of only rejections settles them and reports nothing to reconcile", async () => {
@@ -139,18 +147,18 @@ describe("runDrain batches (#110)", () => {
     let offline = true;
     const send: SendBatch = async (items) => {
       calls.push(ids(items));
-      if (offline && items[0]!.eventId === "e11") throw new Error("offline");
+      if (offline && items[0]!.eventId === "e26") throw new Error("offline");
       return recordedAll(items, 1000, 5);
     };
-    const first = await runDrain(queue(25), send, "atlas");
+    const first = await runDrain(queue(40), send, "atlas");
     expect(calls).toHaveLength(2);
-    expect(first.sent).toBe(10);
-    expect([...first.settledIds]).toEqual(queue(10).map((e) => e.eventId));
+    expect(first.sent).toBe(25);
+    expect([...first.settledIds]).toEqual(queue(25).map((e) => e.eventId));
 
     offline = false;
-    const rest = queue(25).filter((e) => !first.settledIds.has(e.eventId));
+    const rest = queue(40).filter((e) => !first.settledIds.has(e.eventId));
     const second = await runDrain(rest, send, "atlas");
-    expect(calls.slice(2).map((c) => c.length)).toEqual([10, 5]);
+    expect(calls.slice(2).map((c) => c.length)).toEqual([15]);
     expect(second.settledIds.size).toBe(15);
   });
 
@@ -240,8 +248,8 @@ describe("runDrain batches (#110)", () => {
       calls.push(ids(items));
       throw new ConvexError("Account unavailable or being deleted.");
     };
-    const result = await runDrain(queue(25), send, "atlas");
-    expect(calls).toEqual([queue(10).map((e) => e.eventId)]);
+    const result = await runDrain(queue(30), send, "atlas");
+    expect(calls).toEqual([queue(25).map((e) => e.eventId)]);
     expect(result.settledIds.size).toBe(0);
     expect(result.sent).toBe(0);
   });
@@ -254,8 +262,8 @@ describe("runDrain batches (#110)", () => {
         items.map(({ eventId }) => ({ status: "deduped", eventId, ratingAfter: 1010 })), 1010,
       );
     };
-    const result = await runDrain(queue(15), send, "atlas");
-    expect(result).toMatchObject({ sent: 15, lastRating: 1010, lastServerAnswered: 12 });
+    const result = await runDrain(queue(30), send, "atlas");
+    expect(result).toMatchObject({ sent: 30, lastRating: 1010, lastServerAnswered: 12 });
   });
 
   it("never sends another account's answers, and leaves them queued", async () => {
@@ -276,13 +284,13 @@ describe("runDrain batches (#110)", () => {
   it("stops between batches once shouldContinue says so", async () => {
     const { calls, send } = recorder();
     let open = true;
-    const result = await runDrain(queue(25), async (items) => {
+    const result = await runDrain(queue(30), async (items) => {
       const reply = await send(items);
       open = false;
       return reply;
     }, "atlas", () => open);
     expect(calls).toHaveLength(1);
-    expect(result.sent).toBe(10);
+    expect(result.sent).toBe(25);
   });
 });
 
@@ -291,18 +299,18 @@ describe("shouldFlushNow (#110)", () => {
     Array.from({ length: n }, (_, i) => ({ ...ev(`e${i}`, account), at: i }));
 
   it("waits for a full batch", () => {
-    expect(shouldFlushNow({ pending: pending(9) }, "atlas", 0)).toBe(false);
-    expect(shouldFlushNow({ pending: pending(10) }, "atlas", 0)).toBe(true);
-    expect(shouldFlushNow({ pending: pending(12) }, "atlas", 0)).toBe(true);
+    expect(shouldFlushNow({ pending: pending(24) }, "atlas", 0)).toBe(false);
+    expect(shouldFlushNow({ pending: pending(25) }, "atlas", 0)).toBe(true);
+    expect(shouldFlushNow({ pending: pending(27) }, "atlas", 0)).toBe(true);
   });
 
   it("counts only what this account could send", () => {
-    expect(shouldFlushNow({ pending: pending(10, "nova") }, "atlas", 0)).toBe(false);
-    expect(shouldFlushNow({ pending: pending(10, null) }, "atlas", 0)).toBe(true);
+    expect(shouldFlushNow({ pending: pending(25, "nova") }, "atlas", 0)).toBe(false);
+    expect(shouldFlushNow({ pending: pending(25, null) }, "atlas", 0)).toBe(true);
   });
 
   it("holds off until a rate-limit deadline passes", () => {
-    const state = { pending: pending(10), retryAt: 1000 };
+    const state = { pending: pending(25), retryAt: 1000 };
     expect(shouldFlushNow(state, "atlas", 999)).toBe(false);
     expect(shouldFlushNow(state, "atlas", 1000)).toBe(true);
   });

@@ -177,3 +177,47 @@ describe("drainAndReconcile (#217)", () => {
     expect(outbox.getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual(["e2"]);
   });
 });
+
+describe("the done-list count follows this device's own answers (#239)", () => {
+  async function loadSynced(stored: number | null) {
+    const ctx = await load();
+    const doneSync = await import("./doneSync");
+    if (stored !== null) doneSync.writeDoneSyncCount("atlas", stored);
+    return { ...ctx, doneSync };
+  }
+
+  it("advances when the server's count moved only by what this drain recorded", async () => {
+    const { outbox, drain, doneSync } = await loadSynced(20);
+    for (const [i, id] of ["e1", "e2", "e3"].entries()) outbox.enqueueAnswer(ev(id, i + 1));
+    await drain.drainAndReconcile(async (items) => recordedAll(items, 1012, 23), "atlas");
+    expect(doneSync.readDoneSyncCount("atlas")).toBe(23);
+  });
+
+  it("stays put when another device's answers moved the count too", async () => {
+    const { outbox, drain, doneSync } = await loadSynced(20);
+    for (const [i, id] of ["e1", "e2", "e3"].entries()) outbox.enqueueAnswer(ev(id, i + 1));
+    await drain.drainAndReconcile(async (items) => recordedAll(items, 1012, 28), "atlas");
+    expect(doneSync.readDoneSyncCount("atlas")).toBe(20);
+  });
+
+  it("stays put on a replay, which the server did not count again", async () => {
+    const { outbox, drain, doneSync } = await loadSynced(20);
+    for (const [i, id] of ["e1", "e2"].entries()) outbox.enqueueAnswer(ev(id, i + 1));
+    await drain.drainAndReconcile(
+      async (items) => ({
+        results: items.map(({ eventId }) => ({ status: "deduped" as const, eventId, ratingAfter: 1010 })),
+        rating: 1010,
+        serverAnswered: 22,
+      }),
+      "atlas",
+    );
+    expect(doneSync.readDoneSyncCount("atlas")).toBe(20);
+  });
+
+  it("does not invent a count for an account whose list was never synced", async () => {
+    const { outbox, drain, doneSync } = await loadSynced(null);
+    outbox.enqueueAnswer(ev("e1", 1));
+    await drain.drainAndReconcile(async (items) => recordedAll(items, 1010, 1), "atlas");
+    expect(doneSync.readDoneSyncCount("atlas")).toBeUndefined();
+  });
+});
