@@ -165,4 +165,15 @@ export default defineSchema({
     total: v.number(),
     updatedAt: v.number(),
   }).index("by_shard", ["shard"]),
+
+  /**
+   * The one control row of the rollup backfill (#111), so a run can be stopped
+   * or superseded: `start` bumps `run`, a `step` of an older run ends, and
+   * `stop` sets `stopped`. A new table: additive, nothing reads it but the backfill.
+   */
+  rollupBackfillRun: defineTable({
+    run: v.number(),
+    stopped: v.boolean(),
+    updatedAt: v.number(),
+  }),
 });

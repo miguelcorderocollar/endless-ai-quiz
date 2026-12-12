@@ -52,13 +52,17 @@ type SeedOpts = {
   tag?: string;
   /** Skip these question indexes (to give two users different done lists). */
   offset?: number;
+  /** A reset still cleaning up: events created at or before event `resetAfter` (0-based) are retired. */
+  resetAfter?: number;
 };
 
 /** A user with a history written as an older deployment would have: events and a stats row, no rollups. */
 async function seedUser(t: Test, questionIds: Id<"questions">[], opts: SeedOpts = {}) {
   const tag = opts.tag ?? Math.random().toString(36).slice(2, 8);
   return t.run(async (ctx) => {
-    const userId = await ctx.db.insert("users", {});
+    const userId = await ctx.db.insert("users", {
+      ...(opts.resetAfter !== undefined ? { progressResetAt: 1_000_000 + opts.resetAfter * 1000 } : {}),
+    });
     let rating = 1000;
     for (let i = 0; i < (opts.events ?? 0); i++) {
       const correct = i % 3 !== 0;
@@ -81,7 +85,7 @@ async function seedUser(t: Test, questionIds: Id<"questions">[], opts: SeedOpts 
   });
 }
 
-const runBackfill = async (t: Test, args: { after?: number } = {}) => {
+const runBackfill = async (t: Test, args: { after?: number; limit?: number } = {}) => {
   await t.mutation(internal.rollupsBackfill.start, args);
   await t.finishAllScheduledFunctions(vi.runAllTimers);
 };
@@ -127,11 +131,14 @@ describe("backfill", () => {
     });
   });
 
-  it("is idempotent: a second run, or two at once, change nothing", async () => {
+  it("is idempotent: a second run changes nothing, even past the replay guard's 50 answers", async () => {
     const { t, questionIds } = await setup();
+    // More than RECENT_MAX events: the guard in `applyAnswers` only sees the last
+    // 50 eventIds, so a rebuild that appended to the stored row would add the
+    // older answers again (extra series points) and this snapshot would differ.
     const users = [
-      await seedUser(t, questionIds, { events: 45, stats: { serverAnswered: 45 } }),
-      await seedUser(t, questionIds, { events: 30, stats: { serverAnswered: 30 }, offset: 5 }),
+      await seedUser(t, questionIds, { events: 60, stats: { serverAnswered: 60 } }),
+      await seedUser(t, questionIds, { events: 55, stats: { serverAnswered: 55 }, offset: 5 }),
     ];
     await runBackfill(t);
     const snapshot = async () => ({
@@ -143,14 +150,86 @@ describe("backfill", () => {
       histogram: await histogram(t),
     });
     const first = await snapshot();
+    expect(first.rows[0]!.recent).toHaveLength(50);
+    expect(first.rows[0]!.ratingSeries.points).toHaveLength(60);
 
     await runBackfill(t);
     expect(await snapshot()).toEqual(first);
-    // Two chains over the same users, interleaved, end in the same place.
-    await t.mutation(internal.rollupsBackfill.start, {});
-    await t.mutation(internal.rollupsBackfill.start, {});
-    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await runBackfill(t);
     expect(await snapshot()).toEqual(first);
+    expect((await check(t)).ok).toBe(true);
+  });
+
+  it("a newer start supersedes the chain still running, which ends without rebuilding anyone", async () => {
+    const { t, questionIds } = await setup();
+    const users: Id<"users">[] = [];
+    for (let i = 0; i < 4; i++) users.push(await seedUser(t, questionIds, { events: 25, stats: { serverAnswered: 25 } }));
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const first = await t.mutation(internal.rollupsBackfill.start, { perStep: 2 });
+    const second = await t.mutation(internal.rollupsBackfill.start, { perStep: 2 });
+    expect(second.run).toBe(first.run + 1);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const lines = log.mock.calls.map((c) => String(c[0]));
+    expect(lines.filter((m) => m.includes("stopped (superseded"))).toHaveLength(1);
+    expect(lines.filter((m) => m.startsWith("rollups backfill: done"))).toHaveLength(1);
+    for (const u of users) expect(await progressOf(t, u)).not.toBeNull();
+    expect((await check(t)).ok).toBe(true);
+  });
+
+  it("stops on request, before or in the middle of a run, and resumes with start", async () => {
+    const { t, questionIds } = await setup();
+    const users: Id<"users">[] = [];
+    for (let i = 0; i < 6; i++) users.push(await seedUser(t, questionIds, { events: 25, stats: { serverAnswered: 25 } }));
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(await t.mutation(internal.rollupsBackfill.stop, {})).toBe(false); // nothing running yet
+
+    // Stop before the first step runs: it ends without touching a user.
+    const { run } = await t.mutation(internal.rollupsBackfill.start, { perStep: 2 });
+    expect(await t.mutation(internal.rollupsBackfill.stop, {})).toBe(true);
+    expect(await t.mutation(internal.rollupsBackfill.stop, {})).toBe(false);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    for (const u of users) expect(await progressOf(t, u)).toBeNull();
+    expect(log.mock.calls.map((c) => String(c[0])).some((m) => m.includes("stopped (stop requested)"))).toBe(true);
+
+    // Stop in the middle: one step runs (two users), then the stop ends the chain.
+    const second = await t.mutation(internal.rollupsBackfill.start, { perStep: 2 });
+    expect(second.run).toBe(run + 1);
+    const stepped = await t.mutation(internal.rollupsBackfill.step, { run: second.run, perStep: 2 });
+    expect(stepped).toMatchObject({ done: false, stopped: false });
+    await t.mutation(internal.rollupsBackfill.stop, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await progressOf(t, users[0]!)).not.toBeNull();
+    expect(await progressOf(t, users[1]!)).not.toBeNull();
+    expect(await progressOf(t, users[2]!)).toBeNull();
+
+    // And start finishes the job.
+    await runBackfill(t);
+    for (const u of users) expect(await progressOf(t, u)).not.toBeNull();
+    expect((await check(t)).ok).toBe(true);
+  });
+
+  it("start with a limit rebuilds only the first users, and check with a limit compares only them", async () => {
+    const { t, questionIds } = await setup();
+    const users: Id<"users">[] = [];
+    for (let i = 0; i < 5; i++) users.push(await seedUser(t, questionIds, { events: 25, stats: { serverAnswered: 25 } }));
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await runBackfill(t, { limit: 2 });
+    expect(await progressOf(t, users[0]!)).not.toBeNull();
+    expect(await progressOf(t, users[1]!)).not.toBeNull();
+    expect(await progressOf(t, users[2]!)).toBeNull();
+    expect(log.mock.calls.map((c) => String(c[0])).some((m) => m.startsWith("rollups backfill: limit reached"))).toBe(true);
+
+    expect(await check(t, { limit: 2 })).toMatchObject({ ok: true, users: 2, mismatches: 0 });
+    expect(await check(t)).toMatchObject({ ok: false, users: 5, mismatches: 6 });
+    // A limit that spans several steps stops exactly on it.
+    await t.mutation(internal.rollupsBackfill.start, { limit: 4, perStep: 3 });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await progressOf(t, users[3]!)).not.toBeNull();
+    expect(await progressOf(t, users[4]!)).toBeNull();
+
+    await expect(t.mutation(internal.rollupsBackfill.start, { limit: 0 })).rejects.toThrow(/positive integer/);
+    await runBackfill(t);
     expect((await check(t)).ok).toBe(true);
   });
 
@@ -171,6 +250,22 @@ describe("backfill", () => {
     expect(done).toContain('"rebuilt":7');
   });
 
+  // The user count a multiple of the page size used to leave the last page
+  // "full", so the chain asked for the next one and never ended.
+  it.each([[2, 2], [4, 2], [6, 3], [1, 1]])("ends when the users are exactly %i, %i a step", async (count, perStep) => {
+    const { t, questionIds } = await setup();
+    for (let i = 0; i < count; i++) await seedUser(t, questionIds, { events: 22, stats: { serverAnswered: 22 } });
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await t.mutation(internal.rollupsBackfill.start, { perStep });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const done = log.mock.calls.map((c) => String(c[0])).filter((m) => m.startsWith("rollups backfill: done"));
+    expect(done).toHaveLength(1);
+    expect(done[0]).toContain(`"users":${count}`);
+    // One step per full page, plus the empty one that finds the end.
+    expect(done[0]).toContain(`"steps":${count / perStep + 1}`);
+    expect(await check(t, { take: perStep })).toMatchObject({ ok: true, users: count });
+  });
+
   it("stops a step after the user that crosses the read budget, and resumes from there", async () => {
     const { t, questionIds } = await setup();
     const users: Id<"users">[] = [];
@@ -186,6 +281,21 @@ describe("backfill", () => {
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     for (const u of users) expect(await progressOf(t, u)).not.toBeNull();
     expect((await check(t)).ok).toBe(true);
+  });
+
+  it("does not take a budget stop on the last user of a full page for the end", async () => {
+    const { t, questionIds } = await setup();
+    for (let i = 0; i < 2; i++) await seedUser(t, questionIds, { events: 30, stats: { serverAnswered: 30 } });
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    // User 1 reads 60 (30 events + 30 lookups), user 2 reads 30: the budget is crossed on user 2, the last of the page.
+    const first = await t.mutation(internal.rollupsBackfill.step, { perStep: 2, budget: 80 });
+    expect(first).toMatchObject({ done: false, totals: { users: 2 } });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const done = log.mock.calls.map((c) => String(c[0])).filter((m) => m.startsWith("rollups backfill: done"));
+    expect(done).toHaveLength(1);
+    expect(done[0]).toContain('"users":2');
+    // The check meets the same page shape and ends too.
+    expect(await check(t, { take: 2, budget: 80 })).toMatchObject({ ok: true, users: 2 });
   });
 
   it("is kept current by the write path: an answer before or after the backfill is counted once", async () => {
@@ -289,6 +399,25 @@ describe("backfill", () => {
       return readHistogram(ctx);
     });
     expect(moved.total).toBe(1);
+  });
+
+  it("folds only the events after a pending reset, and the check agrees", async () => {
+    const { t, questionIds } = await setup();
+    // 30 events; a reset that has not finished cleaning up retired the first 15.
+    const userId = await seedUser(t, questionIds, { events: 30, stats: { serverAnswered: 30 }, resetAfter: 14 });
+    await runBackfill(t);
+    const row = (await progressOf(t, userId))!;
+    expect(row.recent).toHaveLength(15);
+    expect(row.recent.at(-1)?.eventId).toMatch(/-15$/);
+    expect(row.ratingSeries.points).toHaveLength(15);
+    const live = await t.run(async (ctx) => {
+      const user = await ctx.db.get(userId);
+      const events = await ctx.db.query("answerEvents").withIndex("by_user", (q) => q.eq("userId", userId)).collect();
+      return events.filter((e) => e.createdAt > user!.progressResetAt!);
+    });
+    expect(live).toHaveLength(15);
+    expect(row.doneIds).toHaveLength(new Set(live.filter((e) => e.correct).map((e) => e.questionId)).size);
+    expect(await check(t)).toMatchObject({ ok: true, mismatches: 0 });
   });
 
   it("caps the done list at DONE_IDS_MAX like the writer", () => {

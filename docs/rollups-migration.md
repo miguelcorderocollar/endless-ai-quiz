@@ -86,9 +86,10 @@ reset and account deletion.
    - Until #110 switches the app over, installed clients keep calling
      `answers:answer`.
 3. **Backfill (#111).** `convex/rollupsBackfill.ts`. `internal.rollupsBackfill.start`
-   schedules `step`, which rebuilds `userProgress` and the histogram slot of the
+   (optionally with a `limit`) schedules `step`, which rebuilds `userProgress` and the histogram slot of the
    next users from their events and schedules itself until the users run out
-   (see [The backfill](#the-backfill) for the rules and the runbook). Dev
+   (see [The backfill](#the-backfill) for the rules and the runbook);
+   `internal.rollupsBackfill.stop` ends the chain. Dev
    (`careful-salmon-552`) first, then prod. `internal.rollupsBackfill.check` is
    its read-only counterpart: it folds the events again and compares. The
    backfill rebuilds each row from the events, so a row the write path created
@@ -115,10 +116,19 @@ reset and account deletion.
 Rules (`convex/rollupsBackfill.ts`, tested in `convex/rollupsBackfill.test.ts`):
 
 - **Idempotent.** A user's row is replaced by the fold of their events
-  (`rebuildProgress`), never added to, so a user processed twice, by a second
-  `start` or by two chains at once, ends in the same state. Re-running is the
-  way to resume: there is no cursor to lose. (`start` also takes `after`, the
-  `_creationTime` a step scheduled, to skip the users already done.)
+  (`rebuildProgress`), never added to, so a user processed twice ends in the
+  same state. Re-running is the way to resume: there is no cursor to lose.
+  (`start` also takes `after`, the `after=` a step logged, to skip the users
+  already done.) A new `start` supersedes a chain still running: the control
+  row (`rollupBackfillRun`, one row, a new table) holds the run number, and a
+  step of an older run ends without touching a user.
+- **Stoppable, and testable on a few users.** `rollupsBackfill:stop` sets the
+  flag on that row: the chain ends at its next step (a step already running
+  finishes its users first). Rows built stay, and they are correct; `start`
+  continues. `start` takes `{"limit": N}` to visit only the first N users, so
+  the production run can rebuild one or two and `check {"limit": N}` them
+  before the full run. Cancelling the scheduled functions in the Convex
+  dashboard (Functions → Scheduled) also works, and is safe for the same reason.
 - **Safe while players answer.** A user's events, `userStats`, `userProgress`
   and histogram shard are read and written in one transaction. A concurrent
   `answers:submitBatch` either landed first (its event is in the fold) or
@@ -146,42 +156,63 @@ Rules (`convex/rollupsBackfill.ts`, tested in `convex/rollupsBackfill.test.ts`):
   archiving) are skipped, as `answers:myCompleted` and `myRecent` skip them, so
   the series has one point fewer per such event. History past `HISTORY_CAP` is
   folded from the newest events only, the window the old reads saw.
+- **Timestamps.** A rebuild dates `recent[].at` and the series points with the
+  event's server `createdAt`, where `submitBatch` stores the client's clamped
+  `answeredAt`. Harmless: the reads show relative order and rough dates, and the
+  check compares neither.
 
 ### Runbook
 
 Name the deployment on every command. Dev is `careful-salmon-552`, production
 is `moonlit-blackbird-812`; a `--deployment` flag beats `.env.local`, so the
-command says where it runs.
+command says where it runs. `$D` below is that name.
 
 ```bash
+D=careful-salmon-552          # or moonlit-blackbird-812, after the owner approves
+
 # 0. Code first: the functions must exist on the target.
 npx convex dev --once                    # dev
-#   prod: merge to main (Vercel runs `convex deploy`), or `npx convex deploy`
+#   prod: merge to main (Vercel runs `convex deploy`), or `npx convex deploy`.
+#   The deploy adds one table (rollupBackfillRun) and runs nothing by itself.
+#   Take the export from docs/backups.md first.
 
-# 1. Before: read-only. Expect mismatches (rows missing) on a deployment that
-#    has not been backfilled; this is the baseline.
-npx convex run rollupsBackfill:check '{}' --deployment careful-salmon-552
+# 1. Baseline, read-only. Expect mismatches on a deployment that has no rows yet.
+npx convex run rollupsBackfill:check '{}' --deployment $D
 
-# 2. Run. Returns at once; the chain runs in the scheduler.
-npx convex run rollupsBackfill:start '{}' --deployment careful-salmon-552
+# 2. Trial on the first two users, then compare just them.
+npx convex run rollupsBackfill:start '{"limit": 2}' --deployment $D
+timeout 25 npx convex logs --deployment $D --history 100 | grep "rollups backfill"   # "limit reached"
+npx convex run rollupsBackfill:check '{"limit": 2}' --deployment $D                  # ok: true
 
-# 3. Watch it finish: one `rollups backfill: done {…}` line with the totals.
-#    `convex logs` follows forever, so bound it.
-timeout 25 npx convex logs --deployment careful-salmon-552 --history 200 | grep "rollups backfill"
+# 3. The full run. Returns at once; the chain runs in the scheduler.
+npx convex run rollupsBackfill:start '{}' --deployment $D
+#    `convex logs` follows forever, so bound it. One `done` line with the totals:
+timeout 25 npx convex logs --deployment $D --history 200 | grep "rollups backfill"
 
 # 4. After: must print "ok": true, "mismatches": 0 and histogram.total == histogram.eligible.
-npx convex run rollupsBackfill:check '{}' --deployment careful-salmon-552
+npx convex run rollupsBackfill:check '{}' --deployment $D
 
 # 5. Drift: this must print nothing (no "ratingHistogram: … drift" warning).
-timeout 25 npx convex logs --deployment careful-salmon-552 --history 500 | grep "ratingHistogram:"
+timeout 25 npx convex logs --deployment $D --history 500 | grep "ratingHistogram:"
+
+# Stop at any point. The chain ends at its next step; built rows stay; `start` resumes.
+npx convex run rollupsBackfill:stop '{}' --deployment $D
 ```
 
-Replace the name with `moonlit-blackbird-812` for production (never `--prod`
-from a worktree: it fails without `.env.local`, and the flag hides the target).
+Never use `--prod` from a worktree: it fails without `.env.local`, and the flag
+hides the target.
 `check` takes `{"limit": N}` to compare only the first N users (the histogram is
 then not compared). While players answer, a page can see a user either side of
 their answer: run `check` again before reading a mismatch as real; a real one
-repeats. If a run is interrupted, run `start` again.
+repeats. A user whose account deletion is running shows a transient
+`differingBins` until `removeRollups` takes them out of the histogram (the check
+skips them, the histogram still holds them): run `check` again once the deletion
+has finished. If a run is interrupted, run `start` again.
+
+The check does not share the backfill's fold: its expected done list is
+`answers:myCompleted`'s read path written out again (history after a pending
+reset's bound, unique correct questions, one lookup each), and it compares the
+list in order when the history is not capped.
 
 Recovery: nothing here is destructive. A wrong row is repaired by running
 `start`; the tables can be dropped and rebuilt, because `answerEvents` is the

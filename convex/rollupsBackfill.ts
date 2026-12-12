@@ -146,26 +146,48 @@ const usersAfter = (ctx: Ctx, after: number | undefined, take: number) =>
 
 /**
  * One step of the backfill: rebuild the next users, then schedule the next
- * step. `after` is the `_creationTime` of the last user done. `perStep` and
- * `budget` default to the constants above; tests lower them.
+ * step. `after` is the `_creationTime` of the last user done.
+ *
+ * - `run` ties a chain to its `start`: when the control row says another run
+ *   began or a stop was asked for, the step ends without touching a user. A
+ *   step called without `run` (by hand, or a test) ignores the control row.
+ * - `remaining` is what is left of `start`'s `limit`, in users visited.
+ * - `perStep` and `budget` default to the constants above; tests lower them.
+ *
+ * The chain ends when a step sees fewer users than it asked for. A step that
+ * stopped early on the budget never counts as the end, even when it stopped
+ * on the last user of a full page: the next step finds the page empty.
  */
 export const step = internalMutation({
   args: {
     after: v.optional(v.number()),
     totals: v.optional(totalsValidator),
+    run: v.optional(v.number()),
+    remaining: v.optional(v.number()),
     perStep: v.optional(v.number()),
     budget: v.optional(v.number()),
   },
-  returns: v.object({ done: v.boolean(), totals: totalsValidator }),
-  handler: async (ctx, args): Promise<{ done: boolean; totals: Totals }> => {
+  returns: v.object({ done: v.boolean(), stopped: v.boolean(), totals: totalsValidator }),
+  handler: async (ctx, args): Promise<{ done: boolean; stopped: boolean; totals: Totals }> => {
     const perStep = args.perStep ?? BACKFILL_USERS_PER_STEP;
     const budget = args.budget ?? BACKFILL_READ_BUDGET;
-    const totals = { ...(args.totals ?? noTotals()), steps: (args.totals?.steps ?? 0) + 1 };
-    const users = await usersAfter(ctx, args.after, perStep);
+    const before = args.totals ?? noTotals();
+    if (args.run !== undefined) {
+      const control = await ctx.db.query("rollupBackfillRun").first();
+      if (!control || control.run !== args.run || control.stopped) {
+        const why = control && control.run !== args.run ? "superseded by a newer start" : "stop requested";
+        console.log(`rollups backfill: stopped (${why}) after=${args.after ?? "none"} ${JSON.stringify(before)}`);
+        return { done: false, stopped: true, totals: before };
+      }
+    }
+    const totals = { ...before, steps: before.steps + 1 };
+    const take = Math.min(perStep, args.remaining ?? perStep);
+    const users = await usersAfter(ctx, args.after, take);
     const cache: QuestionCache = new Map();
     const now = Date.now();
     let reads = 0;
     let last = args.after;
+    let brokeEarly = false;
     for (const user of users) {
       const r = await rebuildUser(ctx, user, cache, now);
       last = user._creationTime;
@@ -174,35 +196,75 @@ export const step = internalMutation({
       if (r.eligible) totals.eligible += 1;
       totals.reads += r.reads;
       reads += r.reads;
-      if (reads >= budget) break;
+      if (reads >= budget) { brokeEarly = true; break; }
     }
-    const finished = users.length < perStep && last === users.at(-1)?._creationTime;
-    if (finished) {
-      console.log(`rollups backfill: done ${JSON.stringify(totals)}`);
+    const remaining = args.remaining === undefined ? undefined : args.remaining - totals.users + before.users;
+    const ranOut = !brokeEarly && users.length < take;
+    const limitReached = !ranOut && remaining !== undefined && remaining <= 0;
+    if (ranOut || limitReached) {
+      console.log(`rollups backfill: ${ranOut ? "done" : "limit reached"} after=${last ?? "none"} ${JSON.stringify(totals)}`);
     } else {
       await ctx.scheduler.runAfter(0, internal.rollupsBackfill.step, {
         after: last, totals,
+        ...(args.run !== undefined ? { run: args.run } : {}),
+        ...(remaining !== undefined ? { remaining } : {}),
         ...(args.perStep !== undefined ? { perStep: args.perStep } : {}),
         ...(args.budget !== undefined ? { budget: args.budget } : {}),
       });
     }
-    return { done: finished, totals };
+    return { done: ranOut || limitReached, stopped: false, totals };
   },
 });
 
 /**
  * Starts the backfill from the first user, or resumes after `after` (the
- * `_creationTime` a step logged or scheduled). Safe to run again at any time.
- * `npx convex run rollupsBackfill:start '{}' --deployment <name>`.
+ * `after=` a step logged). `limit` visits only the first N users from there,
+ * for a trial run before the full one. Starting supersedes any chain still
+ * running: its next step sees the new run number and ends. Safe to run again
+ * at any time. `npx convex run rollupsBackfill:start '{}' --deployment <name>`.
  */
 export const start = internalMutation({
-  args: { after: v.optional(v.number()) },
-  returns: v.null(),
+  args: {
+    after: v.optional(v.number()),
+    limit: v.optional(v.number()),
+    perStep: v.optional(v.number()),
+    budget: v.optional(v.number()),
+  },
+  returns: v.object({ run: v.number() }),
   handler: async (ctx, args) => {
+    if (args.limit !== undefined && !(Number.isInteger(args.limit) && args.limit > 0)) {
+      throw new Error("limit must be a positive integer");
+    }
+    const control = await ctx.db.query("rollupBackfillRun").first();
+    const run = (control?.run ?? 0) + 1;
+    if (control) await ctx.db.patch(control._id, { run, stopped: false, updatedAt: Date.now() });
+    else await ctx.db.insert("rollupBackfillRun", { run, stopped: false, updatedAt: Date.now() });
     await ctx.scheduler.runAfter(0, internal.rollupsBackfill.step, {
+      run,
       ...(args.after !== undefined ? { after: args.after } : {}),
+      ...(args.limit !== undefined ? { remaining: args.limit } : {}),
+      ...(args.perStep !== undefined ? { perStep: args.perStep } : {}),
+      ...(args.budget !== undefined ? { budget: args.budget } : {}),
     });
-    return null;
+    return { run };
+  },
+});
+
+/**
+ * Stops the running chain: its next step ends without rebuilding anyone. A
+ * step already running finishes its users first (it is one transaction), then
+ * the chain ends. Rows already built stay: they are correct. `start` clears the
+ * flag and runs again. Returns whether this call set the flag (false when it
+ * was already set, or no run ever started).
+ */
+export const stop = internalMutation({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => {
+    const control = await ctx.db.query("rollupBackfillRun").first();
+    if (!control || control.stopped) return false;
+    await ctx.db.patch(control._id, { stopped: true, updatedAt: Date.now() });
+    return true;
   },
 });
 
@@ -221,48 +283,71 @@ const sameSlot = (a: HistogramSlot | null, b: HistogramSlot | null) =>
 
 const sample = (ids: readonly string[]) => ids.slice(0, 5).join(",") + (ids.length > 5 ? ",…" : "");
 
-/** Compares one user's stored rollups with a fresh fold of their events. Read-only. */
+/**
+ * Compares one user's stored rollups with the old read path, written out again
+ * here and not shared with the backfill's `loadHistory`: the expected done list
+ * is `answers:myCompleted`'s (one bounded history read after a pending reset's
+ * bound, unique correct questions, one lookup each), so a fault in the
+ * backfill's fold cannot also be in the check. Read-only.
+ */
 async function checkUser(ctx: Ctx, user: Doc<"users">, cache: QuestionCache) {
   const found: { kind: string; detail: string }[] = [];
-  const history = await loadHistory(ctx, user, cache);
+  const events = await recentHistory(ctx, user._id, historyStart(user));
+  const lookups = [...new Set(events.map((e) => e.questionId))].filter((id) => !cache.has(id));
+  const rows = await Promise.all(lookups.map((id) => ctx.db.get(id)));
+  lookups.forEach((id, i) => cache.set(id, rows[i]?.questionId ?? null));
+  const publicOf = (id: Id<"questions">) => cache.get(id) ?? null;
+  // `myCompleted`: the unique correct questions, in first-answer order, whose row still exists.
+  const expectedDone = [...new Set(events.filter((e) => e.correct).map((e) => e.questionId))]
+    .flatMap((id) => { const p = publicOf(id); return p ? [p] : []; });
+  // The answers a rollup can hold: those whose question row exists.
+  const live = events.filter((e) => publicOf(e.questionId) !== null);
+  const capped = events.length >= HISTORY_CAP;
+
   const stats = await statsOf(ctx, user._id);
   const slot = stats ? slotFor(user._id, stats) : null;
   const progress = await getProgress(ctx, user._id);
-  const expectRow = history.answers.length > 0 || slot !== null;
+  const expectRow = live.length > 0 || slot !== null;
 
   if (!progress) {
-    if (expectRow) found.push({ kind: "no-progress", detail: `${history.answers.length} events, eligible ${slot !== null}` });
+    if (expectRow) found.push({ kind: "no-progress", detail: `${live.length} events, eligible ${slot !== null}` });
   } else {
     // The done list: the old fold's, cut at the ceiling the writer enforces.
-    const expected = history.doneIds.slice(0, DONE_IDS_MAX);
+    const expected = expectedDone.slice(0, DONE_IDS_MAX);
     const have = new Set(progress.doneIds);
     const want = new Set(expected);
     const missing = expected.filter((id) => !have.has(id));
-    // Past the history cap the incremental row legitimately keeps older ids the fold no longer sees.
-    const extra = history.capped ? [] : progress.doneIds.filter((id) => !want.has(id));
-    if (missing.length > 0 || extra.length > 0) {
+    // Past the history cap the incremental row legitimately keeps older ids the
+    // fold no longer sees, and the order of what it kept is not the fold's.
+    const extra = capped ? [] : progress.doneIds.filter((id) => !want.has(id));
+    const reordered = !capped && missing.length === 0 && extra.length === 0
+      && expected.some((id, i) => progress.doneIds[i] !== id);
+    if (missing.length > 0 || extra.length > 0 || reordered) {
       found.push({
         kind: "done-ids",
-        detail: `missing ${missing.length} [${sample(missing)}], extra ${extra.length} [${sample(extra)}]`,
+        detail: `missing ${missing.length} [${sample(missing)}], extra ${extra.length} [${sample(extra)}]${reordered ? ", same ids in another order" : ""}`,
       });
     }
     // The newest answers, newest first.
-    const recent = history.answers.slice(-RECENT_MAX).reverse();
+    const recent = live.slice(-RECENT_MAX).reverse();
     const sameRecent = recent.length === progress.recent.length
-      && recent.every((a, i) => a.questionId === progress.recent[i]!.questionId && a.correct === progress.recent[i]!.correct);
-    if (!sameRecent && !history.capped) found.push({ kind: "recent", detail: `expected ${recent.length}, have ${progress.recent.length}` });
+      && recent.every((e, i) => {
+        const r = progress.recent[i]!;
+        return publicOf(e.questionId) === r.questionId && e.correct === r.correct && e.eventId === r.eventId;
+      });
+    if (!sameRecent && !capped) found.push({ kind: "recent", detail: `expected ${recent.length}, have ${progress.recent.length}` });
     // Each series point stands for `stride` answers, plus the pending ones: that is the answer count.
     const { stride, pending, points } = progress.ratingSeries;
     const represented = points.length * stride + pending;
-    if (represented !== history.answers.length && !history.capped) {
-      found.push({ kind: "series", detail: `represents ${represented} answers, events ${history.answers.length}` });
+    if (represented !== live.length && !capped) {
+      found.push({ kind: "series", detail: `represents ${represented} answers, events ${live.length}` });
     }
   }
-  const have = progress?.histogramSlot ?? null;
-  if (!sameSlot(have, slot)) {
-    found.push({ kind: "slot", detail: `expected ${JSON.stringify(slot)}, recorded ${JSON.stringify(have)}` });
+  const recorded = progress?.histogramSlot ?? null;
+  if (!sameSlot(recorded, slot)) {
+    found.push({ kind: "slot", detail: `expected ${JSON.stringify(slot)}, recorded ${JSON.stringify(recorded)}` });
   }
-  return { found, reads: history.reads, slot, hasRow: progress !== null, events: history.answers.length };
+  return { found, reads: events.length + lookups.length, slot, hasRow: progress !== null, events: live.length };
 }
 
 const checkPageResult = v.object({
@@ -293,6 +378,7 @@ export const checkPage = internalQuery({
     };
     let reads = 0;
     let last = args.after;
+    let brokeEarly = false;
     for (const user of users) {
       last = user._creationTime;
       // Deleting users take their rollups with them; the deletion owns them.
@@ -307,9 +393,10 @@ export const checkPage = internalQuery({
         if (out.mismatches.length < MISMATCH_SAMPLE) out.mismatches.push({ userId: user._id, ...m });
       }
       reads += r.reads;
-      if (reads >= budget) break;
+      if (reads >= budget) { brokeEarly = true; break; }
     }
-    const finished = users.length < take && last === users.at(-1)?._creationTime;
+    // The end is a page that ran out of users, never one that stopped on the budget.
+    const finished = !brokeEarly && users.length < take;
     return { next: finished || last === undefined ? null : last, ...out };
   },
 });
