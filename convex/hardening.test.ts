@@ -119,7 +119,7 @@ it("limits new answers per user, allows retries at capacity, and refills", async
   const queued = ["queued-1", "queued-2"].map((eventId, at) => ({
     eventId, at, questionId: "con-test", picked: "yes", account: "tester",
   }));
-  const drain = () => runDrain(queued, args => user.mutation(api.answers.answer, args), "tester");
+  const drain = () => runDrain(queued, items => user.mutation(api.answers.submitBatch, { items }), "tester");
   const blocked = await drain();
   expect(blocked.sent).toBe(0);
   expect(blocked.settledIds.size).toBe(0);
@@ -249,7 +249,7 @@ it("replays 125 queued answers without hitting the limiter, even for the old err
   const queued = Array.from({ length: 125 }, (_, at) => ({
     eventId: `replay-${at}`, at, questionId: "con-test", picked: "yes", account: "tester",
   }));
-  const result = await runDrain(queued, args => user.mutation(api.answers.answer, args), "tester");
+  const result = await runDrain(queued, items => user.mutation(api.answers.submitBatch, { items }), "tester");
   expect(result.sent).toBe(125);
   expect(result.settledIds.size).toBe(125);
   expect(result.retryAfter).toBeUndefined();

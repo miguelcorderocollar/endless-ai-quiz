@@ -19,7 +19,7 @@ Convex import it (architecture invariant 6):
 | Which question next (no repeats, category filter, Elo-matched) | `nextQuestion`, `firstQuestion` | web `PlayQuiz.tsx` and the session reducer, native `lib/playRun.ts` and `lib/usePlaySession.ts` |
 | The play session: pick, reveal, Next or exhausted, resume (#178) | `sessionReducer`, `restore`, `progressAfter`, `filterKey`, `type Phase` (`session.ts`) | web `src/lib/web/usePlaySession.ts`; native `lib/usePlaySession.ts` runs `sessionReducer` and `pickedCorrect`, `lib/recordAnswer.ts` runs `progressAfter`, and `app/index.tsx` keys the run by `filterKey`, over the bundled bank (#106, #185; `restore` is not used, a native run does not resume across screens) |
 | A page of questions | `playableBank`, `firstQuestion`, `nextQuestion` (`drawPage` and `drawPageOf` remain the server's `questions:draw`) | the app's only draw: the bundled bank, no Convex call |
-| Is the pick right | `grade` | both screens, Convex `answers:reveal` and `answers:answer` |
+| Is the pick right | `grade` | both screens, Convex `answers:reveal` and `answers:submitBatch` (`answers:answer` stays for installed clients that predate it) |
 | Option order per presentation (#54) | `presentOptions(question, seed)`, `presentationSeed` | both screens. Web keeps the seed per session (`seedFor`, sessionStorage) so a reload keeps the order and keys 1-4/A-D follow it; native draws a seed each time a question is shown and keeps none, so a cold restart mid-question shows a new order (intended, not a parity gap) |
 | The progress update after an answer (Elo, counters, done list, recent) | `applyAnswer` | both screens |
 | The progress model: `SavedProgress`, `EMPTY_PROGRESS`, `RECENT_CAP`, `sanitizeProgress` (`progress.ts`) | — | web store `src/lib/progress.ts`, native store `apps/mobile/src/lib/progress.ts` |
@@ -88,13 +88,25 @@ Each of these was a real gap. What follows is what replaced it, because the
 2. **Queue answers and sync on reconnect.** The replay rules were the substantive
    part, and they are now shared rather than ported. `src/lib/answers/outboxCore.ts`
    owns ordering, the cap, sanitising, stop-at-first-failure, per-account
-   attribution and `shouldReconcile`; `apps/mobile/src/lib/outbox.ts` is the
+   attribution, batching and `shouldReconcile`; `apps/mobile/src/lib/outbox.ts` is the
    AsyncStorage adapter (the web's localStorage adapter went with #116). The two differ only in
    the two things that genuinely differ: reads are async (so the queue is a
    write-through mirror seeded once at startup) and there are no cross-tab syncs
    (one process, one module). The root layout holds the splash until the outbox
    has been read, because an answer enqueued into a not-yet-hydrated mirror is an
    answer that vanishes from both memory and disk.
+   Answers leave in batches (#110): `runDrain` sends the queue, oldest first, as
+   `answers:submitBatch` calls of `DEFAULT_BATCH_SIZE` (10; at most
+   `SUBMIT_BATCH_MAX`). Per answer, `recorded` and `deduped` are delivered,
+   `rejected` is dropped and never retried, and `rate_limited` stays queued, in
+   order, with the retry deadline. A failed call parks its whole batch. The app
+   flushes when a full batch is queued (`shouldFlushNow`, read in
+   `recordAnswer`, skipped while a drain is sending or a deadline is pending),
+   when it leaves the foreground, on reconnect and on launch or sign-in
+   (`OutboxFlusher`). Fewer than a batch wait for one of those, so the server can
+   trail the device by up to 9 answers while the app is open. The web has no
+   outbox, so there is no tab-hidden flush. Pending device check: 30 answers in
+   airplane mode, then reconnect, show as 3 `submitBatch` calls in the dev log.
 3. **Sync status in the masthead.** `apps/mobile/src/components/SyncStatus.tsx`
    was ported from the web's component, which #116 removed along with the web
    outbox (the web is guest-only and sends no answers). `OutboxFlusher` lives in

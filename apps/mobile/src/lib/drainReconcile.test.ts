@@ -17,6 +17,8 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
   },
 }));
 
+import { recordedAll } from "@shared/lib/answers/batchFixtures";
+
 const ev = (eventId: string, at: number, account: string | null = "atlas") => ({
   eventId,
   questionId: "con-9001",
@@ -56,7 +58,7 @@ describe("drainAndReconcile (#217)", () => {
     progress.updateProgress({ ...progress.getProgress(), rating: 1010, serverAnswered: 5 });
     outbox.enqueueAnswer(ev("e1", 1));
     await drain.drainAndReconcile(
-      async () => ({ ratingAfter: 1100, serverAnswered: 6 }),
+      async (items) => recordedAll(items, 1100, 6),
       "atlas",
     );
     expect(progress.getProgress()).toMatchObject({ rating: 1100, serverAnswered: 6 });
@@ -68,9 +70,9 @@ describe("drainAndReconcile (#217)", () => {
     outbox.enqueueAnswer(ev("e1", 1));
     const held = gate();
     const first = drain.drainAndReconcile(
-      async () => {
+      async (items) => {
         await held.open;
-        return { ratingAfter: 1100, serverAnswered: 6 };
+        return recordedAll(items, 1100, 6);
       },
       "atlas",
     );
@@ -86,7 +88,7 @@ describe("drainAndReconcile (#217)", () => {
 
     // The drain that sends e2 brings the exact totals.
     await drain.drainAndReconcile(
-      async () => ({ ratingAfter: 1125, serverAnswered: 7 }),
+      async (items) => recordedAll(items, 1125, 7),
       "atlas",
     );
     expect(progress.getProgress()).toMatchObject({ rating: 1125, serverAnswered: 7 });
@@ -97,9 +99,9 @@ describe("drainAndReconcile (#217)", () => {
     progress.updateProgress({ ...progress.getProgress(), rating: 1000, serverAnswered: 5 });
     outbox.enqueueAnswer(ev("e1", 1));
     const held = gate();
-    const pending = drain.drainAndReconcile(async () => {
+    const pending = drain.drainAndReconcile(async (items) => {
       await held.open;
-      return { ratingAfter: 1400, serverAnswered: 90 };
+      return recordedAll(items, 1400, 90);
     }, "atlas");
     // Sign-out: the count and the identity are dropped (the guest is at 980).
     account.forgetProfile();
@@ -115,9 +117,9 @@ describe("drainAndReconcile (#217)", () => {
     // Neither session has a handle yet: only the counter tells them apart.
     outbox.enqueueAnswer(ev("e1", 1, null));
     const held = gate();
-    const pending = drain.drainAndReconcile(async () => {
+    const pending = drain.drainAndReconcile(async (items) => {
       await held.open;
-      return { ratingAfter: 1400, serverAnswered: 90 };
+      return recordedAll(items, 1400, 90);
     }, null);
     account.forgetProfile();
     const offline = async () => {
@@ -134,9 +136,9 @@ describe("drainAndReconcile (#217)", () => {
     const { outbox, progress, drain } = await load();
     outbox.enqueueAnswer(ev("e1", 10));
     const held = gate();
-    const first = drain.drainAndReconcile(async () => {
+    const first = drain.drainAndReconcile(async (items) => {
       await held.open;
-      return { ratingAfter: 1100, serverAnswered: 6 };
+      return recordedAll(items, 1100, 6);
     }, "atlas");
     // Queued mid-drain with an older record time (clock skew): the first drain
     // is skipped, and must not leave a newer watermark that blocks the next.
@@ -145,7 +147,7 @@ describe("drainAndReconcile (#217)", () => {
     await first;
     expect(progress.getProgress().rating).toBe(1000);
     await drain.drainAndReconcile(
-      async () => ({ ratingAfter: 1125, serverAnswered: 7 }),
+      async (items) => recordedAll(items, 1125, 7),
       "atlas",
     );
     expect(progress.getProgress()).toMatchObject({ rating: 1125, serverAnswered: 7 });
@@ -159,9 +161,9 @@ describe("drainAndReconcile (#217)", () => {
     progress.updateProgress({ ...progress.getProgress(), rating: 1000 });
     outbox.enqueueAnswer(ev("e1", 1, null));
     const held = gate();
-    const pending = drain.drainAndReconcile(async () => {
+    const pending = drain.drainAndReconcile(async (items) => {
       await held.open;
-      return { ratingAfter: 1100, serverAnswered: 6 };
+      return recordedAll(items, 1100, 6);
     }, null);
     // A first sign-in learns the handle mid-drain, and the player answers
     // again under it. That answer is sendable now, so the totals, which leave
