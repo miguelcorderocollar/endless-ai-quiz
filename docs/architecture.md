@@ -474,6 +474,249 @@ script's totals (calls, database bandwidth, storage) for a run of
 `--players 20 --sessions 5`, see `load-test.md`. Until then the written side of
 I/O (index rows) and the index share of storage are estimates.
 
+## Proposal: I/O and storage per answer (#239, #240)
+
+**Status: proposed, not decided (2026-12-12).** Nothing here is built. If the
+owner accepts it, decision 6 changes as listed at the end, and the phases
+become issues.
+
+### Where the bytes go
+
+The load test's numbers fit a simple model to within about 5% for every
+measured session (run 3, batch 10) and the four sessions of run 4 (batch 20).
+The `userProgress` sizes below are `getDocumentSize` from `convex/values` on
+rows shaped like run 3's. The `progress:doneIds` read at session 10 measured
+11.4 KB, and the model's row then is 11.5 KB, so billed bytes follow that
+function.
+
+- **`userProgress` is paid for about 11 times a session.** That is one read at
+  launch, one at the profile, and in each of two batches about 3.4 reads and
+  one write. The read side of a batch grew by 38 KB between session 1 and
+  session 10, while the row grew by 11 KB. `recordProgress` reads the row,
+  patches it, and reads it again. `moveInHistogram` patches it a second time
+  when the bin moves. The patch itself seems to bill a read of the old
+  document. Convex's docs define the meter as "document and index data
+  transferred between Convex functions and the underlying database"
+  (convex.dev/pricing). They do not say whether a `patch` bills the whole
+  document or the delta, or whether it reads the old one
+  (docs.convex.dev/database/writing-data). The measurement says whole
+  document.
+- **At 200 answers the row is not mostly the done list.** At 12.2 KB, the
+  200-point series is 6.0 KB and the 50 recent answers are 4.6 KB, half of
+  that the 36-character `eventId`. The 140 done ids are 1.4 KB. The done list
+  is what keeps growing after that: 21 KB at 2,100 ids, 50 KB at
+  `DONE_IDS_MAX`. So a long-time player costs 358 KB a session, twice the
+  measured session 10.
+- **About 52 KB a session does not depend on history.** Grading reads 20 whole
+  `questions` rows (920 B on average over the current bank, so 18 KB). Writing
+  20 `answerEvents` rows costs about 830 B each with their three index rows
+  (17 KB). Read and write of `questionStats` for placed players is about 6 KB,
+  and `userStats` with the user row about 6 KB. The other launch and profile
+  queries are about 4.5 KB.
+- **Index storage may be twice the estimate.** The limits page says "Each
+  index is priced as another copy of the table"
+  (docs.convex.dev/production/state/limits). The best-practices page says "a
+  table with three indexes uses about 4× its document size"
+  (docs.convex.dev/understanding/best-practices). Read literally, a stored
+  answer is 4 × 362 B = 1,448 B, not 669 B, and the viral month's storage is
+  about 198%, not 92%. The tables below give both readings: **E**, the load
+  test's estimate (indexed values plus 40 B an entry), and **D**, the docs'
+  wording. The owner's dashboard run (`load-test.md`) settles which one holds.
+- **Deleting costs I/O.** The deletion cascade measured 1.14 KB of I/O per
+  deleted answer (114 KB for a 100-answer account). Retention therefore moves
+  cost from the storage meter to the I/O meter. Deleting a row costs about as
+  much I/O, once, as keeping it costs storage for a month, so pruning
+  `answerEvents` rows only pays off over months.
+
+The free plan has hard caps: "Free has hard resource caps, while Starter can
+exceed its included resource amounts with usage-based pricing", and "after
+these limits are hit on the Free plan, new mutations that attempt to commit
+more insertions or updates may fail" (docs.convex.dev/production/state/limits).
+On Free, a viral month would stop recording answers part-way through. Starter
+is "$0/month and pay as you go" (convex.dev/pricing) and bills $0.22 per GB
+over the included 1 GB of I/O and 0.5 GB of storage. At today's measured cost
+the viral month would be about $0.67 of I/O overage.
+
+### Options
+
+I/O is KB of database I/O per player session (launch, 20 answers, profile), from
+the model. "Long-time" is a session for a player with 3,000 answers and 2,100
+done ids. The viral column scales the measured 406% by the change in a 10-session
+month. Each row includes the rows above it only where it says "+".
+
+| Option | Session 1 | Session 10 | Month avg | Long-time | Viral I/O |
+|---|---:|---:|---:|---:|---:|
+| Today (model; measured 57 / 175 / 132) | 58 | 176 | 134 | 358 | 406% |
+| Outbox flushes at 25: one batch per 20-answer session | 49 | 123 | 97 | 232 | 300% |
+| `recordProgress` writes once, no re-read (reads 3.4 → 2.4 per batch) | 56 | 152 | 118 | 300 | 364% |
+| Skip the launch `progress:doneIds` read when nothing changed | 58 | 164 | 126 | 329 | 389% |
+| Grade from a slim `questionKeys` row (170 B, not 920 B) | 43 | 160 | 118 | 343 | 364% |
+| Drop `by_user_question`, and `category`/`difficulty` from events | 54 | 172 | 129 | 354 | 398% |
+| Compact done ids only (a bitset, under 1 KB at any size) | 62 | 169 | 133 | 144 | 405% |
+| **Phase 1**: the batch of 25, no re-read, skipped launch read, `questionKeys` | 34 | 85 | 67 | 158 | **208%** |
+| + **Phase 2**: packed answer log (one document per batch) | 21 | 72 | 54 | 145 | **168%** |
+| + **Phase 3**: progress as append-only tails | 24 | 34 | 33 | 34 | **102%** |
+| Phase 1 + split hot/cold `userProgress` without phase 2 | 34 | 63 | 56 | 59 | 174% |
+
+The rows assume removing the re-read takes one of the 3.4 reads away. If a
+`patch` bills no read at all, phase 1 is 185% and phases 1–3 are 97%. If the
+extra reads stay, phase 1 is 230% and phases 1–3 are 107%. An installed APK gets
+only the server half of phase 1 (it still flushes at 10 and reads the done list
+at every launch), so its players stay near 317% until they update. After phase
+3, an old APK is at about 128%.
+
+Storage, the viral month (3,000 accounts × 200 answers), % of 0.5 GB:
+
+| Option | Per stored answer, E / D | Rollups per account, E / D | Viral, E | Viral, D |
+|---|---:|---:|---:|---:|
+| Today | 669 B / 1,448 B | 19.6 KB / ~40 KB | 92% | ~198% |
+| Drop `by_user_question` | 565 B / 1,086 B | same | 80% | 154% |
+| + slim events (no `category`, `difficulty`) | 524 B / 963 B | same | 75% | 140% |
+| Keep the last 50 answers per user (decision 6's rule, at 50) | as today | same | 32% | 67% |
+| **Phase 2**: packed log, ~170 B an answer, two indexes | ~180 B / ~500 B | same | 33% | 84% |
+| + **Phase 3**: progress tails (~5 KB, not 17 KB) | same | ~8 KB / ~16 KB | 26% | 70% |
+
+Per-answer storage for the packed log is `getDocumentSize` of a 20-item batch,
+2,841 B, scaled to the load test's JSON measure.
+
+### What each option is
+
+- **Bigger outbox batches (phase 1).** `DEFAULT_BATCH_SIZE` 10 → 25
+  (`SUBMIT_BATCH_MAX`). The outbox flushes on its own at 25, and otherwise on
+  background, reconnect or launch, so a 20-answer session sends one batch. It
+  halves every per-batch cost: the rollup round trip, `userStats`, the
+  histogram. Fewer, larger transactions also give #241 fewer chances to
+  collide. The cost is that the server's rating reaches the device a few
+  answers later, and feedback is local anyway. It is an app change, so it
+  needs a new APK and no server change. Run 4 measured 16–31% less I/O at
+  batch 20.
+- **One rollup write, no re-read (phase 1).** `recordProgress` returns
+  `{...existing, ...next}` instead of reading the row back. The histogram slot
+  is worked out first, so the slot and the progress go in one `patch`. There
+  is no schema change.
+- **Skip the launch read (phase 1).** The app keeps the `serverAnswered` at
+  which it last took the done list, per account. `syncOnSignIn` already reads
+  `myStats`. It reads `progress:doneIds` only when that count moved, which
+  means another device played. App only.
+- **`questionKeys` (phase 1).** A new table with one row per published
+  question: `questionId`, `answer`, `category`, `difficulty`, `status`,
+  about 170 B. `questions:sync` and `prune` write it. `submitAnswers` grades
+  from it and falls back to `questions` while a row is missing. The table is
+  additive, and the bank stays canonical.
+- **Packed answer log (phase 2).** Each recorded batch is one `answerBatches`
+  document: `userId`, `createdAt`, `headEventId` and `items[]`. Each item has
+  `eventId`, the public `questionId`, `correct`, `ratingBefore`, `ratingAfter`
+  and `at`. The indexes are `by_user` (`userId`, `createdAt`) and `by_user_head`
+  (`userId`, `headEventId`). Replay dedupe works because the outbox drains in
+  record order and drops an item only once it is settled. A batch whose reply
+  was lost is resent starting with the same item, possibly with more items
+  behind it. So one lookup of the batch's first `eventId` finds the stored
+  batch, and its items answer `deduped`. The rest are new. As a backstop, the
+  newest batch document is checked too, in place of today's `recent` eventIds.
+  This drops the per-item `by_user_event` lookup and two of the three
+  per-answer index rows, and divides storage per answer by about 4 (E) or 3
+  (D). The legacy `answers:answer` writes a one-item batch, about as large as
+  today's row. Per-answer `category` and `difficulty` go: the fold joins the
+  question, as the backfill already does.
+- **Progress as append-only tails (phase 3).** Each batch should touch only
+  small documents at the end of what they hold:
+  - done ids in `progressDone` chunks of up to 250 (`userId`, `seq`, `ids`,
+    up to 2.6 KB). A batch appends to the last chunk. The list may then hold a
+    rare duplicate, when a question already done is answered right again, and
+    readers dedupe it keeping the first.
+  - the series in `progressSeries` pages of 100 points, packed as bytes
+    (12 B a point, 1.4 KB a page). A batch appends to the last page. Halving
+    rewrites the pages, about once per doubling of a career.
+  - `recent` is read from the newest `answerBatches` documents, so it is not
+    stored at all.
+  - `userProgress` keeps `histogramSlot`, the series stride and the counts, a
+    few hundred bytes.
+
+  Launch can then read only the chunks past the device's last `seq`. Every old
+  read (`answers:myCompleted`, `myRecent`, `stats:history`, `progress:*`) keeps
+  its arguments and return shape.
+- **Rejected or deferred.**
+  - A done-id bitset gives the smallest done list, but it loses the order the
+    done list shows (`buildDoneList`) and ties storage to the `abc-0042` id
+    format.
+  - A slim hot `userProgress` without phase 2 reaches 174%. Phase 3 gets lower
+    because the log already holds `recent`.
+  - Count-based retention keeps rows for accounts that stopped playing, and
+    deleting costs about a month of the storage it frees.
+  - Dropping `by_user_event` without a replacement would give up exact replay
+    dedupe, which ranked play needs.
+
+### Recommendation
+
+1. **Do phase 1 now.** It is about half the I/O for one APK change and two
+   small server changes. Nothing has to migrate, and it is safe before the
+   prod backfill.
+2. **Move to Starter before any push for players. The owner decides.** No
+   engineering plan here reaches 60% of Free's I/O in the viral month. Phases
+   1–3 end near 100%, because what is left is a floor per answer: grading,
+   the log write, `questionStats` and `userStats`. Getting under 60% would
+   mean cutting ranked features, such as per-answer question ratings or the
+   profile. On Starter, the viral month after phase 1 costs about $0.24 of
+   overage, and on Free that month stops recording answers instead.
+   **#239's acceptance is then met by a written plan change, not by the
+   meter.** A normal month is 41% today, 21% after phase 1 and about 10%
+   after phase 3.
+3. **Do phase 2 next, for storage.** It cuts storage per answer by 3 to 4
+   times without deleting anything, which retention cannot do in a first
+   month. At reading E it takes the viral month to 33%. At reading D, phases 2
+   and 3 together reach 70%, and the rest needs the retention window or
+   Starter. It is also the biggest I/O cut after phase 1.
+4. **Do phase 3 when long-time players show up.** It makes a session's cost
+   flat over a career: 34 KB at 3,000 answers against 358 KB today.
+5. **Phase 4, retention, comes last: by age, with the window computed rather than guessed.**
+   Window in days = 0.6 × storage limit ÷ (answers a day × bytes per stored
+   answer). At the viral pace (20,000 answers a day) on the packed log, that
+   is about 80 days at E and 30 days at D. Pruning costs I/O, so it is
+   scheduled for off-peak hours and measured. A batch item answered before the
+   window is rejected with a new reason, `expired`, so a pruned `eventId` can
+   never be recorded twice. The client's `reason` is already a plain string,
+   and the server's `returns` union widens additively.
+
+### Migration safety
+
+- **Every step deploys to production on merge** (`docs/deployment.md`), so
+  every schema change widens first and narrows later. That follows the pattern
+  of `docs/rollups-migration.md`.
+- **Installed APKs keep working.** They send batches of 10 to
+  `answers:submitBatch`, call `answers:answer` (a one-item batch) and the old
+  reads by name. No phase changes an argument or a return shape. The one
+  exception is the additive `expired` reason in phase 4.
+- **Phase 1** has no data change. `questionKeys` is a new table, and grading
+  falls back to `questions` until `npx tsx scripts/publish.mts` has filled it
+  on that deployment.
+- **Phase 2 waits for the prod backfill (#111)** to finish with a clean
+  `check`, so the rollups are complete before the log changes format. Then:
+  - Widen: add `answerBatches`.
+  - Switch writes: `submitAnswers` appends batches. Replay lookups also check
+    `answerEvents.by_user_event` until no installed outbox can still hold a
+    pre-switch item. That needs a cutoff date in the issue: at least the
+    `expired` window, or 30 days.
+  - Migrate: reset, deletion, the backfill and `check` read both tables.
+  - Narrow: drop `by_user_question` (already planned, rollups-migration phase
+    5) and then `by_user_event`. Old `answerEvents` rows can stay as they are,
+    or be packed by a resumable job like the backfill. Removing an index
+    deletes no data.
+- **Phase 3 rebuilds rollups**, so it uses the existing switch. Before the
+  rebuild, `setReady {"ready":false}` sends reads to the event path. After a
+  clean `check`, `setReady {"ready":true}` (rollups-migration, "completedAt
+  outlives reruns"). The new tables are additive. The old `userProgress`
+  fields become optional, and they are removed only after every row is
+  rewritten.
+- **Measure each phase on dev first** with `npm run loadtest` (`docs/load-test.md`),
+  and update the budget table before it reaches prod.
+
+If this is accepted, decision 6 changes in three places:
+
+- "one `submitBatch` per roughly 10 answers" becomes 25.
+- The answer log is stored per batch, not per answer.
+- The retention rule becomes age-based with the computed window, instead of
+  "the last 200 per user".
+
 ## Research notes
 
 ### The inspiration app
