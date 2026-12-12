@@ -1,0 +1,9 @@
+Run 1: 20 players, 3 sessions, batches of 10, 5 players at a time (concurrency 5), dev careful-salmon-552, 2026-12-12
+Aggregated from the function log; one row per answers:submitBatch execution inside the run's window.
+
+calls the script made to answers:submitBatch : 123
+executions the deployment logged            : 204
+  of which retried by the server (willRetry) : 81
+  with an error                              : 3
+  OCC collisions by table                    : {'ratingHistogram': 84}
+outcomes the script saw                      : {'recorded': 1200, 'failed_occ': 3}

@@ -119,15 +119,28 @@ function rng(seed: number): () => number {
   };
 }
 
+/**
+ * Runs `fn` over the items, `limit` at a time. After a failure no new item
+ * starts, every call already running finishes, and then the first error is
+ * thrown, so nothing is still writing when the caller reacts to it.
+ */
 async function pool<T>(items: readonly T[], limit: number, fn: (item: T, index: number) => Promise<void>): Promise<void> {
   let next = 0;
+  let failed = false;
   const worker = async () => {
-    while (next < items.length) {
+    while (next < items.length && !failed) {
       const i = next++;
-      await fn(items[i]!, i);
+      try {
+        await fn(items[i]!, i);
+      } catch (e) {
+        failed = true;
+        throw e;
+      }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  const results = await Promise.allSettled(Array.from({ length: Math.min(limit, items.length) }, worker));
+  const rejected = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+  if (rejected) throw rejected.reason;
 }
 
 type BankQuestion = { questionId: string; answer: string; options: string[] };
@@ -236,19 +249,35 @@ async function openProfile(player: Player, recorder: Recorder): Promise<number> 
   return population.count;
 }
 
+/**
+ * An account that is not there, or is already being deleted, is clean. That is
+ * what lets `--cleanup` finish a run that crashed part-way, or one that is run
+ * twice: the server answers a sign-in to an unknown email with
+ * `InvalidAccountId` and refuses a session for an account mid-deletion.
+ */
+const alreadyClean = (e: unknown): boolean =>
+  /InvalidAccountId|Account unavailable or being deleted/.test(e instanceof Error ? e.message : String(e));
+
 async function deleteAccounts(url: string, emails: readonly string[], concurrency: number): Promise<number> {
-  let deleted = 0;
+  let clean = 0;
   // A fresh sign-in each: `deleteAccount` wants a session under five minutes old.
   await pool(emails, concurrency, async (email) => {
+    let client: ConvexHttpClient;
     try {
-      const client = await signIn(url, email, "signIn");
+      client = await signIn(url, email, "signIn");
+    } catch (e) {
+      if (alreadyClean(e)) clean++;
+      else console.error(`could not delete ${email}: ${e instanceof Error ? e.message : String(e)}`);
+      return;
+    }
+    try {
       await client.mutation(api.users.deleteAccount, {});
-      deleted++;
+      clean++;
     } catch (e) {
       console.error(`could not delete ${email}: ${e instanceof Error ? e.message : String(e)}`);
     }
   });
-  return deleted;
+  return clean;
 }
 
 function readJson<T>(file: string): T {
@@ -314,7 +343,9 @@ export async function main(argv: string[]): Promise<number> {
   const random = rng(values.seed ? Number(values.seed) : Date.now());
   const recorder = new Recorder();
   const phases: Phase[] = [];
-  const emails = Array.from({ length: players }, (_, i) => `loadtest-${runId}-${i + 1}@${EMAIL_DOMAIN}`);
+  const planned = Array.from({ length: players }, (_, i) => `loadtest-${runId}-${i + 1}@${EMAIL_DOMAIN}`);
+  /** Only accounts whose sign-up succeeded: what `--cleanup` has to delete. */
+  const emails: string[] = [];
   const roster: Player[] = [];
   let population: number | null = null;
 
@@ -333,10 +364,12 @@ export async function main(argv: string[]): Promise<number> {
 
   console.log(`load test ${runId} on ${url}: ${players} players, ${sessions} sessions of ${answersPerSession} answers in batches of ${batchSize}`);
   let deleted = false;
+  let failure: { error: unknown } | null = null;
   try {
     await phase("signup", async () => {
-      await pool(emails, concurrency, async (email) => {
+      await pool(planned, concurrency, async (email) => {
         const client = await signIn(url, email, "signUp", recorder);
+        emails.push(email);
         // Each player's questions are distinct across sessions, as the draw's done list makes them.
         const order = bank.map((q) => ({ q, r: random() })).sort((a, b) => a.r - b.r).map((x) => x.q);
         roster.push({ email, client, picks: order.slice(0, answersPerSession * sessions) });
@@ -366,14 +399,28 @@ export async function main(argv: string[]): Promise<number> {
       deleted = count === emails.length;
       console.log(`deleted ${count} of ${emails.length} accounts`);
     }
+  } catch (e) {
+    failure = { error: e };
+    throw e;
   } finally {
-    const final = report(deleted);
-    if (values.out) writeFileSync(values.out, JSON.stringify(final, null, 2));
+    // Whatever happened, say where the accounts are. A run file that cannot be
+    // written must not hide the error that ended the run.
+    let written = false;
+    if (values.out) {
+      try {
+        writeFileSync(values.out, JSON.stringify(report(deleted), null, 2));
+        written = true;
+      } catch (e) {
+        if (!failure) throw e;
+        console.error(`could not write ${values.out}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
     if (!deleted) {
+      if (failure) console.log("the run stopped early. An account whose sign-up call failed is not in the run file.");
       console.log(
-        values.out
+        written
           ? `accounts kept. Delete them with: npx tsx scripts/loadtest.mts --cleanup ${values.out}`
-          : `accounts NOT deleted and no --out file to clean up from. Delete them with: npx convex run seed:cleanupSeed '{"domain":"@${EMAIL_DOMAIN}"}' --deployment ${DEV_DEPLOYMENT}`,
+          : `accounts NOT deleted and no run file to clean up from. Delete them with: npx convex run seed:cleanupSeed '{"domain":"@${EMAIL_DOMAIN}"}' --deployment ${DEV_DEPLOYMENT}`,
       );
     }
   }
@@ -428,16 +475,21 @@ function analyze(values: { analyze?: string; run?: string; "skew-ms"?: string; "
     return 0;
   }
   const costs: Costs = { onboarding: cost(sum("signup")), sessions: sessionCosts, answerStorageBytes: answerBytes, accountStorageBytes: accountBytes };
-  console.log("\nA month at free-tier limits (1M calls, 1 GB I/O, 0.5 GB storage)\n");
-  console.log("| scenario | load | calls | database I/O | storage |\n|---|---|---:|---:|---:|");
+  console.log("\nA month at free-tier limits (1M calls, 10^9 B database I/O, 5x10^8 B storage). Calls and I/O reset every month; storage accumulates, so its column is what this month adds\n");
+  console.log("| scenario | load | calls | database I/O | storage added |\n|---|---|---:|---:|---:|");
   const scenarios = [
     { name: "Normal", appSessionsPerDay: 100, accounts: 300 },
     { name: "Viral", appSessionsPerDay: 1000, accounts: 3000 },
   ];
-  for (const scenario of scenarios) console.log(formatProjection(projectMonth(costs, scenario, run.answersPerSession)));
+  const projections = scenarios.map((scenario) => projectMonth(costs, scenario, run.answersPerSession));
+  for (const p of projections) console.log(formatProjection(p));
+  console.log("");
+  for (const p of projections) {
+    console.log(`${p.scenario.name} storage, nothing pruned: ${(p.pct.storage * 2).toFixed(0)}% after month 2, full after ${p.storageMonthsToFull.toFixed(1)} months`);
+  }
   const cap = capacity(costs, 10, run.answersPerSession);
   console.log(
-    `\ncapacity at 10 sessions per account a month: ${cap.calls.toLocaleString("en")} sessions on calls, ${cap.io.toLocaleString("en")} on database I/O, ${cap.storage.toLocaleString("en")} on storage (the smallest is the limit)`,
+    `\ncapacity at 10 sessions per account: ${cap.calls.toLocaleString("en")} sessions a month on calls, ${cap.io.toLocaleString("en")} a month on database I/O; storage holds ${cap.storage.toLocaleString("en")} sessions in all, not a month (the smallest of the first two is the monthly limit)`,
   );
   return 0;
 }

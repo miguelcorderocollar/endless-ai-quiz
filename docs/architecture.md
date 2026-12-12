@@ -440,22 +440,32 @@ A stored answer is 669 B (362 B document, about 307 B of index entries by
 estimate). `userProgress` is 17 KB at 200 answers and is part of the account's
 storage; it stops growing at the 2,100-id cap.
 
-| Month (10 sessions per account) | Calls (1M) | I/O (1 GB) | Storage (0.5 GB) |
+| Month (10 sessions per account) | Calls (1M a month) | I/O (1 GB a month) | Storage added (0.5 GB in all) |
 |---|---:|---:|---:|
 | Normal: 100 app sessions a day, 300 accounts | 35k, **3.5%** | 406 MB, **41%** | 46 MB, **9%** |
 | Viral: 1,000 app sessions a day, 3,000 accounts | 349k, **35%** | 4,058 MB, **406%** | 460 MB, **92%** |
 
-**Capacity at free-tier limits**, at 10 sessions per account a month: about
-86,000 sessions a month on calls, **7,400 on database I/O (about 250 a day)**
-and 32,600 on storage. Database I/O is the first meter to fill, as decision 6
-predicted, but by a factor of six against the estimate this table replaces
-(20 KB a session, 5 calls): `submitBatch` is 84% of a session's I/O, because every
-batch reads and rewrites the 17 KB rollup. A batch of 20 instead of 10 measured
-16–31% less I/O on the first four sessions.
+Calls and I/O reset every month; **storage does not, it accumulates**. The
+storage column is what one month adds, so the viral month leaves the tier 92%
+full and a second one would reach about 184% (no pruning); the normal scenario
+adds 9% a month and fills it in about 11 months. Units: limits are taken as
+decimal (1 GB = 10^9 B) and `KB` above is 1,024 B; the pricing page does not
+say which GB it means, and if it is 2^30 B the I/O and storage percentages are
+up to 7% too high.
+
+**Capacity at free-tier limits**, at 10 sessions per account: about 86,000
+sessions **a month** on calls and **7,400 a month on database I/O (about 250 a
+day)**; storage holds about 32,600 sessions **in all**, not a month. Database I/O
+is the first monthly meter to fill, as decision 6 predicted, but by a factor of
+six against the estimate this table replaces (20 KB a session, 5 calls):
+`submitBatch` is 84% of a session's I/O, because every batch reads and rewrites
+the 17 KB rollup. A batch of 20 instead of 10 measured 16–31% less I/O on the
+first four sessions. The aggregated output for these claims is in
+[`evidence/103/`](evidence/103/README.md).
 
 Two meters project above the 60% trigger in the viral month, so each has a
 follow-up: database I/O (#239) and storage (#240), where the 200-answer prune
-does not help in the first month. A third finding is not a meter: concurrent
+does not help in the first month, and storage accumulates. A third finding is not a meter: concurrent
 batches collide on the single `ratingHistogram` document (#241).
 
 Not covered: reactive re-runs while a screen stays open, token refresh, the

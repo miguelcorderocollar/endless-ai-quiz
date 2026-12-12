@@ -5,7 +5,8 @@ calls on the **dev** deployment and joins what it did to the deployment's
 function log, so the free-tier budget in `docs/architecture.md` is a measurement
 and not an estimate. This page is the procedure and the limits of the method.
 The results are in the architecture doc's *Free-tier budget* section; the
-dated runs are in [Measured runs](#measured-runs) below.
+dated runs are in [Measured runs](#measured-runs) below, and the aggregated
+output behind each claim is committed in [`evidence/103/`](evidence/103/README.md).
 
 ## Safety
 
@@ -54,6 +55,10 @@ npx tsx scripts/loadtest.mts --analyze $S/logs.jsonl --run $S/run.json \
   --answer-bytes <B per stored answer> --account-bytes <B per account>
 ```
 
+Captures and run files are scratch: keep them outside the repo (`$S` above;
+the repo's `.gitignore` also covers `run*.json` and `logs*.jsonl` at its root),
+and commit only the aggregated `--analyze` output, as in `evidence/103/`.
+
 The run is split into phases with a 4 s idle gap between them: `signup`, then
 per session `sN-launch` (what the app sends when it starts: `ensureProfile`,
 `me`, `claimProgress`, `myStats`, `progress:doneIds`), `sN-play` (20 answers in
@@ -79,6 +84,10 @@ needs no dashboard.
   between Convex functions and the underlying database"; the log does not say
   how a written index row is weighed, so treat the written side as a lower
   bound until the dashboard confirms it.
+- **Units.** Limits are taken as decimal (1 GB = 10^9 B); `KB` in the
+  per-session tables is 1,024 B and `MB` in the monthly totals 10^6 B. The
+  pricing page does not say whether its GB is 10^9 or 2^30 B; if it is 2^30,
+  every I/O and storage percentage here is up to 7% too high.
 - **Storage** is measured from the rows themselves, with
   `npx convex data <table> --format jsonLines` (newest rows first, filtered to
   the run's user ids). Per row, the document is its compact JSON; each index
@@ -155,12 +164,18 @@ its estimated index entries. 19.6 KB an account, 669 B an answer.
 
 - **I/O is the first meter, and it is the rollup.** `submitBatch` is 84% of a
   session's I/O at session 10. See #239.
-- **Storage** is 669 B an answer and 92% in the viral month. See #240.
+- **Storage** is 669 B an answer, and it **accumulates**: the viral month adds
+  92% of the tier and a second one would reach 184%; the normal scenario adds
+  9% a month and fills the tier in about 11. See #240.
 - **Concurrent batches collide** on the one `ratingHistogram` document: run 1
-  played 120 `submitBatch` calls and the log recorded 204 executions, 81 of
-  them retries, and 3 calls failed. One player at a time causes none. See #241.
+  made 123 `submitBatch` calls (120, plus 3 of the script's own retries) and
+  the log recorded 204 executions, 81 of them retried by the server, and 3
+  calls failed. One player at a time causes none. See #241.
   The script retries a failed batch (up to 6 times) as the outbox would, and
   prints each failure as `failed_occ` or `failed_error` in its results.
+- The month figures for calls and I/O reset every month; **storage does not**.
+  `--analyze` prints what a month adds and, below it, the percentage after
+  month 2 and the months to fill with nothing pruned.
 - The numbers are a **ceiling for a month of new accounts**. A returning
   account pays no sign-up, and the 10th session costs more than the 2nd, so a
   cohort that arrived last month costs more per session than the table's average.

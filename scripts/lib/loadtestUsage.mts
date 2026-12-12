@@ -141,7 +141,13 @@ export const perPlayer = (t: Totals, players: number): Totals => {
 // ---------------------------------------------------------------------------
 // Projection against the free tier.
 
-/** Convex free plan, monthly, from convex.dev/pricing (checked 2026-12-12). */
+/**
+ * Convex free plan, from convex.dev/pricing (checked 2026-12-12). Calls and
+ * database I/O are per month; **storage is a total that accumulates**, it does
+ * not reset. The pricing page says "GB" without saying which: these are decimal
+ * (1 GB = 10^9 B). If Convex means GiB (2^30 B) every I/O and storage
+ * percentage here is up to 7% too high.
+ */
 export const FREE_TIER = { calls: 1_000_000, ioBytes: 1e9, storageBytes: 0.5e9 } as const;
 
 /** The cost of one unit of play, per player, as measured. */
@@ -170,7 +176,10 @@ export type Projection = {
   sessionsPerAccount: number;
   calls: number;
   ioBytes: number;
+  /** Storage this month adds, and stays: it is cumulative. */
   storageBytes: number;
+  /** Months until storage is full if every month adds this much and nothing is pruned. */
+  storageMonthsToFull: number;
   pct: { calls: number; io: number; storage: number };
 };
 
@@ -229,6 +238,7 @@ export function projectMonth(costs: Costs, scenario: Scenario, answersPerSession
     calls,
     ioBytes: io,
     storageBytes: storage,
+    storageMonthsToFull: FREE_TIER.storageBytes / storage,
     pct: {
       calls: (calls / FREE_TIER.calls) * 100,
       io: (io / FREE_TIER.ioBytes) * 100,
@@ -238,8 +248,10 @@ export function projectMonth(costs: Costs, scenario: Scenario, answersPerSession
 }
 
 /**
- * How many app sessions a month fill each meter, if the mix is `sessionsPerAccount`
- * sessions per account (the month's average cost per session, onboarding included).
+ * How many app sessions fill each meter, if the mix is `sessionsPerAccount`
+ * sessions per account (the month's average cost per session, onboarding
+ * included). Calls and I/O are sessions **a month**. Storage is **sessions in
+ * all**: it accumulates, so this is the total the free tier holds, not a rate.
  */
 export function capacity(costs: Costs, sessionsPerAccount: number, answersPerSession = DEFAULT_ANSWERS_PER_SESSION) {
   // One account's month, scaled: its sessions and its share of the fixed cost.

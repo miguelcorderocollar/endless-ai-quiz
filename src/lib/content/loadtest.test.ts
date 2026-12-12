@@ -9,10 +9,14 @@ const backend = vi.hoisted(() => ({
   urls: [] as string[],
   calls: [] as { as: string; fn: string }[],
   accounts: new Set<string>(),
+  live: new Set<string>(),
+  signUps: 0,
+  failSignUpAfter: -1,
   deleted: [] as string[],
   batchSizes: [] as number[],
   reject: false,
   failNext: 0,
+  failDelete: false,
 }));
 
 vi.mock("convex/browser", async () => {
@@ -33,8 +37,16 @@ vi.mock("convex/browser", async () => {
       }
       async action(ref: never, args: { params: { email: string; flow: string } }) {
         this.note(ref);
-        if (args.params.flow === "signUp") backend.accounts.add(args.params.email);
-        return { tokens: { token: args.params.email } };
+        const { email, flow } = args.params;
+        if (flow === "signUp") {
+          if (backend.failSignUpAfter >= 0 && backend.signUps >= backend.failSignUpAfter) throw new Error("sign-up exploded");
+          backend.signUps++;
+          backend.accounts.add(email);
+          backend.live.add(email);
+        } else if (!backend.live.has(email)) {
+          throw new Error("[Request ID: x] Server Error: InvalidAccountId");
+        }
+        return { tokens: { token: email } };
       }
       async mutation(ref: never, args: { items?: { eventId: string }[] }) {
         const fn = this.note(ref);
@@ -52,7 +64,11 @@ vi.mock("convex/browser", async () => {
           );
           return { results, rating: 1000 };
         }
-        if (fn === "users:deleteAccount") backend.deleted.push(this.as);
+        if (fn === "users:deleteAccount") {
+          if (backend.failDelete) throw new Error("database is on fire");
+          backend.deleted.push(this.as);
+          backend.live.delete(this.as);
+        }
         return fn === "users:claimProgress" ? { seeded: false } : { ok: true };
       }
       async query(ref: never) {
@@ -88,10 +104,14 @@ beforeEach(() => {
   backend.urls.length = 0;
   backend.calls.length = 0;
   backend.accounts.clear();
+  backend.live.clear();
+  backend.signUps = 0;
+  backend.failSignUpAfter = -1;
   backend.deleted.length = 0;
   backend.batchSizes.length = 0;
   backend.reject = false;
   backend.failNext = 0;
+  backend.failDelete = false;
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -141,6 +161,8 @@ describe("the dev-only guard", () => {
 
 describe("a run", () => {
   const dir = () => mkdtempSync(join(tmpdir(), "loadtest-"));
+  // A CONVEX_URL in the developer's shell must not decide where a test run goes.
+  beforeEach(() => vi.stubEnv("CONVEX_URL", ""));
 
   it("plays each player through sign-up, batched sessions and a profile open, then deletes them", async () => {
     const lines = quiet();
@@ -192,12 +214,71 @@ describe("a run", () => {
 
   it("retries a batch the server turned away, as the outbox does, and counts it", async () => {
     quiet();
-    backend.failNext = 2;
-    const out = join(dir(), "run.json");
-    await main(["--players", "1", "--sessions", "1", "--gap-ms", "0", "--out", out]);
-    const report = JSON.parse(readFileSync(out, "utf8"));
-    expect(report.outcomes).toEqual({ failed_occ: 2, recorded: 20 });
-    expect(report.clientCalls["s1-play"]["answers:submitBatch"]).toBe(4);
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      backend.failNext = 2;
+      const out = join(dir(), "run.json");
+      let done = false;
+      const run = main(["--players", "1", "--sessions", "1", "--gap-ms", "0", "--out", out]).finally(() => {
+        done = true;
+      });
+      // The retry pauses are timers: step the clock until the run is over.
+      while (!done) await vi.advanceTimersByTimeAsync(500);
+      await run;
+      const report = JSON.parse(readFileSync(out, "utf8"));
+      expect(report.outcomes).toEqual({ failed_occ: 2, recorded: 20 });
+      expect(report.clientCalls["s1-play"]["answers:submitBatch"]).toBe(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  describe("when a run stops early", () => {
+    it("keeps the accounts, writes the run file with only the sign-ups that worked, and says how to clean up", async () => {
+      const lines = quiet();
+      backend.failSignUpAfter = 2;
+      const out = join(dir(), "run.json");
+      await expect(main(["--players", "4", "--sessions", "1", "--gap-ms", "0", "--concurrency", "1", "--out", out])).rejects.toThrow("sign-up exploded");
+
+      const report = JSON.parse(readFileSync(out, "utf8"));
+      expect(report.emails).toHaveLength(2);
+      expect([...backend.live].sort()).toEqual([...report.emails].sort());
+      expect(backend.deleted).toEqual([]);
+      const text = lines.join("\n");
+      expect(text).toContain(`accounts kept. Delete them with: npx tsx scripts/loadtest.mts --cleanup ${out}`);
+      expect(text).toContain("stopped early");
+
+      // --cleanup deletes what was made, and the run can be cleaned a second time.
+      expect(await main(["--cleanup", out])).toBe(0);
+      expect(backend.live.size).toBe(0);
+      expect(await main(["--cleanup", out])).toBe(0);
+      expect(backend.deleted).toHaveLength(2);
+    });
+
+    it("treats an account that is not there as already clean, and a failed delete as not", async () => {
+      const lines = quiet();
+      const file = join(dir(), "run.json");
+      writeFileSync(file, JSON.stringify({ emails: ["loadtest-gone-1@example.invalid"], cleanedUp: false }));
+      expect(await main(["--cleanup", file])).toBe(0);
+      expect(lines.join("\n")).toContain("deleted 1 of 1 accounts");
+
+      backend.live.add("loadtest-stuck-1@example.invalid");
+      const sticky = join(dir(), "stuck.json");
+      writeFileSync(sticky, JSON.stringify({ emails: ["loadtest-stuck-1@example.invalid"], cleanedUp: false }));
+      backend.failDelete = true;
+      expect(await main(["--cleanup", sticky])).toBe(1);
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining("database is on fire"));
+      expect(backend.live.has("loadtest-stuck-1@example.invalid")).toBe(true);
+    });
+
+    it("does not let an unwritable run file hide the error that ended the run", async () => {
+      const lines = quiet();
+      backend.failSignUpAfter = 0;
+      const out = join(dir(), "no-such-dir", "run.json");
+      await expect(main(["--players", "1", "--sessions", "1", "--gap-ms", "0", "--out", out])).rejects.toThrow("sign-up exploded");
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining("could not write"));
+      expect(lines.join("\n")).toContain("seed:cleanupSeed");
+    });
   });
 
   it("says so when answers were not recorded", async () => {
@@ -339,6 +420,10 @@ describe("--analyze", () => {
     expect(text).toContain("| Normal |");
     expect(text).toContain("| Viral |");
     expect(text).toContain("capacity at 10 sessions per account");
+    // Storage accumulates: the table says what a month adds, and the lines under it what that does over time.
+    expect(text).toContain("storage added |");
+    expect(text).toMatch(/Normal storage, nothing pruned: \d+% after month 2, full after [\d.]+ months/);
+    expect(text).toContain("storage holds");
 
     lines.length = 0;
     expect(await main(args)).toBe(0);
