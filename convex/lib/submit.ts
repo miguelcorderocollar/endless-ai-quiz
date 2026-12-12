@@ -4,7 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { rateLimiter } from "../rateLimits";
 import {
-  type CategoryCount, beforeReset, emptyFold, foldAnswer, foldEvents, historyStart, roundDelta, statsFromFold,
+  type CategoryCount, beforeReset, emptyFold, foldAnswer, foldEvents, historyStart, roundDelta, statsFromFold, userEvents,
 } from "./history";
 import { type ScoredAnswer, moveInHistogram, recordProgress, slotFor } from "./rollups";
 import { grade } from "../../src/lib/quiz/core";
@@ -52,8 +52,14 @@ export type SubmitOutcome = {
   results: ItemResult[];
   /** The account's rating after the batch (unchanged when nothing was recorded). */
   rating: number;
-  /** The account's server-scored answer count after the batch, as K counts it. */
-  serverAnswered: number;
+  /**
+   * The account's server-scored answer count after the batch, as K counts it.
+   * Absent only when nothing was recorded for an account with events but no
+   * `userStats` row (it predates the rollup): counting needs the history fold,
+   * which a batch that records nothing does not pay. The next recorded batch
+   * folds it once and reports it. Never absent on the legacy path.
+   */
+  serverAnswered?: number;
 };
 
 type Plan =
@@ -96,6 +102,22 @@ export async function currentServerCount(
   ctx: MutationCtx, userId: Id<"users">, since: number | undefined,
 ): Promise<number> {
   return (await loadBase(ctx, userId, since)).count;
+}
+
+/** The rating and count as stored, without folding history. See `SubmitOutcome.serverAnswered`. */
+async function currentState(
+  ctx: MutationCtx, userId: Id<"users">, since: number | undefined,
+): Promise<{ rating: number; serverAnswered?: number }> {
+  const stats = await ctx.db.query("userStats")
+    .withIndex("by_user", (q) => q.eq("userId", userId)).take(1).then((rows) => rows[0] ?? null);
+  if (stats) {
+    const legacySeed = stats.seeded && stats.serverAnswered === undefined;
+    return legacySeed
+      ? { rating: STARTING_ELO, serverAnswered: 0 }
+      : { rating: stats.rating, serverAnswered: serverCountOf(stats) };
+  }
+  const newest = (await userEvents(ctx, userId, since).order("desc").take(1))[0];
+  return newest ? { rating: newest.ratingAfter } : { rating: STARTING_ELO, serverAnswered: 0 };
 }
 
 const clampAt = (at: number | undefined, now: number) =>
@@ -161,24 +183,27 @@ async function writeStats(
  * Scores a batch for `user`, in order. The caller has already checked the batch
  * size and who the user is.
  *
- * Per item: an unknown or archived question is `rejected`, and an `eventId`
- * recorded before is `deduped` with its stored result, neither failing the
- * batch. What is left spends one `answer` rate-limit token each (a replay costs
+ * Per item: an `eventId` recorded before is `deduped` with its stored result
+ * (even when its question has been archived since), and an unknown or archived
+ * question is `rejected`, neither failing the batch. The legacy path checks the
+ * question first, as `answers:answer` always did. What is left spends one `answer` rate-limit token each (a replay costs
  * none): the whole batch's worth in one call, or, when that is refused, one
  * item at a time so the longest prefix that fits is processed and the rest come
  * back `rate_limited`. Elo is sequential, so a refused item stops everything
- * after it. With `throwOnRateLimit` (the legacy path) a refusal throws the
- * limiter's own error instead, which installed clients classify.
+ * after it. On the legacy path a refusal throws the limiter's own error
+ * instead, which installed clients classify.
  *
  * Reads: the question and the replay lookup per item, the `userStats` row, and
  * the rollups. Nothing reads the answer history, except once for a user who
- * has events but no `userStats` yet (`foldEvents`, bounded by `HISTORY_CAP`).
+ * has events but no `userStats` yet (`foldEvents`, bounded by `HISTORY_CAP`),
+ * and only when something is recorded (or on the legacy path): a batch that
+ * records nothing answers from `userStats`, or the newest event, instead.
  */
 export async function submitAnswers(
   ctx: MutationCtx,
   user: Doc<"users">,
   items: readonly SubmitItem[],
-  opts: { throwOnRateLimit?: boolean } = {},
+  opts: { legacy?: boolean } = {},
 ): Promise<SubmitOutcome> {
   const userId = user._id;
   // Events retired by a pending reset are invisible to every read below.
@@ -199,19 +224,26 @@ export async function submitAnswers(
   const pendingByEvent = new Map<string, number>();
   for (const [i, item] of items.entries()) {
     const question = questions.get(item.questionId) ?? null;
+    const twinOf = item.eventId === undefined ? undefined : pendingByEvent.get(item.eventId);
     if (item.eventId !== undefined && (item.eventId.length === 0 || item.eventId.length > EVENT_ID_MAX)) {
       plan.push({ kind: "done", result: { status: "rejected", reason: "invalid_event_id" } });
-    } else if (!question) {
+    } else if (opts.legacy && !question) {
       plan.push({ kind: "done", result: { status: "rejected", reason: "unknown_question" } });
-    } else if (item.eventId !== undefined && pendingByEvent.has(item.eventId)) {
-      plan.push({ kind: "twin", of: pendingByEvent.get(item.eventId)! });
     } else {
-      const replayed = item.eventId === undefined ? null : await findReplay(ctx, userId, item.eventId, since);
+      // A replay is answered from its stored event, so it does not need the
+      // question: one pruned since is still `deduped`. A twin of a pending
+      // item has no stored event yet.
+      const replayed = item.eventId === undefined || twinOf !== undefined
+        ? null : await findReplay(ctx, userId, item.eventId, since);
       if (replayed) {
         plan.push({ kind: "done", result: {
           status: "deduped", correct: replayed.correct, ratingBefore: replayed.ratingBefore,
           ratingAfter: replayed.ratingAfter, delta: roundDelta(replayed.ratingBefore, replayed.ratingAfter),
         } });
+      } else if (!question) {
+        plan.push({ kind: "done", result: { status: "rejected", reason: "unknown_question" } });
+      } else if (twinOf !== undefined) {
+        plan.push({ kind: "twin", of: twinOf });
       } else {
         if (item.eventId !== undefined) pendingByEvent.set(item.eventId, i);
         plan.push({ kind: "pending", question });
@@ -224,7 +256,7 @@ export async function submitAnswers(
   const limited = new Map<number, number>();
   if (pending.length > 0) {
     const whole = await rateLimiter.limit(ctx, "answer", {
-      key: userId, count: pending.length, throws: opts.throwOnRateLimit ?? false,
+      key: userId, count: pending.length, throws: opts.legacy ?? false,
     });
     if (!whole.ok) {
       let retryAfter = whole.retryAfter ?? 1000;
@@ -235,6 +267,13 @@ export async function submitAnswers(
       }
       for (const i of pending.slice(admitted)) limited.set(i, retryAfter);
     }
+  }
+
+  // Nothing to score: answer from the rollup (or the newest event) and write
+  // nothing, so replays and empty batches stay cheap for every account.
+  if (pending.length === 0 && !opts.legacy) {
+    const results = plan.map((p) => (p as { kind: "done"; result: ItemResult }).result);
+    return { results, ...(await currentState(ctx, userId, since)) };
   }
 
   // Pass 3: score the admitted items in order, appending each event.

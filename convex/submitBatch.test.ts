@@ -295,6 +295,31 @@ describe("answers.submitBatch", () => {
     expect(out.results[2]).toMatchObject({ ratingAfter: (out.results[0] as { ratingAfter: number }).ratingAfter });
     expect(await eventsOf(t, userId)).toHaveLength(2);
     expect(await statsOf(t, userId)).toMatchObject({ answered: 2 });
+    // The twin never reaches the rollups: two answers, not three.
+    const progress = (await progressOf(t, userId))!;
+    expect(progress.recent.map((r) => r.eventId)).toEqual(["other", "same"]);
+    expect(progress.ratingSeries.points).toHaveLength(2);
+    expect(progress.ratingSeries.points.map((p) => p.rating)).toEqual(
+      (await eventsOf(t, userId)).map((e) => e.ratingAfter),
+    );
+  });
+
+  it("dedupes a replay whose question has been archived since, but not a new answer to it", async () => {
+    const { t, authed, userId } = await setup();
+    const batch = [item(1, "a"), item(2, "b")];
+    await authed.mutation(api.answers.submitBatch, { items: batch });
+    await t.run(async (ctx) => {
+      for (const id of [publicId(1), publicId(2)]) {
+        const q = await ctx.db.query("questions").withIndex("by_questionId", (x) => x.eq("questionId", id)).unique();
+        await ctx.db.patch(q!._id, { status: "archived" });
+      }
+    });
+    const out = await authed.mutation(api.answers.submitBatch, { items: [...batch, item(1, "new")] });
+    expect(out.results.map((r) => r.status)).toEqual(["deduped", "deduped", "rejected"]);
+    expect(await eventsOf(t, userId)).toHaveLength(2);
+    // answers:answer keeps its order: an archived question throws before the replay lookup.
+    await expect(authed.mutation(api.answers.answer, { questionId: publicId(1), picked: "yes", eventId: "a" }))
+      .rejects.toThrow("Unknown question.");
   });
 
   it("dates the rollup entries with the client clock, clamped to the server's", async () => {
@@ -388,6 +413,47 @@ describe("a long history", () => {
     expect(out.results[0]).toMatchObject({ ratingBefore: last.ratingAfter });
     expect(out.serverAnswered).toBe(703);
     expect(await statsOf(t, userId)).toMatchObject({ answered: 703, serverAnswered: 703, rating: out.rating });
+  });
+
+  it("answers a replay or an empty batch without folding the history of a user with no rollup", async () => {
+    const { t, authed, userId, questionIds } = await setup();
+    await insertHistory(t, userId, questionIds[0]!, 700);
+    // Three of the events carry outbox ids, as a replayed batch would.
+    await t.run(async (ctx) => {
+      const rows = await ctx.db.query("answerEvents").withIndex("by_user", (q) => q.eq("userId", userId)).take(3);
+      for (const [k, r] of rows.entries()) await ctx.db.patch(r._id, { eventId: `old-${k}` });
+    });
+    const newest = (await eventsOf(t, userId)).at(-1)!;
+    const replay = [item(1, "old-0"), item(2, "old-1"), item(3, "old-2")];
+    const m = await measure(t, userId, replay);
+    expect(m.outcome.results.map((r) => r.status)).toEqual(["deduped", "deduped", "deduped"]);
+    // Three replay lookups and the newest event for the rating: not the 700-event fold.
+    expect(m.counts.readsByTable["answerEvents"]).toBe(4);
+    expect(m.counts.writes).toBe(0);
+    expect(m.counts.componentCalls).toBe(0);
+    expect(m.outcome.rating).toBe(newest.ratingAfter);
+    // The count needs the fold, which is left for the next recorded batch.
+    expect(m.outcome.serverAnswered).toBeUndefined();
+    const empty = await measure(t, userId, []);
+    expect(empty.counts.readsByTable["answerEvents"]).toBe(1);
+    // Through the mutation: the rating comes back, the count is absent, nothing is created.
+    const out = await authed.mutation(api.answers.submitBatch, { items: replay });
+    expect(out).toMatchObject({ rating: newest.ratingAfter });
+    expect("serverAnswered" in out).toBe(false);
+    expect(await statsOf(t, userId)).toBeNull();
+    // The next recorded batch folds once and reports the count.
+    const next = await authed.mutation(api.answers.submitBatch, { items: [item(4)] });
+    expect(next.serverAnswered).toBe(701);
+  });
+
+  it("answers a replay or an empty batch from userStats alone when it exists", async () => {
+    const { t, authed, userId } = await setup();
+    await authed.mutation(api.answers.submitBatch, { items: items(1, 3) });
+    const m = await measure(t, userId, items(1, 3));
+    expect(m.outcome).toMatchObject({ serverAnswered: 3 });
+    expect(m.counts.writes).toBe(0);
+    const stats = (await statsOf(t, userId))!;
+    expect(m.outcome.rating).toBe(stats.rating);
   });
 
   it("reads and writes a bounded number of documents, whatever the history", async () => {

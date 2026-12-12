@@ -71,7 +71,9 @@ const itemResult = v.union(
  *   after `retryAfter` ms.
  *
  * `rating` is the account's rating after the batch, the one the client
- * reconciles to; `serverAnswered` is the count its K comes from (#215).
+ * reconciles to; `serverAnswered` is the count its K comes from (#215). It is
+ * absent only when nothing was recorded for an account that has events but no
+ * `userStats` row yet: the client keeps the count it has until a recorded batch.
  * A batch over the cap is a client bug and throws. The rollups (`userStats`,
  * `userProgress`, `ratingHistogram`) are written once per batch.
  */
@@ -82,7 +84,7 @@ export const submitBatch = mutation({
     })),
   },
   returns: v.object({
-    results: v.array(itemResult), rating: v.number(), serverAnswered: v.number(),
+    results: v.array(itemResult), rating: v.number(), serverAnswered: v.optional(v.number()),
   }),
   handler: async (ctx, args) => {
     const user = await requireUserDoc(ctx);
@@ -92,7 +94,7 @@ export const submitBatch = mutation({
       // Each result carries its item's id, so a client matches by id and not by position.
       results: outcome.results.map((r, i) => ({ ...r, eventId: args.items[i]!.eventId })),
       rating: outcome.rating,
-      serverAnswered: outcome.serverAnswered,
+      ...(outcome.serverAnswered === undefined ? {} : { serverAnswered: outcome.serverAnswered }),
     };
   },
 });
@@ -165,9 +167,9 @@ export const answer = mutation({
       }
     }
 
-    const { results, serverAnswered } = await submitAnswers(
+    const { results, serverAnswered = 0 } = await submitAnswers(
       ctx, user, [{ questionId: args.questionId, picked: args.picked, eventId }],
-      { throwOnRateLimit: true },
+      { legacy: true },
     );
     const result = results[0]!;
     if (result.status === "rejected") {

@@ -63,6 +63,13 @@ reset and account deletion.
      `eventId` seen before), `rejected` (unknown or archived question, or a bad
      event id: settled, never retried, #57) or `rate_limited` (not processed,
      keep and retry after `retryAfter` ms). One bad item never fails the batch.
+   - A replay is answered from its stored event before the question is looked
+     at, so an `eventId` recorded before still returns `deduped` after its
+     question was archived. `answers:answer` keeps its old order (an archived
+     question throws first). A batch that records nothing (empty, or all
+     replays) writes nothing and answers from `userStats`; an account with
+     events but no `userStats` gets the newest event's rating and no
+     `serverAnswered`, instead of folding its history for free.
    - The `answer` rate limit is charged per recorded item, replays free: one
      limiter call for the whole batch, and only when that is refused one token
      at a time, so the longest prefix that fits is recorded. Elo is sequential,
