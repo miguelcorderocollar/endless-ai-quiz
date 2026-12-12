@@ -707,11 +707,11 @@
       "hardware"
     ],
     "difficulty": 2,
-    "explanation": "Micron Research Labs is a planned ten billion dollar research campus in Boise that will host hundreds of researchers working on memory and AI, with construction slated to begin in 2027. Nvidia is the tempting wrong answer because it is by far the largest AI chip company, but this is the American memory maker building for its own next decade alongside its two new Boise fabs.",
+    "explanation": "Micron Research Labs is a long-horizon research institution headquartered in Boise, backed by a planned $10 billion investment over the next decade. Micron expects to break ground in 2027 on a facility for hundreds of researchers. Nvidia is the tempting wrong answer because it is the largest AI chip company, but this is the only US-based maker of leading-edge memory, building for its own next decade.",
     "source": {
       "kind": "url",
-      "url": "https://www.enr.com/articles/63535-micron-plans-boise-research-facility-as-10b-semiconductor-initiative-takes-shape",
-      "label": "Engineering News-Record on Micron Research Labs"
+      "url": "https://www.globenewswire.com/news-release/2026/08/20/3348360/14450/en/micron-unveils-micron-research-labs-a-u-s-based-long-horizon-innovation-hub-to-shape-the-future-of-memory-and-ai.html",
+      "label": "Micron press release (GlobeNewswire): Micron Unveils Micron Research Labs"
     },
     "answerAliases": [
       "Micron Technology",
