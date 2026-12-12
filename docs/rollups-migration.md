@@ -85,10 +85,12 @@ reset and account deletion.
      time.
    - Until #110 switches the app over, installed clients keep calling
      `answers:answer`.
-3. **Backfill (#111).** An internal mutation with scheduler continuation
-   builds `userProgress` and histogram slots from each user's events: dev
-   (`careful-salmon-552`) first, then prod. A check script compares `doneIds`
-   with the old fold and the histogram total with the eligible count. The
+3. **Backfill (#111).** `convex/rollupsBackfill.ts`. `internal.rollupsBackfill.start`
+   schedules `step`, which rebuilds `userProgress` and the histogram slot of the
+   next users from their events and schedules itself until the users run out
+   (see [The backfill](#the-backfill) for the rules and the runbook). Dev
+   (`careful-salmon-552`) first, then prod. `internal.rollupsBackfill.check` is
+   its read-only counterpart: it folds the events again and compares. The
    backfill rebuilds each row from the events, so a row the write path created
    before it ran ends up as the full fold, and an account that answers after
    it is kept current by phase 2. It sets histogram slots only through
@@ -107,6 +109,83 @@ reset and account deletion.
      retry window of clients that send no `eventId`. Replay dedupe is the
      `by_user_event` lookup. Removing an index deletes no data.
    - make `userProgress` reads required (no fold fallback).
+
+## The backfill
+
+Rules (`convex/rollupsBackfill.ts`, tested in `convex/rollupsBackfill.test.ts`):
+
+- **Idempotent.** A user's row is replaced by the fold of their events
+  (`rebuildProgress`), never added to, so a user processed twice, by a second
+  `start` or by two chains at once, ends in the same state. Re-running is the
+  way to resume: there is no cursor to lose. (`start` also takes `after`, the
+  `_creationTime` a step scheduled, to skip the users already done.)
+- **Safe while players answer.** A user's events, `userStats`, `userProgress`
+  and histogram shard are read and written in one transaction. A concurrent
+  `answers:submitBatch` either landed first (its event is in the fold) or
+  conflicts with the rebuild and retries after it (its answer is then added
+  once by the write path). Nothing is double-counted in either order.
+- **Bounded (#65).** One `.take(20)` over `users` per step and one capped
+  history read per user (`HISTORY_CAP`). A step stops after the user that
+  crosses a budget of 6,000 events plus question lookups and continues from
+  there, so a step reads at most that budget plus one history (20,000), under
+  the 32,000-document limit. No paginate loop. Question lookups assume a user
+  has answered fewer than about 4,000 distinct questions (the transaction's 4,096
+  database calls); the bank is about 1,250.
+- **Who gets a row.** Every user with live events, every user eligible for the
+  histogram, and any user who already has a row. Everyone else gets none, so
+  the table holds no empty rows. A user whose deletion has started is skipped.
+- **Eligibility is the population query's.** `slotFor` over the stored
+  `userStats`: `serverAnswered >= 20`. So:
+  - events but no `userStats` row: progress from the events, no slot. They
+    are not in `stats:population` either. Their first recorded answer folds
+    their history into a `userStats` row and moves them into the histogram.
+  - a `userStats` row without `serverAnswered` (seeded, device-imported
+    totals): no slot, whatever `answered` says.
+  - eligible but without events: an empty progress row, which holds the slot.
+- **What the fold leaves out.** Events whose question row is gone (purged after
+  archiving) are skipped, as `answers:myCompleted` and `myRecent` skip them, so
+  the series has one point fewer per such event. History past `HISTORY_CAP` is
+  folded from the newest events only, the window the old reads saw.
+
+### Runbook
+
+Name the deployment on every command. Dev is `careful-salmon-552`, production
+is `moonlit-blackbird-812`; a `--deployment` flag beats `.env.local`, so the
+command says where it runs.
+
+```bash
+# 0. Code first: the functions must exist on the target.
+npx convex dev --once                    # dev
+#   prod: merge to main (Vercel runs `convex deploy`), or `npx convex deploy`
+
+# 1. Before: read-only. Expect mismatches (rows missing) on a deployment that
+#    has not been backfilled; this is the baseline.
+npx convex run rollupsBackfill:check '{}' --deployment careful-salmon-552
+
+# 2. Run. Returns at once; the chain runs in the scheduler.
+npx convex run rollupsBackfill:start '{}' --deployment careful-salmon-552
+
+# 3. Watch it finish: one `rollups backfill: done {…}` line with the totals.
+#    `convex logs` follows forever, so bound it.
+timeout 25 npx convex logs --deployment careful-salmon-552 --history 200 | grep "rollups backfill"
+
+# 4. After: must print "ok": true, "mismatches": 0 and histogram.total == histogram.eligible.
+npx convex run rollupsBackfill:check '{}' --deployment careful-salmon-552
+
+# 5. Drift: this must print nothing (no "ratingHistogram: … drift" warning).
+timeout 25 npx convex logs --deployment careful-salmon-552 --history 500 | grep "ratingHistogram:"
+```
+
+Replace the name with `moonlit-blackbird-812` for production (never `--prod`
+from a worktree: it fails without `.env.local`, and the flag hides the target).
+`check` takes `{"limit": N}` to compare only the first N users (the histogram is
+then not compared). While players answer, a page can see a user either side of
+their answer: run `check` again before reading a mismatch as real; a real one
+repeats. If a run is interrupted, run `start` again.
+
+Recovery: nothing here is destructive. A wrong row is repaired by running
+`start`; the tables can be dropped and rebuilt, because `answerEvents` is the
+source. `docs/backups.md` has the export to take before the production run.
 
 ## The answer log
 
