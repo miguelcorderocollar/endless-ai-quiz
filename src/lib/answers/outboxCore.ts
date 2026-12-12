@@ -22,6 +22,13 @@ import { rateLimitData, SIGN_IN_REQUIRED } from "./errors";
 /** Cap: hours of offline play. Bounded because a phone's storage is not free. */
 export const OUTBOX_CAP = 1000;
 
+/**
+ * Most answers one `answers:submitBatch` call takes (#109). Bounds the
+ * transaction (one event insert and a few lookups per item) and the burst of
+ * rate-limit tokens; a client sends its outbox in chunks of at most this many.
+ */
+export const SUBMIT_BATCH_MAX = 25;
+
 export type QueuedAnswer = {
   /** Client UUID. Survives retries; the server treats it as the dedupe key. */
   eventId: string;

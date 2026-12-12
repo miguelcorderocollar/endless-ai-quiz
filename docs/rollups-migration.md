@@ -45,13 +45,46 @@ reset and account deletion.
 1. **Widen (#108, this change).** Add the two tables. Both are new, so the
    deploy needs nothing from existing rows. No answer path writes them yet.
    Reset and deletion already clean them up, so no row can outlive its owner.
-2. **Write (#109).** `answers:submitBatch` calls `recordProgress` and
-   `moveInHistogram` once per batch. The legacy `answers:answer` becomes a
-   one-item batch, so it writes the rollups too. `recordProgress` is not
-   idempotent: every answer adds a rating point and a recent entry. Pass it
-   only the events the batch actually inserted, after the `by_user_event`
-   replay lookup. It skips an `eventId` that is already in `recent`, but that
-   backstop only sees the last 50 answers.
+2. **Write (#109, done).** `answers:submitBatch` takes up to
+   `SUBMIT_BATCH_MAX` (25) items `{eventId, questionId, picked, answeredAt}` and
+   `convex/lib/submit.ts` (`submitAnswers`) does the work in one transaction:
+   it re-grades each pick, scores Elo sequentially through `scoreAnswer`, appends
+   one `answerEvents` row per recorded item, then writes `userStats`,
+   `userProgress` (`recordProgress`) and the histogram (`moveInHistogram`)
+   once. `recordProgress` is not idempotent: every answer adds a rating point
+   and a recent entry. It gets only the events the batch actually inserted,
+   after the `by_user_event` replay lookup. It skips an `eventId` that is
+   already in `recent`, but that backstop only sees the last 50 answers.
+   The legacy `answers:answer` is a one-item batch through the same function,
+   so it writes the rollups too. Its args and return shape are unchanged, and
+   it still throws on an exhausted rate limit (installed clients classify that
+   error). No schema change.
+   - Per item the batch answers `recorded`, `deduped` (the stored result of an
+     `eventId` seen before), `rejected` (unknown or archived question, or a bad
+     event id: settled, never retried, #57) or `rate_limited` (not processed,
+     keep and retry after `retryAfter` ms). One bad item never fails the batch.
+   - A replay is answered from its stored event before the question is looked
+     at, so an `eventId` recorded before still returns `deduped` after its
+     question was archived. `answers:answer` keeps its old order (an archived
+     question throws first). A batch that records nothing (empty, or all
+     replays) writes nothing and answers from `userStats`; an account with
+     events but no `userStats` gets the newest event's rating and no
+     `serverAnswered`, instead of folding its history for free.
+   - The `answer` rate limit is charged per recorded item, replays free: one
+     limiter call for the whole batch, and only when that is refused one token
+     at a time, so the longest prefix that fits is recorded. Elo is sequential,
+     so a refused item stops every new item after it.
+   - Cost is independent of the history: per item a question lookup and a
+     replay lookup, then the `userStats` row, the progress row and (when the bin
+     changes) the histogram shard. A 10-item batch measures 13 documents read
+     and 12 written, none of them an `answerEvents` row
+     (`convex/submitBatch.test.ts`). Only a user with events but no `userStats`
+     (they predate it) folds their history, once, bounded by `HISTORY_CAP`.
+   - `answeredAt` is the client's clock and untrusted: it dates the rollup
+     entries (clamped to the server's now), while the event log keeps server
+     time.
+   - Until #110 switches the app over, installed clients keep calling
+     `answers:answer`.
 3. **Backfill (#111).** An internal mutation with scheduler continuation
    builds `userProgress` and histogram slots from each user's events: dev
    (`careful-salmon-552`) first, then prod. A check script compares `doneIds`
