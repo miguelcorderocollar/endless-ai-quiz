@@ -20,13 +20,24 @@ function nonEmptyArray<T>(value: unknown): T[] | null {
   return Array.isArray(value) && value.length > 0 ? (value as T[]) : null;
 }
 
-function sanitizeProfile(value: unknown): CachedProfile | null {
+/**
+ * Every role the server can return, derived from the generated api type: a role
+ * added in `convex/schema.ts` makes this literal a type error until it is listed
+ * (#232), instead of the cache quietly turning it into "user".
+ */
+const ROLES = { user: true, admin: true } satisfies Record<CachedProfile["role"], true>;
+
+function isRole(value: unknown): value is CachedProfile["role"] {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(ROLES, value);
+}
+
+export function sanitizeProfile(value: unknown): CachedProfile | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
   return {
     displayName: typeof raw.displayName === "string" ? raw.displayName : null,
     handle: typeof raw.handle === "string" ? raw.handle : null,
-    role: raw.role === "admin" ? "admin" : "user",
+    role: isRole(raw.role) ? raw.role : "user",
     isAnonymous: raw.isAnonymous === true,
   };
 }

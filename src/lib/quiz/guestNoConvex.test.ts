@@ -11,10 +11,13 @@ import { describe, expect, it } from "vitest";
  * without a device:
  *
  * - every `useQuery` ends in the guard `isAuthenticated ? {} : "skip"` as its
- *   whole final argument;
+ *   whole final argument, under whatever name it was imported as;
  * - the other Convex hooks are refused outright;
- * - every imperative `client.query/mutation/action` is an entry in an
- *   allow-list of reviewed call sites, so a new one fails until reviewed.
+ * - every imperative `client.query/mutation/action/watchQuery` (or the
+ *   `onUpdate` of a watch) is an entry in an allow-list of reviewed call sites,
+ *   so a new one fails until reviewed, however it is spelled (`c.mutation (`,
+ *   `c["mutation"](`);
+ * - `anyApi` and hand-written function references are refused (#183, #232).
  *
  * `app/account.tsx` is the sign-in flow and is exempt. `lib/account.ts` is its
  * client half (claim on sign-in, rename, reset) and is in the allow-list, so a
@@ -44,10 +47,21 @@ function files(dir: string): string[] {
   );
 }
 
-/** Every `useQuery(` / `useQuery<…>(` call, as source text up to the matching paren. */
+/** `useQuery` plus every name it is imported under from `convex/react` (`useQuery as uq`). */
+export function queryNames(source: string): string[] {
+  const names = new Set(["useQuery"]);
+  for (const imp of source.matchAll(/\bimport\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["']convex\/react["']/g)) {
+    for (const alias of (imp[1] ?? "").matchAll(/\buseQuery\s+as\s+([\w$]+)/g)) names.add(alias[1] ?? "");
+  }
+  return [...names];
+}
+
+/** Every `useQuery(` / `useQuery<…>(` call (or call of its alias), as source text up to the matching paren. */
 export function queryCalls(source: string): string[] {
+  const names = queryNames(source).map((n) => n.replace(/\$/g, "\\$"));
+  const call = new RegExp(`(?<![\\w$])(?:${names.join("|")})\\s*(?:<[^()]*>)?\\s*\\(`, "g");
   const out: string[] = [];
-  for (const m of source.matchAll(/\buseQuery\s*(?:<[^()]*>)?\s*\(/g)) {
+  for (const m of source.matchAll(call)) {
     let depth = 1;
     let i = m.index + m[0].length;
     while (i < source.length && depth > 0) {
@@ -69,14 +83,45 @@ export function refusedHookUses(source: string): string[] {
   return found;
 }
 
+/** What `ConvexReactClient` can be asked to run or subscribe to. */
+const IMPERATIVE_METHODS = "query|mutation|action|watchQuery|onUpdate";
+const IMPERATIVE = new RegExp(
+  // `c.mutation(`, `c.mutation (`, `c?.mutation(`, `c.mutation?.(`
+  `\\.\\s*(?:${IMPERATIVE_METHODS})\\s*(?:\\?\\.)?\\s*\\(` +
+    // `c["mutation"](`, `c['mutation' ] (`
+    `|\\[\\s*["'\`](?:${IMPERATIVE_METHODS})["'\`]\\s*\\]\\s*(?:\\?\\.)?\\s*\\(`,
+  "g",
+);
+
 /**
  * Every imperative call, whatever it is given. Since #183 the first argument is
  * the generated `api.module.fn`, but the count does not depend on that spelling:
  * a call that passes a variable or a hand-made reference is counted too, so it
- * fails until reviewed like any other.
+ * fails until reviewed like any other. The method may be spaced from its paren
+ * or reached by bracket, and `watchQuery` / `onUpdate` subscribe like a query.
  */
 export function imperativeCalls(source: string): number {
-  return [...source.matchAll(/\.(query|mutation|action)\(/g)].length;
+  return [...source.matchAll(IMPERATIVE)].length;
+}
+
+/** Ways to reach a function reference other than the generated `api` (#183). */
+export function handWrittenReferenceUses(source: string): string[] {
+  const found: string[] = [];
+  if (/\bmakeFunctionReference\b/.test(source)) found.push("makeFunctionReference");
+  if (/\banyApi\b/.test(source)) found.push("anyApi");
+  if (/\b(?:from|import)\s*\(?\s*["'](?:\.\/|@\/lib\/)api["']/.test(source)) found.push("./api");
+  return found;
+}
+
+/** Everything the scan holds one file to; empty means the file is clean. */
+export function violations(source: string, allowedImperative = 0): string[] {
+  const out: string[] = [];
+  for (const call of queryCalls(source)) if (!GUARD.test(call)) out.push(`unguarded query: ${call}`);
+  for (const hook of refusedHookUses(source)) out.push(`refused hook: ${hook}`);
+  const imperative = imperativeCalls(source);
+  if (imperative !== allowedImperative) out.push(`${imperative} imperative calls, ${allowedImperative} reviewed`);
+  for (const use of handWrittenReferenceUses(source)) out.push(`hand-written reference: ${use}`);
+  return out;
 }
 
 describe("guest makes no Convex call in the app (#222)", () => {
@@ -90,9 +135,7 @@ describe("guest makes no Convex call in the app (#222)", () => {
   });
 
   it.each(sources)("%s: queries are guarded, no other hooks, calls are reviewed", (file, source) => {
-    for (const call of queryCalls(source)) expect(call).toMatch(GUARD);
-    expect(refusedHookUses(source)).toEqual([]);
-    expect(imperativeCalls(source)).toBe(IMPERATIVE_ALLOW[file] ?? 0);
+    expect(violations(source, IMPERATIVE_ALLOW[file] ?? 0)).toEqual([]);
   });
 
   it.each([
@@ -129,9 +172,59 @@ describe("guest makes no Convex call in the app (#222)", () => {
   });
 
   it("calls the generated api, never a hand-written reference (#183)", () => {
-    for (const [file, source] of sources) {
-      expect(source, file).not.toMatch(/\bmakeFunctionReference\b/);
-      expect(source, file).not.toMatch(/\b(?:from|import)\s*\(?\s*["'](?:\.\/|@\/lib\/)api["']/);
-    }
+    for (const [file, source] of sources) expect(handWrittenReferenceUses(source), file).toEqual([]);
+  });
+
+  // The gaps found in the review of #230 (#232): each one must fail the scan.
+  const GUARDED = 'useQuery(api.users.me, isAuthenticated ? {} : "skip")';
+
+  it.each([
+    ["watchQuery", "const w = client.watchQuery(api.users.me, {});"],
+    ["onUpdate", "watch.onUpdate(() => {});"],
+    ["a space before the paren", "c.mutation (api.answers.answer, a);"],
+    ["a newline before the paren", "c.query\n(api.users.me, {});"],
+    ["a space after the dot", "c. mutation(api.answers.answer, a);"],
+    ["bracket access", 'c["mutation"](api.answers.answer, a);'],
+    ["bracket access, single quotes and spaces", "c[ 'action' ] (api.x.y, {});"],
+    ["bracket access to watchQuery", 'c["watchQuery"](api.users.me, {});'],
+    ["optional chaining", "c?.mutation(api.answers.answer, a);"],
+    ["an optional call", "c.mutation?.(api.answers.answer, a);"],
+  ])("the allow-list counts an imperative call by %s", (_name, call) => {
+    expect(imperativeCalls(call)).toBe(1);
+    expect(violations(call)).toHaveLength(1);
+    expect(violations(call, 1)).toEqual([]);
+  });
+
+  it("does not count a method of the same name that is not a call", () => {
+    expect(imperativeCalls("const q = api.users.query;")).toBe(0);
+    expect(imperativeCalls('const label = "mutation";')).toBe(0);
+    expect(imperativeCalls("const x = map['mutation'];")).toBe(0);
+  });
+
+  it("follows an aliased useQuery import, and fails it unguarded", () => {
+    const imp = 'import { useConvexAuth, useQuery as uq } from "convex/react";\n';
+    expect(queryNames(imp)).toEqual(["useQuery", "uq"]);
+    expect(queryNames(imp.replace("uq", "$q"))).toEqual(["useQuery", "$q"]);
+    expect(queryCalls(imp + "const me = uq(api.users.me, {});")).toEqual(["uq(api.users.me, {})"]);
+    expect(violations(imp + "const me = uq(api.users.me, {});")).toHaveLength(1);
+    expect(violations(imp + "const me = uq<Me>(api.users.me, {});")).toHaveLength(1);
+    expect(violations(imp + 'const me = uq(api.users.me, isAuthenticated ? {} : "skip");')).toEqual([]);
+    // An alias is only known from its import, so a plain function called `uq` is not a query.
+    expect(queryCalls("const me = uq(api.users.me, {});")).toEqual([]);
+  });
+
+  it("still catches a multi-line aliased import and a namespace import", () => {
+    expect(violations('import {\n  useQuery as uq,\n} from "convex/react";\nuq(ref, {});')).toHaveLength(1);
+    expect(violations('import * as cr from "convex/react";\ncr.useQuery(ref, {});')).toHaveLength(1);
+    expect(violations(GUARDED)).toEqual([]);
+  });
+
+  it("refuses anyApi, however it is imported", () => {
+    expect(handWrittenReferenceUses('import { anyApi } from "convex/server";')).toEqual(["anyApi"]);
+    expect(handWrittenReferenceUses('import { anyApi as a } from "convex/server";')).toEqual(["anyApi"]);
+    expect(violations('import { anyApi } from "convex/server";\nconst api = anyApi;')).toHaveLength(1);
+    expect(handWrittenReferenceUses("const f = makeFunctionReference('users:me');")).toEqual(["makeFunctionReference"]);
+    expect(handWrittenReferenceUses('import { api } from "./api";')).toEqual(["./api"]);
+    expect(handWrittenReferenceUses('import { api } from "@convex/_generated/api";')).toEqual([]);
   });
 });
