@@ -19,6 +19,7 @@ import type * as lib_rollups from "../lib/rollups.js";
 import type * as lib_submit from "../lib/submit.js";
 import type * as questions from "../questions.js";
 import type * as rateLimits from "../rateLimits.js";
+import type * as rollupsBackfill from "../rollupsBackfill.js";
 import type * as seed from "../seed.js";
 import type * as stats from "../stats.js";
 import type * as users from "../users.js";
@@ -41,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   "lib/submit": typeof lib_submit;
   questions: typeof questions;
   rateLimits: typeof rateLimits;
+  rollupsBackfill: typeof rollupsBackfill;
   seed: typeof seed;
   stats: typeof stats;
   users: typeof users;

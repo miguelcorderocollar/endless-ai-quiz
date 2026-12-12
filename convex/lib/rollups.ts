@@ -159,6 +159,30 @@ export async function recordProgress(
   return (await getProgress(ctx, userId))!;
 }
 
+/**
+ * Replaces a user's progress with the fold of `answers` (oldest first): the
+ * backfill's writer (#111). Unlike `recordProgress` it is idempotent: the row
+ * is the fold, whatever it held before, so running it twice for the same
+ * history writes the same row. It leaves `histogramSlot` alone (a patch only
+ * changes the fields it names), so the slot stays the one the counts follow;
+ * `moveInHistogram` is the only thing that changes it.
+ */
+export async function rebuildProgress(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  answers: readonly ScoredAnswer[],
+  now: number,
+): Promise<Doc<"userProgress">> {
+  const existing = await getProgress(ctx, userId);
+  const next = applyAnswers(emptyProgress(), answers);
+  if (existing) {
+    await ctx.db.patch(existing._id, { ...next, updatedAt: now });
+  } else {
+    await ctx.db.insert("userProgress", { userId, ...next, updatedAt: now });
+  }
+  return (await getProgress(ctx, userId))!;
+}
+
 /** Deterministic shard for a user: FNV-1a over the id, mod the shard count. */
 export function shardFor(userId: string, shards = HISTOGRAM_SHARDS): number {
   let h = 0x811c9dc5;
