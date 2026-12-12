@@ -1,4 +1,4 @@
-import { canReconcile, type SendAnswer } from "@shared/lib/answers/outboxCore";
+import { canReconcile, type SendBatch } from "@shared/lib/answers/outboxCore";
 import { reconcileFromDrain } from "@shared/lib/quiz/progress";
 
 import { currentHandle, currentSession } from "./account";
@@ -17,7 +17,7 @@ import { getProgress, updateProgress } from "./progress";
  * handle known when it resolves, which a first sign-in can have learned since.
  */
 export async function drainAndReconcile(
-  send: SendAnswer,
+  send: SendBatch,
   account: string | null = currentHandle(),
 ): Promise<void> {
   const session = currentSession();

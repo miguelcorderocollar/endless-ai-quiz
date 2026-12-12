@@ -30,8 +30,8 @@ const SIGN_IN_FLOW = new Set(["app/account.tsx"]);
 const IMPERATIVE_ALLOW: Record<string, number> = {
   "lib/account.ts": 8, // sign-in sync (ensureProfile, me, claimProgress, myStats, myCompleted), rename, reset
   "lib/useProfileData.ts": 1, // ensureStats
-  "lib/recordAnswer.ts": 1, // answer (outbox drain), only with a client from a signed-in screen
-  "components/SyncStatus.tsx": 1, // answer (outbox drain)
+  "lib/recordAnswer.ts": 1, // submitBatch (outbox drain), only with a client from a signed-in screen
+  "components/SyncStatus.tsx": 1, // submitBatch (outbox drain)
 };
 
 const GUARD = /,\s*isAuthenticated \? \{\} : "skip"\s*\)$/;

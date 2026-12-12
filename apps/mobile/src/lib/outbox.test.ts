@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { recordedAll, replyOf } from "@shared/lib/answers/batchFixtures";
 
 /**
  * The native outbox (#18 closing #17's half on Android). The rules under test
@@ -128,11 +129,11 @@ describe("drainOutbox on AsyncStorage", () => {
     enqueueAnswer(event({ eventId: "e3", at: 3 }));
 
     const sent: string[] = [];
-    const result = await drainOutbox(async (args) => {
-      if (args.eventId === "e2") throw new Error("offline");
-      sent.push(args.eventId);
-      return { ratingAfter: 1000 + sent.length * 10 };
-    }, "atlas");
+    const result = await drainOutbox(async (items) => {
+      if (items.some((i) => i.eventId === "e2")) throw new Error("offline");
+      sent.push(...items.map((i) => i.eventId));
+      return recordedAll(items, 1000 + sent.length * 10);
+    }, "atlas", 1);
 
     expect(sent).toEqual(["e1"]);
     expect(result).toEqual({ sent: 1, lastRating: 1010, lastServerAnswered: null, maxAt: 1 });
@@ -150,18 +151,23 @@ describe("drainOutbox on AsyncStorage", () => {
 
   it("persists removal of a permanent rejection and sends the next event", async () => {
     const { drainOutbox, enqueueAnswer, getOutboxSnapshot } = await load();
-    const { ConvexError } = await import("convex/values");
     enqueueAnswer(event({ eventId: "bad", at: 1 }));
     enqueueAnswer(event({ eventId: "ok", at: 2 }));
-    const attempts: string[] = [];
-    const result = await drainOutbox(async ({ eventId }) => {
-      attempts.push(eventId);
-      if (eventId === "bad") throw new ConvexError("Unknown question.");
+    const attempts: string[][] = [];
+    const result = await drainOutbox(async (items) => {
+      attempts.push(items.map((i) => i.eventId));
       // A new event must survive removal based on the drain snapshot.
       enqueueAnswer(event({ eventId: "new", at: 3 }));
-      return { ratingAfter: 1010 };
+      return replyOf(
+        [
+          { status: "rejected", eventId: "bad", reason: "unknown_question" },
+          { status: "recorded", eventId: "ok", ratingAfter: 1010 },
+        ],
+        1010,
+      );
     }, "atlas");
-    expect(attempts).toEqual(["bad", "ok"]);
+    // One call carries both; the rejected answer does not block the one behind it.
+    expect(attempts).toEqual([["bad", "ok"]]);
     expect(result).toEqual({ sent: 1, lastRating: 1010, lastServerAnswered: null, maxAt: 2 });
     expect(getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual(["new"]);
     const reloaded = await load();
@@ -170,15 +176,55 @@ describe("drainOutbox on AsyncStorage", () => {
     ]);
   });
 
+  it("30 answers queued offline go out as 3 calls on reconnect, in order (#110)", async () => {
+    const { drainOutbox, enqueueAnswer, getOutboxSnapshot } = await load();
+    for (let i = 1; i <= 30; i += 1) enqueueAnswer(event({ eventId: `e${i}`, at: i }));
+
+    // Airplane mode: the first call fails, nothing leaves the queue.
+    const offline = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    await drainOutbox(offline, "atlas");
+    expect(offline).toHaveBeenCalledTimes(1);
+    expect(getOutboxSnapshot().pending).toHaveLength(30);
+
+    // Reconnect.
+    const batches: string[][] = [];
+    const online = vi.fn(async (items: { eventId: string }[]) => {
+      batches.push(items.map((i) => i.eventId));
+      return recordedAll(items, 1000 + batches.length, batches.length * 10);
+    });
+    const result = await drainOutbox(online, "atlas");
+    expect(batches.map((b) => b.length)).toEqual([10, 10, 10]);
+    expect(batches.flat()).toEqual(Array.from({ length: 30 }, (_, i) => `e${i + 1}`));
+    expect(result).toMatchObject({ sent: 30, lastRating: 1003, lastServerAnswered: 30, maxAt: 30 });
+    expect(getOutboxSnapshot().pending).toEqual([]);
+  });
+
+  it("a rate-limited tail stays queued in order with a deadline, and the head leaves", async () => {
+    const { drainOutbox, enqueueAnswer, getOutboxSnapshot } = await load();
+    for (let i = 1; i <= 5; i += 1) enqueueAnswer(event({ eventId: `e${i}`, at: i }));
+    const before = Date.now();
+    await drainOutbox(async (items) => replyOf(
+      items.map(({ eventId }, i) => i < 2
+        ? { status: "recorded", eventId, ratingAfter: 1010 }
+        : { status: "rate_limited", eventId, retryAfter: 5000 }),
+      1010, 2,
+    ), "atlas");
+    const state = getOutboxSnapshot();
+    expect(state.pending.map((e) => e.eventId)).toEqual(["e3", "e4", "e5"]);
+    expect(state.retryAt).toBeGreaterThanOrEqual(before + 5000);
+  });
+
   it("leaves another account's events parked rather than forging its history", async () => {
     const { drainOutbox, enqueueAnswer, getOutboxSnapshot } = await load();
     enqueueAnswer(event({ eventId: "theirs", account: "bruno", at: 1 }));
     enqueueAnswer(event({ eventId: "ours", account: "atlas", at: 2 }));
 
     const sent: string[] = [];
-    await drainOutbox(async (args) => {
-      sent.push(args.eventId);
-      return { ratingAfter: 1000 };
+    await drainOutbox(async (items) => {
+      sent.push(...items.map((i) => i.eventId));
+      return recordedAll(items, 1000);
     }, "atlas");
 
     expect(sent).toEqual(["ours"]);
@@ -195,9 +241,9 @@ describe("drainOutbox on AsyncStorage", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const draining = drainOutbox(async () => {
+    const draining = drainOutbox(async (items) => {
       await gate;
-      return { ratingAfter: 1010 };
+      return recordedAll(items, 1010);
     }, "atlas");
 
     // The player answers again while the first send is still open.
@@ -227,11 +273,11 @@ describe("drainOutbox on AsyncStorage", () => {
     enqueueAnswer(event({ eventId: "e2", at: 2 }));
 
     const sent: string[] = [];
-    const result = await drainOutbox(async (args) => {
-      sent.push(args.eventId);
-      if (args.eventId === "e1") clearOutbox();
-      return { ratingAfter: 1000 };
-    }, "atlas");
+    const result = await drainOutbox(async (items) => {
+      sent.push(...items.map((i) => i.eventId));
+      if (items.some((i) => i.eventId === "e1")) clearOutbox();
+      return recordedAll(items, 1000);
+    }, "atlas", 1);
 
     expect(sent).toEqual(["e1"]);
     expect(result.sent).toBe(1);
@@ -251,7 +297,7 @@ it("retries a quota-retained queue on its deadline without another answer, and c
   enqueueAnswer(event({ eventId: "q2" }));
   const send = vi.fn()
     .mockRejectedValueOnce(new ConvexError({ kind: "RateLimited", retryAfter: 500 }))
-    .mockResolvedValue({ ratingAfter: 1010 });
+    .mockImplementation(async (items: { eventId: string }[]) => recordedAll(items, 1010));
   const flush = () => drainOutbox(send, "atlas");
   const stop = watchOutboxRetries(subscribeOutbox, getOutboxSnapshot, flush);
   await flush();
@@ -260,7 +306,7 @@ it("retries a quota-retained queue on its deadline without another answer, and c
   await vi.advanceTimersByTimeAsync(499);
   expect(send).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(1);
-  expect(send).toHaveBeenCalledTimes(3);
+  expect(send).toHaveBeenCalledTimes(2);
   expect(getOutboxSnapshot().pending).toHaveLength(0);
   expect(getOutboxSnapshot().retryAt).toBeUndefined();
   enqueueAnswer(event({ eventId: "cancelled" }));
@@ -277,20 +323,21 @@ it("retries a quota-retained queue on its deadline without another answer, and c
 });
 
 describe("drainOutbox reports the server count (#215)", () => {
-  it("returns the count from the last send, counting a dropped event as nothing", async () => {
+  it("returns the count after the last batch, counting a dropped event as nothing", async () => {
     const { drainOutbox, enqueueAnswer } = await load();
-    const { ConvexError } = await import("convex/values");
     enqueueAnswer(event({ eventId: "a", at: 1 }));
     enqueueAnswer(event({ eventId: "bad", at: 2 }));
     enqueueAnswer(event({ eventId: "b", at: 3 }));
-    let n = 10; // the server had scored 10 before this drain
-    const result = await drainOutbox(async ({ eventId }) => {
-      if (eventId === "bad") throw new ConvexError("Unknown question.");
-      n += 1;
-      return { ratingAfter: 1000 + n, serverAnswered: n };
-    }, "atlas");
+    const result = await drainOutbox(async () => replyOf(
+      [
+        { status: "recorded", eventId: "a", ratingAfter: 1011 },
+        { status: "rejected", eventId: "bad", reason: "unknown_question" },
+        { status: "recorded", eventId: "b", ratingAfter: 1012 },
+      ],
+      1012,
+      12, // the server had scored 10 before this drain
+    ), "atlas");
     // The device counted all three locally; the server scored two.
     expect(result).toMatchObject({ sent: 2, lastRating: 1012, lastServerAnswered: 12 });
   });
 });
-

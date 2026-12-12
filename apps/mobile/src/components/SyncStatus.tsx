@@ -5,6 +5,7 @@ import { StyleSheet, Text } from "react-native";
 
 import { api } from "@convex/_generated/api";
 import { syncOnSignIn } from "@/lib/account";
+import { flushOnBackground } from "@/lib/backgroundFlush";
 import { drainAndReconcile } from "@/lib/drainReconcile";
 import { convexClient } from "@/lib/backend";
 import {
@@ -26,8 +27,10 @@ import { label } from "@/theme";
  * counterpart): two exports for two reasons.
  *
  * `OutboxFlusher` renders nothing and keeps the outbox draining for as long as
- * the app is open: on mount, when the network returns mid-session, and when the
- * auth state settles after a sign-in. It lives in the root layout rather than a
+ * the app is open: on mount, when the network returns mid-session, when the
+ * auth state settles after a sign-in, and when the app leaves the foreground
+ * (#110: answers go in batches, so the ones short of a full batch wait for
+ * this). It lives in the root layout rather than a
  * screen: a phone moves between four screens and the queue has to survive all
  * of them. A drain against an empty queue is a no-op, so re-running is free.
  */
@@ -47,12 +50,16 @@ export function OutboxFlusher() {
   useEffect(() => {
     if (!isAuthenticated || !network.online || !client) return;
     const flush = () => drainAndReconcile(
-      (args) => client.mutation(api.answers.answer, args),
+      (items) => client.mutation(api.answers.submitBatch, { items }),
       readProfileCache()?.handle ?? null,
     );
     const stop = watchOutboxRetries(subscribeOutbox, getOutboxSnapshot, flush);
     void flush();
-    return stop;
+    const stopBackground = flushOnBackground(flush);
+    return () => {
+      stop();
+      stopBackground();
+    };
   }, [isAuthenticated, network.online, client]);
 
   return null;

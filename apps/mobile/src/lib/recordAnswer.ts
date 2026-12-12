@@ -4,10 +4,10 @@ import { progressAfter, type SessionState } from "@shared/lib/quiz/session";
 
 import { currentHandle } from "./account";
 import { drainAndReconcile } from "./drainReconcile";
-import { enqueueAnswer, newEventId } from "./outbox";
+import { enqueueAnswer, newEventId, shouldFlushOnAnswer } from "./outbox";
 import { getProgress, updateProgress } from "./progress";
 
-/** The part of the Convex client a pick needs: the one mutation. */
+/** The part of the Convex client a pick needs: the batch mutation. */
 export type AnswerClient = Pick<ConvexReactClient, "mutation">;
 
 /**
@@ -21,9 +21,11 @@ export type AnswerClient = Pick<ConvexReactClient, "mutation">;
  * 3. Signed in (`client` is not null), the server is truth for Elo and re-grades
  *    every pick (invariant 4). Every answer goes through the outbox, live ones
  *    too: a failed mutation is indistinguishable from one whose response was
- *    lost, and only the exact `eventId` dedupe tells them apart on replay. Then
- *    the queue is drained and the local rating and count reconciled to the
- *    server's (`drainAndReconcile`, #215 and #217).
+ *    lost, and only the exact `eventId` dedupe tells them apart on replay. The
+ *    queue is sent in batches (#110): once a full batch is waiting it is
+ *    drained and the local rating and count reconciled to the server's
+ *    (`drainAndReconcile`, #215 and #217). Fewer wait for the app going to the
+ *    background, a reconnect or a launch (`OutboxFlusher`).
  *
  * A guest stays local-only: `client` is touched only when `isAuthenticated`, so
  * a guest makes no Convex call (#222) even if the caller holds a client. The
@@ -62,7 +64,9 @@ export function recordAnswer({
       account,
       at: now,
     });
-    void drainAndReconcile((args) => client.mutation(api.answers.answer, args), account);
+    if (shouldFlushOnAnswer(account, now)) {
+      void drainAndReconcile((items) => client.mutation(api.answers.submitBatch, { items }), account);
+    }
   }
   return true;
 }
