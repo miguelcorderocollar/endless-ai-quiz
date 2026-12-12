@@ -1,15 +1,6 @@
+import { api } from "@convex/_generated/api";
 import type { ConvexReactClient } from "convex/react";
 
-import {
-  answer as answerRef,
-  claimProgress as claimProgressRef,
-  ensureProfile as ensureProfileRef,
-  me as meRef,
-  myCompleted as myCompletedRef,
-  myStats as myStatsRef,
-  resetProgress as resetProgressRef,
-  setDisplayName as setDisplayNameRef,
-} from "./api";
 import {
   clearProfileCache,
   readProfileCache,
@@ -19,6 +10,7 @@ import { clearStatsCaches } from "./statsCache";
 import { STARTING_ELO } from "@shared/lib/quiz/elo";
 import { serverCountOf } from "@shared/lib/quiz/progress";
 
+import type { Profile } from "./apiTypes";
 import { getProgress, updateProgress } from "./progress";
 
 /**
@@ -71,7 +63,7 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
   const local = getProgress();
 
   try {
-    await client.mutation(ensureProfileRef, {});
+    await client.mutation(api.users.ensureProfile, {});
   } catch {
     // A missing profile row is not fatal; claim will reject and we keep local.
   }
@@ -81,14 +73,14 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
   // account's (or nobody's) until the first profile visit — an answer given
   // right after signing in as somebody else would drain under the wrong tag.
   try {
-    const identity = await client.query(meRef, {});
+    const identity = await client.query(api.users.me, {});
     if (identity) rememberProfile(identity);
   } catch {
     /* best-effort: the stale cache stands */
   }
 
   try {
-    const result = await client.mutation(claimProgressRef, {
+    const result = await client.mutation(api.users.claimProgress, {
       rating: local.rating,
       answered: local.answered,
       correct: local.correct,
@@ -107,7 +99,7 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
       // with placement K (#120). Take that rating and the server's own count
       // (0 for a seeded account), so optimistic answers use the same K as the
       // server and the number does not snap after a drain (#215).
-      const stats = await client.query(myStatsRef, {});
+      const stats = await client.query(api.answers.myStats, {});
       if (stats) {
         updateProgress({
           ...getProgress(),
@@ -120,8 +112,8 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
 
     // Existing account: the server is truth, so overwrite the device cache.
     const [stats, completed] = await Promise.all([
-      client.query(myStatsRef, {}),
-      client.query(myCompletedRef, {}),
+      client.query(api.answers.myStats, {}),
+      client.query(api.answers.myCompleted, {}),
     ]);
     if (stats) {
       updateProgress({
@@ -150,12 +142,7 @@ export async function syncOnSignIn(client: ConvexReactClient): Promise<void> {
  * unique, so an event tagged with one could be attributed to the wrong player.
  * Display names are non-unique and editable, so they are not identity here.
  */
-export function rememberProfile(profile: {
-  handle: string | null;
-  displayName: string | null;
-  role: string;
-  isAnonymous: boolean;
-}): void {
+export function rememberProfile(profile: Profile): void {
   writeProfileCache(profile);
 }
 
@@ -180,7 +167,7 @@ export async function saveDisplayName(
   client: ConvexReactClient,
   displayName: string,
 ): Promise<void> {
-  await client.mutation(setDisplayNameRef, { displayName });
+  await client.mutation(api.users.setDisplayName, { displayName });
   const cached = readProfileCache();
   if (cached) writeProfileCache({ ...cached, displayName: displayName.trim() });
 }
@@ -196,5 +183,5 @@ export async function saveDisplayName(
  * both places double-notifies every subscriber for no reason.
  */
 export async function resetProgress(client: ConvexReactClient): Promise<void> {
-  await client.mutation(resetProgressRef, {});
+  await client.mutation(api.users.resetProgress, {});
 }

@@ -69,8 +69,14 @@ export function refusedHookUses(source: string): string[] {
   return found;
 }
 
+/**
+ * Every imperative call, whatever it is given. Since #183 the first argument is
+ * the generated `api.module.fn`, but the count does not depend on that spelling:
+ * a call that passes a variable or a hand-made reference is counted too, so it
+ * fails until reviewed like any other.
+ */
 export function imperativeCalls(source: string): number {
-  return [...source.matchAll(/\.(query|mutation|action)\(\s*\w+Ref\b/g)].length;
+  return [...source.matchAll(/\.(query|mutation|action)\(/g)].length;
 }
 
 describe("guest makes no Convex call in the app (#222)", () => {
@@ -113,7 +119,19 @@ describe("guest makes no Convex call in the app (#222)", () => {
     expect(refusedHookUses("const c = useConvex();")).toEqual(["useConvex"]);
   });
 
-  it("counts imperative calls", () => {
-    expect(imperativeCalls("client.mutation(answerRef, a); client.query(meRef, {})")).toBe(2);
+  it("counts imperative calls on the generated api, and any other first argument", () => {
+    expect(
+      imperativeCalls("client.mutation(api.answers.answer, a); client.query(api.users.me, {})"),
+    ).toBe(2);
+    expect(imperativeCalls("client.mutation(\n  api.answers.answer,\n  a)")).toBe(1);
+    expect(imperativeCalls("client.action(ref, a); c.query(someFn)")).toBe(2);
+    expect(imperativeCalls("useQuery(api.users.me, isAuthenticated ? {} : \"skip\")")).toBe(0);
+  });
+
+  it("calls the generated api, never a hand-written reference (#183)", () => {
+    for (const [file, source] of sources) {
+      expect(source, file).not.toMatch(/\bmakeFunctionReference\b/);
+      expect(source, file).not.toMatch(/\b(?:from|import)\s*\(?\s*["'](?:\.\/|@\/lib\/)api["']/);
+    }
   });
 });

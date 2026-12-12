@@ -185,10 +185,7 @@ Each of these was a real gap. What follows is what replaced it, because the
 
 ## The one place this could still drift
 
-`apps/mobile/src/lib/api.ts` declares the Convex calls client-side instead of
-importing the generated `api`, because the generated types drag in the whole
-Node backend and Expo types `process.env` for a client. Adding a server function
-means adding it there too, and nothing but `npm run validate` and a device will
-tell you if you forget. The comment in that file spells out the trade; if the app
-grows another dozen calls, the right fix is a shared declaration both sides
-generate from, not more care.
+Nothing in the Convex calls, since #183: the app imports the generated `api`
+(`@convex/_generated/api`) and derives the result types it stores with
+`FunctionReturnType`, so a server function or `returns` change is a type error
+in `npm --prefix apps/mobile run typecheck`. The README has the details.

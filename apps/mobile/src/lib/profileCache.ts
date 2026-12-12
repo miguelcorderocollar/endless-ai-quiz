@@ -1,5 +1,6 @@
 import type { Question } from "@shared/lib/questions/schema";
 
+import type { Profile } from "./apiTypes";
 import { createPersistedStore } from "./persistedStore";
 
 /**
@@ -13,12 +14,7 @@ import { createPersistedStore } from "./persistedStore";
  * identity (the masthead, and the outbox's drain attribution). Category counts
  * need no cache: they come from the bundled bank (#222). Null means "nothing cached yet", never a wrong zero.
  */
-export type CachedProfile = {
-  displayName: string | null;
-  handle: string | null;
-  role: string;
-  isAnonymous: boolean;
-};
+export type CachedProfile = Profile;
 
 function nonEmptyArray<T>(value: unknown): T[] | null {
   return Array.isArray(value) && value.length > 0 ? (value as T[]) : null;
@@ -30,7 +26,7 @@ function sanitizeProfile(value: unknown): CachedProfile | null {
   return {
     displayName: typeof raw.displayName === "string" ? raw.displayName : null,
     handle: typeof raw.handle === "string" ? raw.handle : null,
-    role: typeof raw.role === "string" ? raw.role : "user",
+    role: raw.role === "admin" ? "admin" : "user",
     isAnonymous: raw.isAnonymous === true,
   };
 }

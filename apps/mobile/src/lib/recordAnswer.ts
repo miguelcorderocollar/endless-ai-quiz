@@ -1,8 +1,8 @@
+import { api } from "@convex/_generated/api";
 import type { ConvexReactClient } from "convex/react";
 import { progressAfter, type SessionState } from "@shared/lib/quiz/session";
 
 import { currentHandle } from "./account";
-import { answer as answerRef } from "./api";
 import { drainAndReconcile } from "./drainReconcile";
 import { enqueueAnswer, newEventId } from "./outbox";
 import { getProgress, updateProgress } from "./progress";
@@ -62,7 +62,7 @@ export function recordAnswer({
       account,
       at: now,
     });
-    void drainAndReconcile((args) => client.mutation(answerRef, args), account);
+    void drainAndReconcile((args) => client.mutation(api.answers.answer, args), account);
   }
   return true;
 }

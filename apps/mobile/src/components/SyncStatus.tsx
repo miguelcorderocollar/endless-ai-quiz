@@ -3,7 +3,7 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { StyleSheet, Text } from "react-native";
 
-import { answer as answerRef, me as meRef } from "@/lib/api";
+import { api } from "@convex/_generated/api";
 import { syncOnSignIn } from "@/lib/account";
 import { drainAndReconcile } from "@/lib/drainReconcile";
 import { convexClient } from "@/lib/backend";
@@ -47,7 +47,7 @@ export function OutboxFlusher() {
   useEffect(() => {
     if (!isAuthenticated || !network.online || !client) return;
     const flush = () => drainAndReconcile(
-      (args) => client.mutation(answerRef, args),
+      (args) => client.mutation(api.answers.answer, args),
       readProfileCache()?.handle ?? null,
     );
     const stop = watchOutboxRetries(subscribeOutbox, getOutboxSnapshot, flush);
@@ -77,7 +77,7 @@ export function OutboxFlusher() {
 export function ClaimOnSignIn() {
   const { isAuthenticated } = useConvexAuth();
   const client = convexClient();
-  const identity = useQuery(meRef, isAuthenticated ? {} : "skip");
+  const identity = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   const claimedFor = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {

@@ -1,19 +1,10 @@
+import { api } from "@convex/_generated/api";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import type { Question } from "@shared/lib/questions/schema";
 
 import { rememberProfile } from "./account";
-import {
-  ensureStats as ensureStatsRef,
-  history as historyRef,
-  list as listRef,
-  me as meRef,
-  myCompleted as myCompletedRef,
-  myRecent as myRecentRef,
-  myStats as myStatsRef,
-  population as populationRef,
-} from "./api";
 import { convexClient } from "./backend";
 import { toQuestions } from "./bank";
 import { localBank } from "./localBank";
@@ -65,14 +56,14 @@ export function useProfileData() {
   ).online;
   const offline = !online;
 
-  const identity = useQuery(meRef, isAuthenticated ? {} : "skip");
-  const stats = useQuery(myStatsRef, isAuthenticated ? {} : "skip");
-  const completed = useQuery(myCompletedRef, isAuthenticated ? {} : "skip");
-  const liveHistory = useQuery(historyRef, isAuthenticated ? {} : "skip");
-  const livePopulation = useQuery(populationRef, isAuthenticated ? {} : "skip");
-  const bank = useQuery(listRef, isAuthenticated ? {} : "skip");
+  const identity = useQuery(api.users.me, isAuthenticated ? {} : "skip");
+  const stats = useQuery(api.answers.myStats, isAuthenticated ? {} : "skip");
+  const completed = useQuery(api.answers.myCompleted, isAuthenticated ? {} : "skip");
+  const liveHistory = useQuery(api.stats.history, isAuthenticated ? {} : "skip");
+  const livePopulation = useQuery(api.stats.population, isAuthenticated ? {} : "skip");
+  const bank = useQuery(api.questions.list, isAuthenticated ? {} : "skip");
   // The server's recent attempts (newest first, capped at 100 by the query).
-  const recent = useQuery(myRecentRef, isAuthenticated ? {} : "skip");
+  const recent = useQuery(api.answers.myRecent, isAuthenticated ? {} : "skip");
 
   // Stale-while-revalidate for the two chart queries: the mirrors paint on
   // the first frame so a revisit never goes black-then-chart, and the live
@@ -104,7 +95,7 @@ export function useProfileData() {
   // never shows device-only totals while authenticated.
   useEffect(() => {
     if (isAuthenticated && stats === null && client) {
-      void client.mutation(ensureStatsRef, {}).catch(() => {});
+      void client.mutation(api.answers.ensureStats, {}).catch(() => {});
     }
   }, [isAuthenticated, stats, client]);
 

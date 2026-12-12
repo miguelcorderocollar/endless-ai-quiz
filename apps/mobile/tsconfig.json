@@ -5,7 +5,8 @@
     "noUncheckedIndexedAccess": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@shared/*": ["../../src/*"]
+      "@shared/*": ["../../src/*"],
+      "@convex/*": ["../../convex/*"]
     }
   },
   "include": [
