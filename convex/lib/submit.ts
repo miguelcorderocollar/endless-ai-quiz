@@ -7,7 +7,7 @@ import {
   type CategoryCount, beforeReset, emptyFold, foldAnswer, foldEvents, historyStart, roundDelta, statsFromFold, userEvents,
 } from "./history";
 import { type QuestionOutcome, recordQuestionOutcomes } from "./questionStats";
-import { type ScoredAnswer, moveInHistogram, recordProgress, slotFor } from "./rollups";
+import { HISTOGRAM_MIN_ANSWERS, type ScoredAnswer, moveInHistogram, recordProgress, slotFor } from "./rollups";
 import { grade } from "../../src/lib/quiz/core";
 import { STARTING_ELO, scoreAnswer } from "../../src/lib/quiz/elo";
 import { serverCountOf } from "../../src/lib/quiz/progress";
@@ -299,6 +299,10 @@ export async function submitAnswers(
     const { question } = p;
     const { correct } = grade(question, item.picked);
     const ratingBefore = rating;
+    // A newcomer's rating is a placement guess (start 1000, K up to 224), not a
+    // measure of skill, so their answers do not move a question (#33). The bar is
+    // the histogram's: the player's server-scored count before this answer.
+    const placed = count >= HISTOGRAM_MIN_ANSWERS;
     ({ rating } = scoreAnswer(ratingBefore, question.difficulty, correct, count));
     count += 1;
     await ctx.db.insert("answerEvents", {
@@ -307,7 +311,7 @@ export async function submitAnswers(
       ...(item.eventId ? { eventId: item.eventId } : {}),
     });
     recorded.push({ correct, category: question.category, ratingAfter: rating });
-    outcomes.push({ questionId: question.questionId, difficulty: question.difficulty, correct, playerRating: ratingBefore });
+    if (placed) outcomes.push({ questionId: question.questionId, difficulty: question.difficulty, correct, playerRating: ratingBefore });
     scored.push({
       questionId: question.questionId, correct, at: clampAt(item.answeredAt, now), ratingAfter: rating,
       ...(item.eventId ? { eventId: item.eventId } : {}),
@@ -322,7 +326,7 @@ export async function submitAnswers(
     const stats = await writeStats(ctx, userId, base, recorded, now);
     const progress = await recordProgress(ctx, userId, scored, now);
     await moveInHistogram(ctx, progress, slotFor(userId, stats), now);
-    // The questions' own ratings (#33): one read and one write per touched question.
+    // The questions' own ratings (#33): one read and one write per touched question, from placed players only.
     await recordQuestionOutcomes(ctx, outcomes, now);
   }
   return { results, rating, serverAnswered: count };

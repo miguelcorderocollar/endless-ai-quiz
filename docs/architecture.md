@@ -249,9 +249,22 @@ against the first few answers and no answer ever moves it by more than 12.
 `submitBatch` (`convex/lib/questionStats.ts`) applies a batch in the same
 transaction, once per touched question: one read and one write each, however
 many answers the batch holds for it. Scoring and the draw still use the authored
-difficulty (`difficultyRating`); consuming this rating is the next step. Writes
-to one question serialise, which is fine at today's traffic; shard the doc by
-the same trick as `ratingHistogram` if a hot question starts to conflict.
+difficulty (`difficultyRating`); consuming this rating is the next step.
+
+*Only placed players move a question.* A newcomer's rating is a placement guess
+(start 1000, K up to 224), so a 1500-level newcomer would push an easy question
+down about ten times faster than a placed player. An answer moves
+`questionStats` only when the player's server-scored count before it is at least
+`HISTOGRAM_MIN_ANSWERS` (20, `convex/lib/rollups.ts`), the same bar as the
+rating histogram. The first 20 answers of an account (and of a reset account)
+still score the player, just not the question.
+
+*Hot docs.* Writes to one question's doc serialise (OCC), which is fine at
+today's traffic. Sharding does not carry over: an Elo rating is not a sum, so
+shards would drift into separate ratings. If `submitBatch` goes above about 5
+per second, or OCC warnings show up, write each placed outcome to a small queue
+table instead and have a cron fold the queue into `questionStats` per question,
+in order. That keeps shared hot docs off the answer path.
 
 **Placement (#66, #120).** A new player's rating is a guess, so the first
 answers should move it a lot and later ones should not. `kFactor(answered)` in

@@ -9,7 +9,7 @@ import type { MutationCtx } from "./_generated/server";
 import schema from "./schema";
 import { ANSWER_BUCKET_CAPACITY, rateLimiter } from "./rateLimits";
 import { RESET_BATCH } from "./lib/history";
-import { getProgress, readHistogram } from "./lib/rollups";
+import { HISTOGRAM_MIN_ANSWERS, getProgress, readHistogram } from "./lib/rollups";
 import { submitAnswers, type SubmitItem } from "./lib/submit";
 import { SUBMIT_BATCH_MAX } from "../src/lib/answers/outboxCore";
 import { STARTING_ELO, authoredQuestionRating, scoreAnswer, scoreQuestion } from "../src/lib/quiz/elo";
@@ -66,6 +66,16 @@ const statsOf = (t: Test, userId: Id<"users">) =>
   t.run((ctx) => ctx.db.query("userStats").withIndex("by_user", (q) => q.eq("userId", userId)).unique());
 const progressOf = (t: Test, userId: Id<"users">) => t.run((ctx) => getProgress(ctx, userId));
 const histogram = (t: Test) => t.run((ctx) => readHistogram(ctx));
+
+/** Gives a player a rollup that says they have answered `serverAnswered` questions, as a placed player has. */
+async function place(t: Test, userId: Id<"users">, serverAnswered = HISTOGRAM_MIN_ANSWERS) {
+  await t.run(async (ctx) => {
+    const row = await ctx.db.query("userStats").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
+    const fields = { rating: STARTING_ELO, answered: serverAnswered, serverAnswered };
+    if (row) await ctx.db.patch(row._id, fields);
+    else await ctx.db.insert("userStats", { userId, ...fields, correct: 0, streak: 0, bestStreak: 0, byCategory: [], updatedAt: 1 });
+  });
+}
 
 /** Spends the answer quota from the limiter, leaving `left` tokens (see hardening.test.ts). */
 async function spendAnswerQuota(t: Test, userId: Id<"users">, left: number, alreadySpent = 0) {
@@ -472,9 +482,12 @@ describe("a long history", () => {
     const long = await newUser();
     await insertHistory(t, long.userId, questionIds[0]!, 700);
     await long.authed.mutation(api.answers.ensureStats, {});
+    await place(t, userId, 700);
     for (const id of [userId, long.userId]) await measure(t, id, items(21, 3));
-    // Someone else has answered the measured questions, so both runs patch existing questionStats rows.
-    await measure(t, (await newUser()).userId, items(1, 10));
+    // Someone else (placed) has answered the measured questions, so both runs patch existing questionStats rows.
+    const third = await newUser();
+    await place(t, third.userId);
+    await measure(t, third.userId, items(1, 10));
 
     const small = await measure(t, userId, items(1, 10));
     const big = await measure(t, long.userId, items(1, 10));
@@ -498,7 +511,14 @@ describe("a long history", () => {
       expect(m.counts.componentCalls).toBe(1);
     }
     // The same cost for a long history as for a short one.
-    expect(big.counts).toEqual(small.counts);
+    // Placed players enter the histogram, whose bin move is the one cost that can differ
+    // with the rating (not the history), so it is set aside.
+    const { ratingHistogram: bigHist = 0, ...bigReads } = big.counts.readsByTable;
+    const { ratingHistogram: smallHist = 0, ...smallReads } = small.counts.readsByTable;
+    expect(bigReads).toEqual(smallReads);
+    expect(big.counts.reads - bigHist).toBe(small.counts.reads - smallHist);
+    expect(big.counts.questionStatsWrites).toBe(small.counts.questionStatsWrites);
+    expect(big.counts.componentCalls).toBe(small.counts.componentCalls);
   });
 });
 
@@ -630,6 +650,7 @@ describe("question ratings (#33)", () => {
 
   it("one batch updates each touched question once, however many answers it holds", async () => {
     const { t, userId } = await setup();
+    await place(t, userId);
     // Questions 1, 2 and 4 twice or more; 4's answers are wrong, 1 and 2 are right.
     const batch = [item(1, "a"), item(2, "b"), item(1, "c"), item(4, "d", { picked: "no" }), item(1, "e"), item(4, "f", { picked: "no" })];
     const m = await measure(t, userId, batch);
@@ -644,7 +665,8 @@ describe("question ratings (#33)", () => {
   });
 
   it("starts from the authored difficulty and applies the inverse update in order", async () => {
-    const { t, authed } = await setup();
+    const { t, authed, userId } = await setup();
+    await place(t, userId);
     // Question 1 has difficulty 2 (1 + 1 % 4).
     const out = await authed.mutation(api.answers.submitBatch, { items: [item(1, "a"), item(1, "b", { picked: "no" })] });
     const [first, second] = out.results as { ratingBefore: number }[];
@@ -657,8 +679,10 @@ describe("question ratings (#33)", () => {
   });
 
   it("accumulates across batches and users", async () => {
-    const { t, authed, newUser } = await setup();
+    const { t, authed, userId, newUser } = await setup();
     const other = await newUser();
+    await place(t, userId);
+    await place(t, other.userId);
     await authed.mutation(api.answers.submitBatch, { items: [item(1, "a")] });
     await other.authed.mutation(api.answers.submitBatch, { items: [item(1, "b", { picked: "no" })] });
     await authed.mutation(api.answers.submitBatch, { items: [item(1, "c")] });
@@ -667,9 +691,11 @@ describe("question ratings (#33)", () => {
   });
 
   it("a question everyone gets right sinks, and one everyone misses climbs", async () => {
-    const { t, authed, newUser } = await setup();
+    const { t, authed, userId, newUser } = await setup();
     const prior = authoredQuestionRating(2);
-    const players = await Promise.all([authed, ...(await Promise.all([1, 2, 3].map(newUser))).map((u) => u.authed)]);
+    const others = await Promise.all([1, 2, 3].map(newUser));
+    for (const id of [userId, ...others.map((u) => u.userId)]) await place(t, id);
+    const players = [authed, ...others.map((u) => u.authed)];
     for (let round = 0; round < 5; round++) {
       for (const [n, p] of players.entries()) {
         await p.mutation(api.answers.submitBatch, { items: [
@@ -683,7 +709,8 @@ describe("question ratings (#33)", () => {
   });
 
   it("the legacy answers:answer updates it as a one-item batch", async () => {
-    const { t, authed } = await setup();
+    const { t, authed, userId } = await setup();
+    await place(t, userId);
     await authed.mutation(api.answers.answer, { questionId: publicId(1), picked: "yes", eventId: "l1" });
     expect(await rowFor(t, 1)).toMatchObject({ attempts: 1, correct: 1 });
   });
@@ -691,6 +718,7 @@ describe("question ratings (#33)", () => {
   it("leaves it alone for a replay, a twin, a rejection and a rate-limited item", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const { t, authed, userId } = await setup();
+    await place(t, userId);
     await authed.mutation(api.answers.submitBatch, { items: [item(1, "a")] });
     const before = await statsRows(t);
     await spendAnswerQuota(t, userId, 0, 1);
@@ -706,7 +734,8 @@ describe("question ratings (#33)", () => {
   });
 
   it("holds aggregates only: no player id, and no read of one", async () => {
-    const { t, authed } = await setup();
+    const { t, authed, userId } = await setup();
+    await place(t, userId);
     await authed.mutation(api.answers.submitBatch, { items: items(1, 3) });
     for (const row of await statsRows(t)) {
       expect(Object.keys(row).sort()).toEqual(["_creationTime", "_id", "attempts", "correct", "questionId", "rating", "updatedAt"]);
@@ -719,5 +748,25 @@ describe("question ratings (#33)", () => {
     await insertHistory(t, long.userId, questionIds[0]!, 50);
     await long.authed.mutation(api.answers.submitBatch, { items: [item(1, "a")] });
     expect(await rowFor(t, 1)).toMatchObject({ attempts: 1 });
+  });
+
+  it("ignores a player under the placement bar and counts one at it", async () => {
+    const { t, authed, userId, newUser } = await setup();
+    // Unplaced: the first 20 answers (the count before each is 0 to 19) leave it alone.
+    for (let n = 0; n < HISTOGRAM_MIN_ANSWERS; n++) {
+      await authed.mutation(api.answers.submitBatch, { items: [item(1, `u${n}`)] });
+    }
+    expect(await statsRows(t)).toEqual([]);
+    expect(await statsOf(t, userId)).toMatchObject({ serverAnswered: HISTOGRAM_MIN_ANSWERS });
+    // The 21st is the first from a player with 20 answers behind them.
+    await authed.mutation(api.answers.submitBatch, { items: [item(1, "placed")] });
+    expect(await rowFor(t, 1)).toMatchObject({ attempts: 1, correct: 1 });
+
+    // The bar falls inside a batch: with 18 behind them, answers 19 and 20 are unplaced, 21 and 22 count.
+    const mid = await newUser();
+    await place(t, mid.userId, HISTOGRAM_MIN_ANSWERS - 2);
+    const out = await mid.authed.mutation(api.answers.submitBatch, { items: [item(2, "m1"), item(2, "m2"), item(2, "m3"), item(2, "m4")] });
+    expect(out.results.map((r) => r.status)).toEqual(Array(4).fill("recorded"));
+    expect(await rowFor(t, 2)).toMatchObject({ attempts: 2, correct: 2 });
   });
 });
