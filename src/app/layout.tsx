@@ -1,31 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans, Instrument_Serif } from "next/font/google";
 
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { EARLY_PROMPT_SCRIPT } from "@/lib/pwa/earlyPrompt";
+import { FONT_VARIABLES } from "./fonts";
 import "./globals.css";
-
-const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-plex-sans",
-  display: "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono",
-  display: "swap",
-});
-
-const instrument = Instrument_Serif({
-  subsets: ["latin"],
-  weight: ["400"],
-  style: ["normal", "italic"],
-  variable: "--font-instrument",
-  display: "swap",
-});
 
 /** Dev-only branding (#28): automatic via NODE_ENV, zero prod effect. */
 const isDev = process.env.NODE_ENV === "development";
@@ -68,7 +46,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-      <html lang="en" suppressHydrationWarning className={`${plexSans.variable} ${plexMono.variable} ${instrument.variable}`}>
+      <html lang="en" suppressHydrationWarning className={FONT_VARIABLES}>
       <head>
         {/* Catches `beforeinstallprompt` before hydration (lib/pwa/earlyPrompt.ts). */}
         <script dangerouslySetInnerHTML={{ __html: EARLY_PROMPT_SCRIPT }} />

@@ -17,7 +17,8 @@ export type AnswerClient = Pick<ConvexReactClient, "mutation">;
  * 1. Graded on the device, instantly (invariant 5): `progressAfter` is null when
  *    the state does not take the pick (already revealed), so a double tap scores
  *    once and this returns false.
- * 2. Local progress moves. No local streak: the server owns it, as on the web.
+ * 2. Local progress moves. `applyAnswer` keeps a local streak with the server's rule (#68);
+ *    a signed-in profile still shows the server's own.
  * 3. Signed in (`client` is not null), the server is truth for Elo and re-grades
  *    every pick (invariant 4). Every answer goes through the outbox, live ones
  *    too: a failed mutation is indistinguishable from one whose response was

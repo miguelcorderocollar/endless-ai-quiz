@@ -72,7 +72,8 @@ describe("progress on hydrate", () => {
       rating: 1000,
       answered: 0,
       correct: 0,
-      streak: 1,
+      streak: 0,
+      streakTracked: true,
       lastPlayed: "",
       completed: ["mod-0001"],
       recent: [],
@@ -87,7 +88,7 @@ describe("progress on hydrate", () => {
 
   it("fills in missing fields from a partial save", async () => {
     const parsed = await loaded({ rating: 1240, answered: 9 });
-    expect(parsed).toMatchObject({ rating: 1240, answered: 9, streak: 1, completed: [], recent: [] });
+    expect(parsed).toMatchObject({ rating: 1240, answered: 9, streak: 0, completed: [], recent: [] });
   });
 
   it("loads a save from before serverAnswered existed, unchanged (#215)", async () => {
@@ -101,7 +102,9 @@ describe("progress on hydrate", () => {
       recent: [{ id: "mod-0001", correct: true, at: 111 }],
     };
     const parsed = await loaded(old);
-    expect(parsed).toEqual(old);
+    // Unchanged but for the streak, which predates #68 and is rebuilt from
+    // the ring: one right answer at the end.
+    expect(parsed).toEqual({ ...old, streak: 1, streakTracked: true });
     expect("serverAnswered" in parsed).toBe(false);
   });
 

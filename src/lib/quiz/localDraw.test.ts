@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Question } from "../questions/schema";
 import { drawPage, nextQuestion, seededRandom } from "./core";
-import { bankHasQuestions, playableBank } from "./localDraw";
+import { bankHasQuestions, playableBank, restLeftOutside } from "./localDraw";
 
 function q(id: string, category: Question["category"] = "concepts"): Question {
   return {
@@ -76,5 +76,21 @@ describe("bankHasQuestions (#67)", () => {
   it("is false when the filter matches no question, so an empty category is told apart from a finished one", () => {
     expect(bankHasQuestions(bank, new Set(["labs"]))).toBe(false);
     expect(bankHasQuestions([], none)).toBe(false);
+  });
+});
+
+describe("restLeftOutside (#68)", () => {
+  const history = new Set(["history"]);
+
+  it("is true when the filter is done but other categories still have questions", () => {
+    expect(restLeftOutside(bank, history, ["c", "d"])).toBe(true);
+  });
+
+  it("is false when everything outside the filter is done as well", () => {
+    expect(restLeftOutside(bank, history, ["a", "b", "c", "d", "e"])).toBe(false);
+  });
+
+  it("is false without a filter: there is no outside", () => {
+    expect(restLeftOutside(bank, none, [])).toBe(false);
   });
 });

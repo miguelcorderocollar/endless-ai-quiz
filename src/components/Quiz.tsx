@@ -5,12 +5,11 @@ import { useEffect, useRef } from "react";
 import { sourceHref } from "@/lib/questions/source";
 import type { Question } from "@/lib/questions/schema";
 import { usePlaySession } from "@/lib/web/usePlaySession";
-import { ButtonLink } from "./Button";
 import { InstallBanner } from "./InstallPrompt";
 import { Masthead } from "./Masthead";
 import { OptionList } from "./OptionList";
 import { Reveal } from "./Reveal";
-import { StatusFrame } from "./StatusFrame";
+import { SpentFrame } from "./SpentFrame";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { useQuizKeyboard } from "./useQuizKeyboard";
 
@@ -21,14 +20,20 @@ import { useQuizKeyboard } from "./useQuizKeyboard";
  */
 export function Quiz({
   bank,
+  fullBank,
   initial,
   categories,
+  onPlayEverything,
 }: {
   /** Everything the run may draw: the local bank minus the done list (`playableBank`). */
   bank: Question[];
+  /** The whole loaded bank, so a spent run can tell a done filter from a done bank (#68). */
+  fullBank: readonly Question[];
   initial: Question;
-  /** Fun-mode filter (#12): stream stays inside these, Elo untouched. */
+  /** Fun-mode filter (#12): the stream stays inside these. Answers still move the local Elo. */
   categories: Set<Question["category"]>;
+  /** Clears a spent filter and plays the whole bank (#68). */
+  onPlayEverything: () => void;
 }) {
   const { state, shown, correct, progress, answer, next } = usePlaySession({
     bank,
@@ -59,15 +64,12 @@ export function Quiz({
       <Masthead progress={progress} />
 
       {exhausted ? (
-        <StatusFrame
+        <SpentFrame
           className="pt-6"
-          kicker="bank complete"
-          title="Every question, answered right"
-          action={
-            <ButtonLink href="/profile" className="mt-8 w-fit">
-              see your done list
-            </ButtonLink>
-          }
+          bank={fullBank}
+          categories={categories}
+          done={progress.completed}
+          onPlayEverything={onPlayEverything}
         />
       ) : (
         <main className="flex flex-1 flex-col pt-4">

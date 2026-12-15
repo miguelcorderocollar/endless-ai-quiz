@@ -36,6 +36,8 @@ export type SeedQuestion = {
   options: [string, string, string, string];
   answer: string;
   explanation: string;
+  /** Defaults to `concepts`. */
+  category?: Question["category"];
   source?:
     | { kind: "wikipedia"; title: string; label: string }
     | { kind: "url"; url: string; label: string }
@@ -79,7 +81,7 @@ export const CONVEX_URL_GLOB = "**/*";
 function question(row: SeedQuestion): Question {
   return {
     ...row,
-    category: "concepts",
+    category: row.category ?? "concepts",
     tags: [],
     difficulty: 3,
     answerAliases: [],
