@@ -91,7 +91,7 @@ const GoogleIdToken = ConvexCredentials<DataModel>({
       }
       throw cause;
     }
-    // No `emailVerified`: Convex Auth 0.0.96 would then link this Google
+    // No `emailVerified`: Convex Auth 0.0.100 would then link this Google
     // account to any existing user with the same verified email, and Google's
     // `email_verified` is only authoritative for Gmail and Workspace (`hd`)
     // addresses. Every Google `sub` is its own user. The role is set here, at
