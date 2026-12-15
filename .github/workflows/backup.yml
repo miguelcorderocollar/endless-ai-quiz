@@ -23,10 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -42,7 +42,7 @@ jobs:
       # the encrypted zip and the row-count manifest are ever uploaded.
       - name: Keep the encrypted snapshot for 14 days
         if: hashFiles('backup/*.gpg') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: convex-prod-backup-${{ github.run_id }}
           path: |

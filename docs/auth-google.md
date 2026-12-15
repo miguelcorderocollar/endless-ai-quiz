@@ -3,7 +3,7 @@
 Spike for [#112](https://github.com/miguelcorderocollar/endless-ai-quiz/issues/112),
 the riskiest step in [`architecture.md` § 5](architecture.md#5-google-sign-in-only).
 It decides how the Expo app (`apps/mobile`, SDK 57, React Native 0.86,
-`@convex-dev/auth` 0.0.96) signs in with Google on Android, and later on iOS.
+`@convex-dev/auth` 0.0.100) signs in with Google on Android, and later on iOS.
 [#113](https://github.com/miguelcorderocollar/endless-ai-quiz/issues/113) ships it.
 
 Status, 2026-12-11: the server side is built and tested in memory. The device
@@ -41,7 +41,7 @@ provider, `google-id-token`, which verifies it on the server.** This is option
 | Option | Verdict | Why |
 | --- | --- | --- |
 | (a) A Convex Auth flow that accepts a native token | **None exists.** | Convex Auth v1 (our `0.0.x`) has OAuth providers built on Auth.js, which are redirect flows ([Convex Auth: OAuth][cva-oauth], [Google][cva-google]). Convex Auth v2, now "the current stable release" ([Convex Auth v2][cv2]), has a Google method whose API is `startSignInWithGoogle({ redirectTo })` and `completeSignInWithGoogle({ code, state })`, with no client id, audience or nonce option ([v2 Google method][cv2-google]). Accepting a native `id_token` is an open request, convex-auth [#927][cva-927], with no maintainer reply yet. Apple's twin is [#916][cva-916], which a contributor says is tracked as a feature request. |
-| (b) Custom provider that verifies the ID token | **Chosen.** | It is the documented extension point in v1: `ConvexCredentials` with `authorize` returning `{ userId }`, and `createAccount` / `retrieveAccount` for the account row ([API reference: `ConvexCredentials`][cva-credentials], [`createAccount`][cva-server]; checked against `@convex-dev/auth` 0.0.96 in `node_modules`). Google lists exactly the checks to make ([Verify the Google ID token][google-verify]). Others did the same on 0.0.x: Shelvr's PR [#280][shelvr] (closed unmerged as stale, but the same design), and a #916 commenter reports "On 0.0.x a `ConvexCredentials` provider verifies the token". |
+| (b) Custom provider that verifies the ID token | **Chosen.** | It is the documented extension point in v1: `ConvexCredentials` with `authorize` returning `{ userId }`, and `createAccount` / `retrieveAccount` for the account row ([API reference: `ConvexCredentials`][cva-credentials], [`createAccount`][cva-server]; checked against `@convex-dev/auth` 0.0.100 in `node_modules`). Google lists exactly the checks to make ([Verify the Google ID token][google-verify]). Others did the same on 0.0.x: Shelvr's PR [#280][shelvr] (closed unmerged as stale, but the same design), and a #916 commenter reports "On 0.0.x a `ConvexCredentials` provider verifies the token". |
 | (c) Browser OAuth with a deep link | **Fallback only.** | Works with stock Convex Auth: `signIn("google", { redirectTo })` returns a URL on native, the app opens it with `WebBrowser.openAuthSessionAsync`, reads `code` from the `endlessai://` return URL and calls `signIn("google", { code })` ([Convex community thread][discord-rn-oauth]; the React Native tab in [Convex Auth: OAuth][cva-oauth]). The cost is a browser sheet instead of the OS account picker, a client secret on the server (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`), and a `redirect` callback that has to accept the app scheme, which is a common source of "Invalid redirectTo" errors ([thread][discord-redirect]). |
 | `expo-auth-session` Google provider | **Rejected.** | It is the same browser flow as (c), but it ends with the token on the device and none of it in Convex, so we would still need (b) to turn that token into a session. Expo's guide sends native apps to a native library instead ([Expo: Google authentication][expo-google]). |
 | Credential Manager called directly (a local Expo module) | **Kept as the upgrade path.** | `GetGoogleIdOption` with `setServerClientId(<web client id>)` and `setNonce(...)` is Google's current Android API ([Credential Manager: Sign in with Google][android-siwg]). It needs Kotlin in a local module, which Shelvr wrote for the same reason. The server needs no change to switch to it: the token has the same shape and audience. |
@@ -131,7 +131,7 @@ The in-memory test covers both.
   `convex/lib/googleIdToken.ts` encodes this rule, and the verifier returns `hd`
   and `emailAuthoritative`. The rule is used twice:
   - **Linking: none by email.** The provider does not pass `emailVerified`, so
-    Convex Auth 0.0.96 never links a Google sign-in to an existing user by email
+    Convex Auth 0.0.100 never links a Google sign-in to an existing user by email
     (`defaultCreateOrUpdateUser` in `server/implementation/users.js` links only
     on a verified email). Every Google `sub` is its own user. So a Google sign-in
     cannot land in a password account somebody registered with the victim's
@@ -355,6 +355,6 @@ source. Re-check them when doing the owner steps.
 - Expo †: [Using Google authentication][expo-google]
 - `@react-native-google-signin/google-signin` †: [Expo setup][rngs-expo], [Original][rngs-original], [Universal][rngs-universal], [Get config][rngs-config]
 - Google †: [Verify the Google ID token on your server side][google-verify], [Credential Manager: Sign in with Google][android-siwg]
-- Local: `@convex-dev/auth` 0.0.96 source in `node_modules`:
+- Local: `@convex-dev/auth` 0.0.100 source in `node_modules`:
   `server/implementation/mutations/createAccountFromCredentials.js` and
   `server/implementation/users.js`, for the account and linking rules
