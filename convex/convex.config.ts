@@ -8,6 +8,9 @@ import rateLimiter from "@convex-dev/rate-limiter/convex.config.js";
 const app = defineApp({
   env: {
     ADMIN_EMAILS: v.optional(v.string()),
+    // Native Google sign-in (#112): comma-separated OAuth client ids whose ID
+    // tokens are accepted. Unset means Google sign-in is off.
+    GOOGLE_ID_TOKEN_AUDIENCES: v.optional(v.string()),
   },
 });
 app.use(rateLimiter);

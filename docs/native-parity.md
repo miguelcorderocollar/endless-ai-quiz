@@ -16,10 +16,10 @@ Convex import it (architecture invariant 6):
 
 | Rule | Core function | Called by |
 | --- | --- | --- |
-| Which question next (no repeats, category filter, Elo-matched) | `nextQuestion`, `firstQuestion` | web `PlayQuiz.tsx` and the session reducer, native `index.tsx` |
-| The play session: pick, reveal, Next or exhausted, resume (#178) | `sessionReducer`, `restore`, `progressAfter`, `filterKey`, `type Phase` (`session.ts`) | web `src/lib/web/usePlaySession.ts`; native `index.tsx` runs `sessionReducer`, `progressAfter` and `filterKey` over the bundled bank (#106; `restore` is not used, a native run does not resume across screens) |
+| Which question next (no repeats, category filter, Elo-matched) | `nextQuestion`, `firstQuestion` | web `PlayQuiz.tsx` and the session reducer, native `lib/playRun.ts` and `lib/usePlaySession.ts` |
+| The play session: pick, reveal, Next or exhausted, resume (#178) | `sessionReducer`, `restore`, `progressAfter`, `filterKey`, `type Phase` (`session.ts`) | web `src/lib/web/usePlaySession.ts`; native `lib/usePlaySession.ts` runs `sessionReducer` and `pickedCorrect`, `lib/recordAnswer.ts` runs `progressAfter`, and `app/index.tsx` keys the run by `filterKey`, over the bundled bank (#106, #185; `restore` is not used, a native run does not resume across screens) |
 | A page of questions | `playableBank`, `firstQuestion`, `nextQuestion` (`drawPage` and `drawPageOf` remain the server's `questions:draw`) | the app's only draw: the bundled bank, no Convex call |
-| Is the pick right | `grade` | both screens, Convex `answers:reveal` and `answers:answer` |
+| Is the pick right | `grade` | both screens, Convex `answers:reveal` and `answers:submitBatch` (`answers:answer` stays for installed clients that predate it) |
 | Option order per presentation (#54) | `presentOptions(question, seed)`, `presentationSeed` | both screens. Web keeps the seed per session (`seedFor`, sessionStorage) so a reload keeps the order and keys 1-4/A-D follow it; native draws a seed each time a question is shown and keeps none, so a cold restart mid-question shows a new order (intended, not a parity gap) |
 | The progress update after an answer (Elo, counters, done list, recent) | `applyAnswer` | both screens |
 | The progress model: `SavedProgress`, `EMPTY_PROGRESS`, `RECENT_CAP`, `sanitizeProgress` (`progress.ts`) | — | web store `src/lib/progress.ts`, native store `apps/mobile/src/lib/progress.ts` |
@@ -69,27 +69,51 @@ Each of these was a real gap. What follows is what replaced it, because the
    takes `playableBank` (bank minus the done list, inside the filter) and
    `firstQuestion` from the shared core, like the web's `PlayQuiz`, and `sessionReducer` runs pick, reveal
    and Next, the same functions as the web. There is no Convex draw, so the quiz screen makes no Convex call and a cold
-   start offline shows a question at once. The rest of the app still queries
-   while signed out (`categories.tsx` counts, `profile.tsx` population and list),
-   so "guests make zero Convex calls" is not yet true of the app: that is #222.
+   start offline shows a question at once. The other screens follow (#222):
+   `categories.tsx` takes its counts (and a guest's accuracy bars) from the bundled bank through
+   `localCategoryRows`, like the web, and every `useQuery` in `apps/mobile/src/app` and `components`
+   is skipped while signed out (the profile's population and list included; a guest sees a
+   sign-in note on the "all players" tab until #119 caches a snapshot).
+   `src/lib/quiz/guestNoConvex.test.ts` scans the source for any `useQuery` without the auth skip
+   and any `useMutation`; `app/account.tsx`, the sign-in flow, is the one exemption.
+   **The Convex client stays, and a cold start opens no socket.** `ConvexAuthProvider` needs the
+   `ConvexReactClient` to sign in at all, so the client is created on every launch. In convex 1.49 its
+   constructor only stores options; the WebSocket opens lazily on first access to `sync`
+   (`convex/dist/esm/react/client.js`). Signed out, nothing reads `sync`: skipped queries never
+   `watchQuery`, `setAuth` runs only with a session, and with no stored token there is no call. So a
+   signed-out cold start opens no socket (checked with a stub WebSocket). The one remaining case is a
+   socket left open after an in-session sign-out, which sends nothing. Pending device check:
+   airplane mode, signed out, categories and profile show no errors.
    Signed in, a pick still goes through the outbox so the server re-grades it.
 2. **Queue answers and sync on reconnect.** The replay rules were the substantive
    part, and they are now shared rather than ported. `src/lib/answers/outboxCore.ts`
    owns ordering, the cap, sanitising, stop-at-first-failure, per-account
-   attribution and `shouldReconcile`; `apps/mobile/src/lib/outbox.ts` is the
+   attribution, batching and `shouldReconcile`; `apps/mobile/src/lib/outbox.ts` is the
    AsyncStorage adapter (the web's localStorage adapter went with #116). The two differ only in
    the two things that genuinely differ: reads are async (so the queue is a
    write-through mirror seeded once at startup) and there are no cross-tab syncs
    (one process, one module). The root layout holds the splash until the outbox
    has been read, because an answer enqueued into a not-yet-hydrated mirror is an
    answer that vanishes from both memory and disk.
+   Answers leave in batches (#110): `runDrain` sends the queue, oldest first, as
+   `answers:submitBatch` calls of `SUBMIT_BATCH_MAX` (25, #239: a 20-answer
+   session is one call). Per answer, `recorded` and `deduped` are delivered,
+   `rejected` is dropped and never retried, and `rate_limited` stays queued, in
+   order, with the retry deadline. A failed call parks its whole batch. The app
+   flushes when a full batch is queued (`shouldFlushNow`, read in
+   `recordAnswer`, skipped while a drain is sending or a deadline is pending),
+   when it leaves the foreground, on reconnect and on launch or sign-in
+   (`OutboxFlusher`). Fewer than a batch wait for one of those, so the server can
+   trail the device by up to 24 answers while the app is open. The web has no
+   outbox, so there is no tab-hidden flush. Pending device check: 60 answers in
+   airplane mode, then reconnect, show as 3 `submitBatch` calls (25, 25, 10) in the dev log.
 3. **Sync status in the masthead.** `apps/mobile/src/components/SyncStatus.tsx`
    was ported from the web's component, which #116 removed along with the web
    outbox (the web is guest-only and sends no answers). `OutboxFlusher` lives in
    the root layout rather than per route, because a phone moves between four screens and
    the queue has to outlive all of them. The `offline` half comes from NetInfo
    in a store shaped exactly like `src/lib/pwa/network.ts`.
-4. **Elo graph.** `EloChart` from the web's former `src/components/Stats.tsx`
+4. **Elo graph.** `EloChart` from the web's former `src/components/Stats.tsx` (native: `components/EloChart.tsx`)
    (removed with #116, the web is guest-only), redrawn in
    `react-native-svg` with the web's arithmetic intact: same four gridlines,
    same `CHART_MIN_SPAN` floor, same signal median — all three from the shared
@@ -102,15 +126,24 @@ Each of these was a real gap. What follows is what replaced it, because the
    arithmetic moved to `accuracyByCategory` in `src/lib/quiz/categoryAccuracy.ts`
    and both screens call it, so a category you have never answered is `null` on
    both — a dash against an empty bar, not a 0%.
-6. **Distribution and percentile.** Same component, same `population` query, same
+6. **Distribution and percentile.** Same component, same population read
+   (`stats:distribution`, the histogram doc, #64), same
    copy. It is only interesting once there is a population; it renders the
    "no rated players yet" branch honestly until then.
 7. **Done list as one ordered list.** `DoneList.tsx`, newest first, misses in red
    among the finished rows, capped at fifty and headed "latest answers". The
    ordering, the cap and the newest-wins verdict are `buildDoneList`'s in
    `src/lib/answers/doneList.ts`, shared rather than restated. The bank it
-   resolves ids against is the live `questions:list`, the AsyncStorage snapshot,
-   or the bundled bank — so the list works on a plane, which the web's does too.
+   resolves ids against is the bundled bank (#64: the profile no longer
+   subscribes to the server's list), so the list works on a plane, which the
+   web's does too. The done ids are the device's own list, replaced once per
+   session on sign-in from `progress:doneIds`, except when `myStats` says the
+   account's server count is the one the device's list was last known to match
+   (`doneSync.ts`, #239), in which case the read is skipped and the list the
+   device kept (plus the account's still-queued correct answers) stands. The
+   count is stored per account, follows the device's own drains while they
+   explain the server's count, and is forgotten on sign-out and on a reset. A
+   count that moved means another device played, so the list is read again.
 8. **Display name and the two things next to it.** The profile header carries
    the web's three actions: rename, reset, sign out, each behind a `Popup` —
    `Modal` on native, because a dialog that ignores the status bar and the
@@ -173,10 +206,7 @@ Each of these was a real gap. What follows is what replaced it, because the
 
 ## The one place this could still drift
 
-`apps/mobile/src/lib/api.ts` declares the Convex calls client-side instead of
-importing the generated `api`, because the generated types drag in the whole
-Node backend and Expo types `process.env` for a client. Adding a server function
-means adding it there too, and nothing but `npm run validate` and a device will
-tell you if you forget. The comment in that file spells out the trade; if the app
-grows another dozen calls, the right fix is a shared declaration both sides
-generate from, not more care.
+Nothing in the Convex calls, since #183: the app imports the generated `api`
+(`@convex/_generated/api`) and derives the result types it stores with
+`FunctionReturnType`, so a server function or `returns` change is a type error
+in `npm --prefix apps/mobile run typecheck`. The README has the details.

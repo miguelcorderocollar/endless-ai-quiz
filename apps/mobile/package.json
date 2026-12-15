@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "start": "expo start",
-    "android": "expo run:android",
+    "android": "APP_VARIANT=development expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
@@ -13,7 +13,9 @@
     "build:apk": "cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a",
     "build:apk:debug": "cd android && ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a",
     "install:apk": "adb install -r android/app/build/outputs/apk/release/app-release.apk",
-    "start:dev": "expo start --dev-client",
+    "start:dev": "APP_VARIANT=development expo start --dev-client",
+    "update:preview": "EXPO_UPDATE_TARGET=preview npx eas-cli update --channel preview --environment preview",
+    "update:production": "EXPO_UPDATE_TARGET=production npx eas-cli update --channel production --environment production",
     "lint": "eslint --config eslint.config.mjs --max-warnings 0 src"
   },
   "dependencies": {

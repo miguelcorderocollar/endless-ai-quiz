@@ -1,6 +1,6 @@
 /**
  * The rating histogram's geometry, shared by the server that builds it
- * (`convex/stats.ts`) and the native chart (`apps/mobile/src/components/Stats.tsx`).
+ * (`convex/lib/reads.ts`, `convex/lib/rollups.ts`) and the native chart (`apps/mobile/src/components/Stats.tsx`).
  * The web chart went with #116; the read-only leaderboard (#127) will reuse this.
  *
  * Three numbers and two rules that used to be restated in all three places:
@@ -44,6 +44,11 @@ export function bucketForRating(rating: number): number {
     HISTOGRAM_BINS - 1,
     Math.max(0, Math.floor((rating - HISTOGRAM_MIN) / HISTOGRAM_WIDTH)),
   );
+}
+
+/** The rating range `[low, high)` a bin covers. The inverse of `bucketForRating`. */
+export function bucketRange(bin: number): [number, number] {
+  return [HISTOGRAM_MIN + bin * HISTOGRAM_WIDTH, HISTOGRAM_MIN + (bin + 1) * HISTOGRAM_WIDTH];
 }
 
 /**

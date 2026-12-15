@@ -32,6 +32,57 @@ export function difficultyRating(difficulty: number): number {
 }
 
 /**
+ * The starting rating of a question, from its authored difficulty (#33): the
+ * prior that play then corrects. d1 to d5 map to 900, 1150, 1400, 1650, 1900,
+ * on the same scale as player ratings, so a new player (1000) is expected to
+ * get a d1 about 64% of the time and a d5 under 1%. This is the one place the
+ * mapping lives. It is deliberately not `difficultyRating`: scoring keeps using
+ * that until the draw and scoring consume the calibrated rating (a later issue).
+ */
+export function authoredQuestionRating(difficulty: number): number {
+  const clamped = Math.min(5, Math.max(1, Math.round(Number.isFinite(difficulty) ? difficulty : 3)));
+  return 900 + (clamped - 1) * 250;
+}
+
+/**
+ * K for a question's rating (#33), against the player's settled 24: a question
+ * faces many players, so one answer says less about it than about a player.
+ */
+export const QUESTION_K = 12;
+/**
+ * Attempts before a question's rating moves at full K. Below it the step ramps
+ * linearly (`(attempts + 1) / 30`), so the authored prior holds against a few
+ * early answers, which are often the same few players.
+ */
+export const QUESTION_ATTEMPTS_FLOOR = 30;
+
+/** K for a question that already has `attempts` recorded answers. */
+export function questionKFactor(attempts: number): number {
+  if (!Number.isFinite(attempts) || attempts < 0) return QUESTION_K;
+  return QUESTION_K * Math.min(1, (attempts + 1) / QUESTION_ATTEMPTS_FLOOR);
+}
+
+/**
+ * The inverse of `scoreAnswer`: the answer is a head to head in which the
+ * question "wins" when the player misses. A question everyone gets right is
+ * beaten every time and drifts down; one everyone misses drifts up. The move
+ * is `-K x (result - expected)` with `expected` the player's chance, so it is
+ * smaller when the outcome was predicted, and never exceeds `questionKFactor`
+ * for one answer. Unrounded, like every rating.
+ */
+export function scoreQuestion(
+  questionRating: number,
+  playerRating: number,
+  correct: boolean,
+  /** Answers the question already has. Omitted means settled (full K). */
+  attempts: number = Number.POSITIVE_INFINITY,
+): EloResult {
+  const expected = 1 / (1 + 10 ** ((questionRating - playerRating) / 400));
+  const delta = -questionKFactor(attempts) * ((correct ? 1 : 0) - expected);
+  return { expected, delta, rating: Math.max(MIN_ELO, questionRating + delta) };
+}
+
+/**
  * Ratings are stored and scored unrounded (#66); this is the one way to show
  * one. Anything the player reads (masthead, profile, the "you at" line) goes
  * through it, so the number on screen is the number `tierFor` judges.

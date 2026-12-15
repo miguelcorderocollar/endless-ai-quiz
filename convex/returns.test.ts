@@ -154,12 +154,12 @@ describe("question counts and the publish pipeline", () => {
       { ...fixture("con-r4"), source: { kind: "none" as const } },
     ];
     expect(await t.mutation(internal.questions.sync, { commit: "abc", questions: bank }))
-      .toEqual({ inserted: 1, updated: 2, unchanged: 1 });
+      .toEqual({ inserted: 1, updated: 2, unchanged: 1, keysWritten: 4 });
     expect(await t.mutation(internal.questions.sync, { questions: bank }))
-      .toEqual({ inserted: 0, updated: 0, unchanged: 4 });
+      .toEqual({ inserted: 0, updated: 0, unchanged: 4, keysWritten: 0 });
 
     expect(await t.mutation(internal.questions.prune, { keepIds: ["con-r1", "con-r4"] }))
-      .toEqual({ archived: 2 });
+      .toEqual({ archived: 2, keysArchived: 2 });
     expect(await t.mutation(internal.questions.purgeArchived, { ids: ["hst-r2", "con-r1", "nope-0000"] }))
       .toEqual({ removed: 1, skipped: 2 });
   });

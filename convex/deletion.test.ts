@@ -55,7 +55,12 @@ it("deletes large histories and auth children in bounded continuations, isolatin
       }
       await ctx.db.insert("userStats", { userId: owner, rating: 1001, answered: 1, correct: 1,
         streak: 1, bestStreak: 1, byCategory: [], updatedAt: Date.now() });
+      // Rollups (#108): both players counted in the same histogram bin.
+      await ctx.db.insert("userProgress", { userId: owner, doneIds: ["con-9001"],
+        ratingSeries: { stride: 1, pending: 0, points: [] }, recent: [],
+        histogramSlot: { shard: 0, bucket: 5 }, updatedAt: Date.now() });
     }
+    await ctx.db.insert("ratingHistogram", { shard: 0, buckets: [0, 0, 0, 0, 0, 2], total: 2, updatedAt: Date.now() });
     const accountId = await ctx.db.insert("authAccounts", { userId, provider: "password", providerAccountId: "delete@example.com", secret: "hash" });
     await ctx.db.insert("authVerificationCodes", { accountId, provider: "password", code: "code", expirationTime: Date.now() + 1000 });
     await ctx.db.insert("authRateLimits", { identifier: accountId, lastAttemptTime: Date.now(), attemptsLeft: 2 });
@@ -84,7 +89,8 @@ it("deletes large histories and auth children in bounded continuations, isolatin
     expect(await ctx.db.query("authRefreshTokens").collect()).toEqual([]);
     expect(await ctx.db.query("authVerificationCodes").collect()).toEqual([]);
     expect(await ctx.db.query("authRateLimits").collect()).toEqual([]);
-    for (const table of ["answerEvents", "userStats", "authAccounts", "authSessions"] as const) {
+    expect(await ctx.db.query("ratingHistogram").first()).toMatchObject({ total: 1 });
+    for (const table of ["answerEvents", "userStats", "userProgress", "authAccounts", "authSessions"] as const) {
       const rows = await ctx.db.query(table).collect();
       expect(rows).toHaveLength(1);
       expect(rows[0]?.userId).toBe(otherId);

@@ -26,8 +26,9 @@ The rate-limiter component is mounted as `rateLimiter`. Token buckets allow:
   roll back account creation. Existing-account sign-in does not consume quota.
   An attacker can exhaust the global bucket. Email remains unverified.
 
-Current web and native outboxes retain structured `RateLimited` errors and
-publish a retry deadline from `error.data.retryAfter`. Mounted, online,
+The native outbox keeps a `rate_limited` item of a `submitBatch` reply (and a
+thrown structured `RateLimited` error) queued and publishes a retry deadline
+from its `retryAfter` (#110). Mounted, online,
 authenticated flushers subscribe to those deadlines and drain automatically
 without a new answer. Timer cleanup runs on unmount, sign-out, offline transition,
 or queue clearing. The deadline is held in memory; restarting resumes the normal

@@ -4,10 +4,11 @@ import {
   type OutboxState,
   type QueuedAnswer,
   type DrainResult,
-  type SendAnswer,
+  type SendBatch,
   resetReconcile,
   runDrain,
   sanitizeQueue,
+  shouldFlushNow,
   shouldReconcile,
   withoutSent,
 } from "@shared/lib/answers/outboxCore";
@@ -42,7 +43,7 @@ import { createPersistedStore } from "./persistedStore";
 const KEY = "endless-ai:answer-outbox:v1";
 
 export { shouldReconcile, OUTBOX_CAP } from "@shared/lib/answers/outboxCore";
-export type { QueuedAnswer, SendAnswer } from "@shared/lib/answers/outboxCore";
+export type { QueuedAnswer, SendBatch } from "@shared/lib/answers/outboxCore";
 
 /**
  * Client-generated id. Not a UUID: `crypto.randomUUID` is not in Hermes, and
@@ -61,6 +62,20 @@ export function newEventId(): string {
  * send once they differ.
  */
 let generation = 0;
+
+/** Drains between their start and their end. Only the answer-time flush reads it. */
+let draining = 0;
+
+/**
+ * Whether answering should start a drain now (#110): a full batch is queued, no
+ * rate-limit deadline is pending and no drain is already sending. The last
+ * check keeps a long queue from being sent twice over while its first batches
+ * are still on the wire. Fewer than a batch wait for the app going to the
+ * background, a reconnect or a launch (`OutboxFlusher`).
+ */
+export function shouldFlushOnAnswer(account: string | null, now = Date.now()): boolean {
+  return draining === 0 && shouldFlushNow(store.get(), account, now);
+}
 
 /**
  * The queue's persisted store. Only `pending` goes to disk (`retryAt` is a
@@ -127,27 +142,34 @@ export function clearOutbox(): void {
 }
 
 /**
- * Sends the queue for the given account and reports how many left the device,
- * the server's rating after the last one, and the newest record time sent, so
- * the caller can reconcile the local Elo to truth.
+ * Sends the queue for the given account in batches and reports how many
+ * answers the server holds, its rating after the last batch, and the newest
+ * record time sent, so the caller can reconcile the local Elo to truth.
  */
 export async function drainOutbox(
-  send: SendAnswer,
+  send: SendBatch,
   account: string | null,
+  batchSize?: number,
 ): Promise<DrainResult> {
   const gen = generation;
   const { pending: queued } = store.get();
-  const { sent, lastRating, lastServerAnswered, maxAt, settledIds, retryAfter } = await runDrain(
-    queued,
-    send,
-    account,
-    () => gen === generation,
-  );
-  if (gen === generation) {
-    const now = store.get();
-    const pending = withoutSent(now.pending, settledIds);
-    const retryAt = retryAfter === undefined ? undefined : Date.now() + retryAfter;
-    if (pending.length !== now.pending.length || now.retryAt !== retryAt) set(pending, retryAt);
+  draining += 1;
+  try {
+    const { sent, recorded, lastRating, lastServerAnswered, maxAt, settledIds, retryAfter } = await runDrain(
+      queued,
+      send,
+      account,
+      () => gen === generation,
+      batchSize,
+    );
+    if (gen === generation) {
+      const now = store.get();
+      const pending = withoutSent(now.pending, settledIds);
+      const retryAt = retryAfter === undefined ? undefined : Date.now() + retryAfter;
+      if (pending.length !== now.pending.length || now.retryAt !== retryAt) set(pending, retryAt);
+    }
+    return { sent, recorded, lastRating, lastServerAnswered, maxAt };
+  } finally {
+    draining -= 1;
   }
-  return { sent, lastRating, lastServerAnswered, maxAt };
 }

@@ -3,6 +3,12 @@
     "name": "Endless AI Quiz",
     "slug": "endless-ai-quiz",
     "version": "0.1.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/131e7ccb-c6f5-47cd-89eb-4cdf7115cb33"
+    },
     "scheme": "endlessai",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",

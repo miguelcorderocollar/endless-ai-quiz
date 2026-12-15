@@ -1,4 +1,4 @@
-import { rateLimitData, SIGN_IN_REQUIRED } from "./errors";
+import { rateLimitData } from "./errors";
 
 /**
  * The storage-agnostic half of the answer-event outbox (#17), shared by the
@@ -14,6 +14,11 @@ import { rateLimitData, SIGN_IN_REQUIRED } from "./errors";
  * (`apps/mobile/src/lib/outbox.ts`, AsyncStorage) only decides where the list is
  * kept and when to notify. The web is guest-only and has no outbox (#116).
  *
+ * Answers leave in batches (#110): `runDrain` groups the sendable queue, oldest
+ * first, into chunks of `SUBMIT_BATCH_MAX` and sends each with one
+ * `answers:submitBatch` call. The adapters decide only *when* to drain (see
+ * `shouldFlushNow`); how a batch settles is here.
+ *
  * Everything in this module is pure and synchronous except `runDrain`, which
  * awaits the transport. That is deliberate: it makes the whole thing testable
  * without a DOM, an emulator, or a WebSocket.
@@ -21,6 +26,19 @@ import { rateLimitData, SIGN_IN_REQUIRED } from "./errors";
 
 /** Cap: hours of offline play. Bounded because a phone's storage is not free. */
 export const OUTBOX_CAP = 1000;
+
+/**
+ * Most answers one `answers:submitBatch` call takes (#109), and the number the
+ * outbox sends per call (#239): it is also the threshold at which the app
+ * flushes on its own (`shouldFlushNow`), so a 20-answer session goes as one
+ * batch on app background, reconnect or launch, or at 25 queued. Bounds the
+ * transaction (one event insert and a few lookups per item) and the burst of
+ * rate-limit tokens. Every per-batch cost (the rollup round trip, `userStats`,
+ * the histogram) is paid once for up to this many answers; the price is that
+ * the server's rating reaches the device a few answers later, and feedback is
+ * local anyway. Configurable per drain, down to 1.
+ */
+export const SUBMIT_BATCH_MAX = 25;
 
 export type QueuedAnswer = {
   /** Client UUID. Survives retries; the server treats it as the dedupe key. */
@@ -37,20 +55,56 @@ export type OutboxState = { pending: readonly QueuedAnswer[]; retryAt?: number }
 
 export const EMPTY_OUTBOX: OutboxState = { pending: [] };
 
-export type SendAnswer = (args: {
+/** One answer on the wire, as `answers:submitBatch` takes it. */
+export type SubmitItem = {
+  eventId: string;
   questionId: string;
   picked: string;
-  eventId: string;
-}) => Promise<{
-  ratingAfter: number;
-  /** The server's count after this answer (#215); absent from an older deployment. */
+  /** The queue's record time; the server clamps it. */
+  answeredAt: number;
+};
+
+/**
+ * What the server made of one answer, matched to its item by `eventId`.
+ * `recorded` and `deduped` are delivered. `rejected` can never succeed
+ * (unknown or archived question, bad id) and is dropped. `rate_limited` was not
+ * processed and stays queued.
+ */
+export type BatchItemResult =
+  | {
+      status: "recorded" | "deduped";
+      eventId: string;
+      ratingAfter: number;
+    }
+  | { status: "rejected"; eventId: string; reason: string }
+  | { status: "rate_limited"; eventId: string; retryAfter: number };
+
+export type BatchReply = {
+  results: readonly BatchItemResult[];
+  /** The account's rating after the batch: the one to reconcile to. */
+  rating: number;
+  /**
+   * The server's answer count after the batch (#215). Omitted when nothing was
+   * recorded for an account that predates the rollup; the caller keeps the
+   * count it has.
+   */
   serverAnswered?: number;
-}>;
+};
+
+export type SendBatch = (items: SubmitItem[]) => Promise<BatchReply>;
 
 export type DrainResult = {
+  /** Answers the server holds after this drain: recorded now or deduped. */
   sent: number;
+  /**
+   * Of `sent`, the ones this drain made the server record. A replayed answer is
+   * `deduped`, and the server's count did not move for it. Lets the app tell a
+   * count that moved only by this drain's own answers from one another device
+   * moved too (#239).
+   */
+  recorded: number;
   lastRating: number | null;
-  /** The server's answer count after the last send, for the K schedule (#215). */
+  /** The server's answer count after the last batch, for the K schedule (#215). */
   lastServerAnswered: number | null;
   maxAt: number | null;
 };
@@ -125,66 +179,124 @@ export function withoutSent(
 }
 
 /**
- * Sends head-first, dropping permanently rejected events and continuing.
- * Transport and auth-not-ready failures park the event and everything behind it.
+ * Sends the queue in batches, oldest first, `batchSize` answers a call.
  *
- * The caller removes the returned settled ids and persists. Both successful
- * sends and permanent rejections settle an event; only sends count in `sent`.
+ * What settles an answer (the caller removes `settledIds` and persists):
+ * - `recorded` and `deduped` are delivered, and count in `sent`;
+ * - `rejected` is dropped, never retried (#57), and does not block the rest;
+ * - `rate_limited` stays queued with everything after it, and the drain stops
+ *   with `retryAfter` set. A replay (`deduped`) behind a limited item is
+ *   already on the server, so it settles; ordering of new answers is kept
+ *   because nothing new is sent past the limit;
+ * - an answer the reply does not mention stays queued and stops the drain.
+ *
+ * A call that fails stops the drain and leaves its whole batch queued: a
+ * transport error, auth that is not ready, or a rate-limit error. Any other
+ * application error of a multi-answer batch makes the drain send the rest one
+ * answer at a time, so a poison answer is dropped alone instead of taking its
+ * neighbours with it.
  *
  * `shouldContinue` is checked before every send. A progress reset wipes the
  * queue while a drain is in flight; without this, the drain keeps sending what
  * it snapshotted and re-creates server-side the history that was just deleted.
  * The check cannot unsend what is already on the wire, but it bounds the
- * damage to the sends already in flight instead of replaying the whole
- * snapshot behind a wipe.
+ * damage to the batch in flight instead of replaying the whole snapshot behind
+ * a wipe.
  *
  * `lastRating`, `lastServerAnswered` and `maxAt` exist so the caller can reconcile the local Elo to
  * truth (see `shouldReconcile` — concurrent drains resolve in any order).
  */
 export async function runDrain(
   pending: readonly QueuedAnswer[],
-  send: SendAnswer,
+  send: SendBatch,
   account: string | null,
   shouldContinue: () => boolean = () => true,
+  batchSize: number = SUBMIT_BATCH_MAX,
 ): Promise<DrainResult & { settledIds: Set<string>; retryAfter?: number }> {
   const settledIds = new Set<string>();
   let retryAfter: number | undefined;
   let sent = 0;
+  let recorded = 0;
   let lastRating: number | null = null;
   let lastServerAnswered: number | null = null;
   let maxAt: number | null = null;
-  for (const event of sendableEvents(pending, account)) {
+  const sendable = sendableEvents(pending, account);
+  const step = clampBatchSize(batchSize);
+  let next = 0;
+  while (next < sendable.length) {
     if (!shouldContinue()) break;
+    const chunk = sendable.slice(next, next + step);
+    let reply: BatchReply;
     try {
-      const result = await send({
-        questionId: event.questionId,
-        picked: event.picked,
-        eventId: event.eventId,
-      });
-      lastRating = result.ratingAfter;
-      lastServerAnswered = result.serverAnswered ?? null;
-      maxAt = maxAt === null ? event.at : Math.max(maxAt, event.at);
-      sent += 1;
-      settledIds.add(event.eventId);
+      reply = await send(
+        chunk.map((event) => ({
+          eventId: event.eventId,
+          questionId: event.questionId,
+          picked: event.picked,
+          answeredAt: event.at,
+        })),
+      );
     } catch (error) {
-      // requireUser uses this application error while auth is still loading.
-      // Keep it retryable; dropping it would lose valid offline answers.
-      // Use the SDK's brand instead of instanceof: the native app and shared
-      // code can resolve separate copies of convex/values.
-      const isApplicationError =
-        typeof error === "object" &&
-        error !== null &&
-        Symbol.for("ConvexError") in error &&
-        "data" in error;
+      // Any failure of the call itself parks its whole batch: a transport
+      // error, auth that is not ready (`requireUser`'s "Sign in required."), a
+      // rate-limit error, or an account the server cannot use right now. None
+      // says anything about one answer, because `submitBatch` reports the
+      // per-answer problems (unknown question, bad id) as results, so
+      // dropping the batch would lose valid offline answers.
       const limit = rateLimitData(error);
       if (limit) retryAfter = limit.retryAfter;
-      if (!isApplicationError || error.data === SIGN_IN_REQUIRED || limit) {
-        break;
-      }
-      settledIds.add(event.eventId);
+      break;
     }
+    const byId = new Map(reply.results.map((result) => [result.eventId, result]));
+    let delivered = 0;
+    let stalled = false;
+    for (const event of chunk) {
+      const result = byId.get(event.eventId);
+      if (result === undefined) {
+        stalled = true;
+      } else if (result.status === "rate_limited") {
+        stalled = true;
+        retryAfter = Math.max(retryAfter ?? 0, result.retryAfter);
+      } else {
+        settledIds.add(event.eventId);
+        if (result.status !== "rejected") {
+          delivered += 1;
+          if (result.status === "recorded") recorded += 1;
+          maxAt = maxAt === null ? event.at : Math.max(maxAt, event.at);
+        }
+      }
+    }
+    if (delivered > 0) {
+      sent += delivered;
+      lastRating = reply.rating;
+      lastServerAnswered = reply.serverAnswered ?? lastServerAnswered;
+    }
+    if (stalled) break;
+    next += chunk.length;
   }
-  return { sent, lastRating, lastServerAnswered, maxAt, settledIds, ...(retryAfter === undefined ? {} : { retryAfter }) };
+  return { sent, recorded, lastRating, lastServerAnswered, maxAt, settledIds, ...(retryAfter === undefined ? {} : { retryAfter }) };
+}
+
+function clampBatchSize(size: number): number {
+  return Number.isFinite(size)
+    ? Math.min(SUBMIT_BATCH_MAX, Math.max(1, Math.floor(size)))
+    : SUBMIT_BATCH_MAX;
+}
+
+/**
+ * Whether answering should flush the queue now: a full batch is waiting and
+ * no rate-limit deadline is pending. Anything less waits for the app to go to
+ * the background, a reconnect or a launch, which flush regardless. The
+ * adapter adds its own "a drain is already in flight" check.
+ */
+export function shouldFlushNow(
+  state: OutboxState,
+  account: string | null,
+  now: number,
+  threshold: number = SUBMIT_BATCH_MAX,
+): boolean {
+  if (state.retryAt !== undefined && state.retryAt > now) return false;
+  return sendableEvents(state.pending, account).length >= clampBatchSize(threshold);
 }
 
 /**

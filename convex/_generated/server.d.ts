@@ -31,6 +31,7 @@ type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
   readonly ADMIN_EMAILS: string | undefined;
+  readonly GOOGLE_ID_TOKEN_AUDIENCES: string | undefined;
 };
 
 /**

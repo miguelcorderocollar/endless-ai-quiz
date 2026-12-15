@@ -43,15 +43,21 @@ export function buildDoneList(opts: {
   /** Recent attempts in *record* order, oldest first. */
   attempts: readonly { id: string; correct: boolean }[];
   limit?: number;
+  /**
+   * Ids the caller can show. An id outside it is skipped *before* the cap, so
+   * ids the bank does not hold (an account's history can name a question this
+   * install has not got yet) do not use up rows of the fifty. Omitted: all ids.
+   */
+  known?: ReadonlySet<string>;
 }): DoneEntry[] {
-  const { completedIds, attempts, limit = DONE_LIMIT } = opts;
+  const { completedIds, attempts, limit = DONE_LIMIT, known } = opts;
   const seen = new Set<string>();
   const out: DoneEntry[] = [];
 
   // Newest first, and the first verdict for an id is the most recent one.
   for (let i = attempts.length - 1; i >= 0 && out.length < limit; i -= 1) {
     const attempt = attempts[i]!;
-    if (seen.has(attempt.id)) continue;
+    if (seen.has(attempt.id) || (known && !known.has(attempt.id))) continue;
     seen.add(attempt.id);
     out.push({ id: attempt.id, correct: attempt.correct });
   }
@@ -60,7 +66,7 @@ export function buildDoneList(opts: {
   // first. These are only ever correct answers: that is what `completed` holds.
   for (let i = completedIds.length - 1; i >= 0 && out.length < limit; i -= 1) {
     const id = completedIds[i]!;
-    if (seen.has(id)) continue;
+    if (seen.has(id) || (known && !known.has(id))) continue;
     seen.add(id);
     out.push({ id, correct: true });
   }

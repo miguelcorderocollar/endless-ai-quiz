@@ -17,6 +17,8 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
   },
 }));
 
+import { recordedAll } from "@shared/lib/answers/batchFixtures";
+
 const ev = (eventId: string, at: number, account: string | null = "atlas") => ({
   eventId,
   questionId: "con-9001",
@@ -56,7 +58,7 @@ describe("drainAndReconcile (#217)", () => {
     progress.updateProgress({ ...progress.getProgress(), rating: 1010, serverAnswered: 5 });
     outbox.enqueueAnswer(ev("e1", 1));
     await drain.drainAndReconcile(
-      async () => ({ ratingAfter: 1100, serverAnswered: 6 }),
+      async (items) => recordedAll(items, 1100, 6),
       "atlas",
     );
     expect(progress.getProgress()).toMatchObject({ rating: 1100, serverAnswered: 6 });
@@ -68,9 +70,9 @@ describe("drainAndReconcile (#217)", () => {
     outbox.enqueueAnswer(ev("e1", 1));
     const held = gate();
     const first = drain.drainAndReconcile(
-      async () => {
+      async (items) => {
         await held.open;
-        return { ratingAfter: 1100, serverAnswered: 6 };
+        return recordedAll(items, 1100, 6);
       },
       "atlas",
     );
@@ -86,7 +88,7 @@ describe("drainAndReconcile (#217)", () => {
 
     // The drain that sends e2 brings the exact totals.
     await drain.drainAndReconcile(
-      async () => ({ ratingAfter: 1125, serverAnswered: 7 }),
+      async (items) => recordedAll(items, 1125, 7),
       "atlas",
     );
     expect(progress.getProgress()).toMatchObject({ rating: 1125, serverAnswered: 7 });
@@ -97,9 +99,9 @@ describe("drainAndReconcile (#217)", () => {
     progress.updateProgress({ ...progress.getProgress(), rating: 1000, serverAnswered: 5 });
     outbox.enqueueAnswer(ev("e1", 1));
     const held = gate();
-    const pending = drain.drainAndReconcile(async () => {
+    const pending = drain.drainAndReconcile(async (items) => {
       await held.open;
-      return { ratingAfter: 1400, serverAnswered: 90 };
+      return recordedAll(items, 1400, 90);
     }, "atlas");
     // Sign-out: the count and the identity are dropped (the guest is at 980).
     account.forgetProfile();
@@ -115,9 +117,9 @@ describe("drainAndReconcile (#217)", () => {
     // Neither session has a handle yet: only the counter tells them apart.
     outbox.enqueueAnswer(ev("e1", 1, null));
     const held = gate();
-    const pending = drain.drainAndReconcile(async () => {
+    const pending = drain.drainAndReconcile(async (items) => {
       await held.open;
-      return { ratingAfter: 1400, serverAnswered: 90 };
+      return recordedAll(items, 1400, 90);
     }, null);
     account.forgetProfile();
     const offline = async () => {
@@ -134,9 +136,9 @@ describe("drainAndReconcile (#217)", () => {
     const { outbox, progress, drain } = await load();
     outbox.enqueueAnswer(ev("e1", 10));
     const held = gate();
-    const first = drain.drainAndReconcile(async () => {
+    const first = drain.drainAndReconcile(async (items) => {
       await held.open;
-      return { ratingAfter: 1100, serverAnswered: 6 };
+      return recordedAll(items, 1100, 6);
     }, "atlas");
     // Queued mid-drain with an older record time (clock skew): the first drain
     // is skipped, and must not leave a newer watermark that blocks the next.
@@ -145,9 +147,77 @@ describe("drainAndReconcile (#217)", () => {
     await first;
     expect(progress.getProgress().rating).toBe(1000);
     await drain.drainAndReconcile(
-      async () => ({ ratingAfter: 1125, serverAnswered: 7 }),
+      async (items) => recordedAll(items, 1125, 7),
       "atlas",
     );
     expect(progress.getProgress()).toMatchObject({ rating: 1125, serverAnswered: 7 });
+  });
+
+  it("reconciles under the handle known when the drain resolves, not when it started", async () => {
+    const { outbox, progress, drain, account } = await load();
+    // No handle yet: the drain starts as a guest-era session would.
+    account.forgetProfile();
+    const cache = await import("./profileCache");
+    progress.updateProgress({ ...progress.getProgress(), rating: 1000 });
+    outbox.enqueueAnswer(ev("e1", 1, null));
+    const held = gate();
+    const pending = drain.drainAndReconcile(async (items) => {
+      await held.open;
+      return recordedAll(items, 1100, 6);
+    }, null);
+    // A first sign-in learns the handle mid-drain, and the player answers
+    // again under it. That answer is sendable now, so the totals, which leave
+    // it out, must not be applied. Reading the start-time handle (null) would
+    // not see it as sendable and would apply them.
+    cache.writeProfileCache({ handle: "atlas", displayName: null, role: "user", isAnonymous: false });
+    outbox.enqueueAnswer(ev("e2", 2, "atlas"));
+    held.release();
+    await pending;
+    expect(progress.getProgress().rating).toBe(1000);
+    expect(outbox.getOutboxSnapshot().pending.map((e) => e.eventId)).toEqual(["e2"]);
+  });
+});
+
+describe("the done-list count follows this device's own answers (#239)", () => {
+  async function loadSynced(stored: number | null) {
+    const ctx = await load();
+    const doneSync = await import("./doneSync");
+    if (stored !== null) doneSync.writeDoneSyncCount("atlas", stored);
+    return { ...ctx, doneSync };
+  }
+
+  it("advances when the server's count moved only by what this drain recorded", async () => {
+    const { outbox, drain, doneSync } = await loadSynced(20);
+    for (const [i, id] of ["e1", "e2", "e3"].entries()) outbox.enqueueAnswer(ev(id, i + 1));
+    await drain.drainAndReconcile(async (items) => recordedAll(items, 1012, 23), "atlas");
+    expect(doneSync.readDoneSyncCount("atlas")).toBe(23);
+  });
+
+  it("stays put when another device's answers moved the count too", async () => {
+    const { outbox, drain, doneSync } = await loadSynced(20);
+    for (const [i, id] of ["e1", "e2", "e3"].entries()) outbox.enqueueAnswer(ev(id, i + 1));
+    await drain.drainAndReconcile(async (items) => recordedAll(items, 1012, 28), "atlas");
+    expect(doneSync.readDoneSyncCount("atlas")).toBe(20);
+  });
+
+  it("stays put on a replay, which the server did not count again", async () => {
+    const { outbox, drain, doneSync } = await loadSynced(20);
+    for (const [i, id] of ["e1", "e2"].entries()) outbox.enqueueAnswer(ev(id, i + 1));
+    await drain.drainAndReconcile(
+      async (items) => ({
+        results: items.map(({ eventId }) => ({ status: "deduped" as const, eventId, ratingAfter: 1010 })),
+        rating: 1010,
+        serverAnswered: 22,
+      }),
+      "atlas",
+    );
+    expect(doneSync.readDoneSyncCount("atlas")).toBe(20);
+  });
+
+  it("does not invent a count for an account whose list was never synced", async () => {
+    const { outbox, drain, doneSync } = await loadSynced(null);
+    outbox.enqueueAnswer(ev("e1", 1));
+    await drain.drainAndReconcile(async (items) => recordedAll(items, 1010, 1), "atlas");
+    expect(doneSync.readDoneSyncCount("atlas")).toBeUndefined();
   });
 });

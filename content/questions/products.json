@@ -2821,5 +2821,151 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "pro-0105",
+    "text": "Google's AI Overviews expanded to over 100 countries on 28 October 2024. Roughly how many countries and territories did it reach by May 2025?",
+    "options": [
+      "Over 200",
+      "Exactly 195",
+      "Fewer than 50",
+      "About 100 to 150"
+    ],
+    "answer": "Over 200",
+    "category": "products",
+    "tags": [
+      "google",
+      "ai-overviews"
+    ],
+    "difficulty": 4,
+    "explanation": "By May 2025 it was available in more than 200 countries and territories and over 40 languages, everywhere except Cuba, Iran and mainland China.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "AI Overviews",
+      "label": "AI Overviews on Wikipedia"
+    },
+    "answerAliases": [
+      "over 200"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "pro-0106",
+    "text": "In October 2026 Character.ai filed for Chapter 11 bankruptcy and agreed to sell its assets for $20 million. Which company was the buyer?",
+    "options": [
+      "Google",
+      "Meta",
+      "Microsoft",
+      "The Walt Disney Company"
+    ],
+    "answer": "The Walt Disney Company",
+    "category": "products",
+    "tags": [
+      "character-ai",
+      "bankruptcy",
+      "disney"
+    ],
+    "difficulty": 4,
+    "explanation": "Character.ai filed for Chapter 11 on 12 October 2026 and agreed to sell assets to Disney for $20 million. The filing cited high costs and litigation liabilities. Google's 2024 deal was different: it hired CEO Noam Shazeer and signed a non-exclusive agreement to use the technology.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Character.ai",
+      "label": "Character.ai on Wikipedia"
+    },
+    "answerAliases": [
+      "Disney",
+      "Walt Disney"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "pro-0107",
+    "text": "In November 2026 Waymo indefinitely suspended driverless freeway rides across the US after an order barring them in California. Which agency issued it?",
+    "options": [
+      "California Public Utilities Commission",
+      "NTSB",
+      "California Department of Motor Vehicles",
+      "NHTSA"
+    ],
+    "answer": "California Department of Motor Vehicles",
+    "category": "products",
+    "tags": [
+      "waymo",
+      "robotaxi",
+      "regulation"
+    ],
+    "difficulty": 4,
+    "explanation": "Waymo suspended commercial driverless freeway rides in all US areas after the California DMV ordered it to stop freeway operations following two incidents: a drive through a construction zone and an attempt to overtake a police car making a traffic break. NHTSA and the NTSB had separate school-bus probes.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Waymo",
+      "label": "Waymo on Wikipedia"
+    },
+    "answerAliases": [
+      "California DMV",
+      "DMV"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "pro-0108",
+    "text": "Siri was released as an iOS app in December 2010. Which company supplied its speech recognition engine, a link neither it nor Apple acknowledged for years?",
+    "options": [
+      "Nuance Communications",
+      "Microsoft",
+      "IBM",
+      "Google"
+    ],
+    "answer": "Nuance Communications",
+    "category": "products",
+    "tags": [
+      "siri",
+      "apple",
+      "speech-recognition"
+    ],
+    "difficulty": 4,
+    "explanation": "Siri's speech recognition engine came from Nuance Communications. Neither Apple nor Nuance acknowledged this for years, until Nuance CEO Paul Ricci confirmed it at a 2013 technology conference. Siri itself was a spin-off from SRI International's Artificial Intelligence Center.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Siri",
+      "label": "Siri on Wikipedia"
+    },
+    "answerAliases": [
+      "Nuance"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "pro-0109",
+    "text": "GitHub Copilot is described as the evolution of a Microsoft Research project released in February 2014. What was that project?",
+    "options": [
+      "The Project Oxford vision and speech APIs",
+      "The Roslyn compiler platform",
+      "The IntelliCode extension for Visual Studio",
+      "The Bing Code Search plugin for Visual Studio 2013"
+    ],
+    "answer": "The Bing Code Search plugin for Visual Studio 2013",
+    "category": "products",
+    "tags": [
+      "github-copilot",
+      "microsoft-research",
+      "history"
+    ],
+    "difficulty": 5,
+    "explanation": "Wikipedia calls GitHub Copilot the evolution of the \"Bing Code Search\" plugin for Visual Studio 2013, a Microsoft Research project released in February 2014. The plugin returned contextually relevant snippets from sources such as MSDN and Stack Overflow in response to natural-language queries.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "GitHub Copilot",
+      "label": "GitHub Copilot on Wikipedia"
+    },
+    "answerAliases": [
+      "Bing Code Search"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

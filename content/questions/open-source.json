@@ -2672,5 +2672,232 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0098",
+    "text": "llama.cpp released v1.0.0 of its libraries on 13 November 2026. What do API and ABI incompatibilities now trigger?",
+    "options": [
+      "A major-version bump",
+      "A new minor release",
+      "A fork named llama.cpp-stable",
+      "A deprecation notice only"
+    ],
+    "answer": "A major-version bump",
+    "category": "open-source",
+    "tags": [
+      "llama-cpp",
+      "ggml",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "Under the project's semantic-versioning rules, a breaking change to the public C API in ./include bumps the major version. The post said llama.cpp supports over 150 architecture variants.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/ggml-org/llama-cpp-v1",
+      "label": "llama.cpp v1.0.0 (Hugging Face blog, Nov 2026)"
+    },
+    "answerAliases": [
+      "major version"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "oss-0099",
+    "text": "llama.cpp's v1.0.0 post of November 2026 says it supports more than how many architecture variants?",
+    "options": [
+      "150",
+      "15",
+      "50",
+      "1,000"
+    ],
+    "answer": "150",
+    "category": "open-source",
+    "tags": [
+      "llama-cpp",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "The post also says llama.cpp supports all mainstream speculative decoding methods and has grown over 3.5 years since its start.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/ggml-org/llama-cpp-v1",
+      "label": "llama.cpp v1.0.0 (Hugging Face blog, Nov 2026)"
+    },
+    "answerAliases": [
+      "150 architectures"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "oss-0100",
+    "text": "Salesforce released SOV-Omni-1-Mini in December 2026. Under which licence are its open weights?",
+    "options": [
+      "CC BY-NC 4.0",
+      "Apache 2.0",
+      "Llama Community License",
+      "MIT"
+    ],
+    "answer": "Apache 2.0",
+    "category": "open-source",
+    "tags": [
+      "salesforce",
+      "speech",
+      "2026"
+    ],
+    "difficulty": 3,
+    "explanation": "It is an agentic speech understanding and reasoning model from Salesforce's sovereign AI team. It supports speech-to-action, like updating a CRM record by voice, and bidirectional speech-to-speech.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/salesforce-sovereign-intelligence/sov-omni-1-mini",
+      "label": "SOV-Omni-1-Mini (Salesforce, Hugging Face blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "Apache-2.0"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "oss-0101",
+    "text": "When Meta released the original LLaMA in 2023, under which licence was the inference code, as opposed to the restricted weights, publicly released?",
+    "options": [
+      "BSD-3-Clause",
+      "MIT",
+      "GPLv3",
+      "Apache 2.0"
+    ],
+    "answer": "GPLv3",
+    "category": "open-source",
+    "tags": [
+      "llama",
+      "licence"
+    ],
+    "difficulty": 4,
+    "explanation": "The model weights were released to researchers under a non-commercial licence, but the code to run them was open source under the GPLv3.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Llama (language model)",
+      "label": "Llama (language model) on Wikipedia"
+    },
+    "answerAliases": [
+      "GNU GPL v3"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "oss-0102",
+    "text": "The technical licence for Stable Diffusion's model was released by which group?",
+    "options": [
+      "Runway",
+      "Stability AI's London team",
+      "CompVis at LMU Munich",
+      "LAION"
+    ],
+    "answer": "CompVis at LMU Munich",
+    "category": "open-source",
+    "tags": [
+      "stable-diffusion",
+      "compvis"
+    ],
+    "difficulty": 4,
+    "explanation": "Stable Diffusion was trained on three subsets of LAION-5B, an open dataset of image-text pairs. Stability supplied a compute donation, while the CompVis group at LMU Munich published the technical licence.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Stable Diffusion",
+      "label": "Stable Diffusion on Wikipedia"
+    },
+    "answerAliases": [
+      "CompVis"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "oss-0103",
+    "text": "In December 2026 Google said TensorFlow would enter maintenance mode. What will it still receive?",
+    "options": [
+      "Only critical security patches",
+      "Nothing: the project will be archived",
+      "Bug fixes and new features at a slower pace",
+      "Security and compatibility updates, but no new feature work"
+    ],
+    "answer": "Security and compatibility updates, but no new feature work",
+    "category": "open-source",
+    "tags": [
+      "tensorflow",
+      "maintenance-mode",
+      "pytorch"
+    ],
+    "difficulty": 4,
+    "explanation": "Wikipedia reports that in December 2026 Google announced TensorFlow would enter maintenance mode, receiving security and compatibility updates but no new feature work. TensorFlow was a major deep learning framework in the 2010s but steadily lost ground to PyTorch in the 2020s.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "TensorFlow",
+      "label": "TensorFlow on Wikipedia"
+    },
+    "answerAliases": [
+      "Security and compatibility updates"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "oss-0104",
+    "text": "On 20 February 2026 ggml.ai, the team that founded llama.cpp, joined which company?",
+    "options": [
+      "Meta",
+      "Mozilla",
+      "Hugging Face",
+      "Nvidia"
+    ],
+    "answer": "Hugging Face",
+    "category": "open-source",
+    "tags": [
+      "llama-cpp",
+      "ggml",
+      "hugging-face"
+    ],
+    "difficulty": 4,
+    "explanation": "Wikipedia records that ggml.ai, the team behind llama.cpp, joined Hugging Face on 20 February 2026. Georgi Gerganov began llama.cpp in March 2023 as a dependency-free C/C++ implementation of Llama inference, which let it run on CPUs.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Llama.cpp",
+      "label": "Llama.cpp on Wikipedia"
+    },
+    "answerAliases": [],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "oss-0105",
+    "text": "scikit-learn began in 2007 as a Google Summer of Code project. Whose project was it?",
+    "options": [
+      "Gaël Varoquaux",
+      "Travis Oliphant",
+      "David Cournapeau",
+      "Fabian Pedregosa"
+    ],
+    "answer": "David Cournapeau",
+    "category": "open-source",
+    "tags": [
+      "scikit-learn",
+      "google-summer-of-code",
+      "history"
+    ],
+    "difficulty": 4,
+    "explanation": "David Cournapeau started scikits.learn as a Google Summer of Code project in 2007. In 2010 Fabian Pedregosa, Gaël Varoquaux, Alexandre Gramfort and Vincent Michel, from the French Institute for Research in Computer Science and Automation in Saclay, took over leadership of the project.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Scikit-learn",
+      "label": "Scikit-learn on Wikipedia"
+    },
+    "answerAliases": [
+      "Cournapeau"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

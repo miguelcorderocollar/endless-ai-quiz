@@ -51,3 +51,13 @@ export function syncViolations(q: { text: string; options: string[]; answer: str
   out.push(...lengthViolations(q));
   return out;
 }
+
+/**
+ * The most done ids one `userProgress` row holds (#108). Ids are never reused,
+ * so the real bound is every id ever issued, not the current bank. At 5,000
+ * eight-character ids a maximal row measures 58.1 KiB, under Convex's 64 KB
+ * budget for it and far under the 8,192-element array limit. The rollup
+ * writer stops appending here rather than fail an answer, and `npm run
+ * validate` errors before the issued ids reach it (`checks/idCeiling.ts`).
+ */
+export const DONE_IDS_MAX = 5_000;

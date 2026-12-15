@@ -1,10 +1,11 @@
-import type { HistoryPoint, Population } from "./api";
+import type { HistoryPoint, Population } from "./apiTypes";
 import { createPersistedStore } from "./persistedStore";
 
 /**
  * The stats snapshot that makes the profile instant on revisit: the two
- * queries the chart tabs are built from, painted on the first frame while the
- * live queries revalidate behind them. The result types come from `api.ts`, so
+ * series the chart tabs are built from (`progress.profile`'s history and
+ * `stats.distribution`), painted on the first frame while the
+ * live queries revalidate behind them. The result types come from `apiTypes.ts`, so
  * a field added server-side breaks this file at typecheck time.
  */
 function sanitizeHistory(value: unknown): HistoryPoint[] | null {
@@ -36,13 +37,13 @@ function sanitizePopulation(value: unknown): Population | null {
 }
 
 export const historyStore = createPersistedStore<HistoryPoint[] | null>({
-  key: "endless-ai:stats-history:v1",
+  key: "endless-ai:chart-series:v1",
   empty: null,
   sanitize: sanitizeHistory,
 });
 
 export const populationStore = createPersistedStore<Population | null>({
-  key: "endless-ai:stats-population:v1",
+  key: "endless-ai:chart-distribution:v1",
   empty: null,
   sanitize: sanitizePopulation,
 });

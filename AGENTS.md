@@ -24,6 +24,7 @@ Some code still predates that decision; the roadmap issues track the migration.
 - `npm run dupe:refresh` re-adjudicates every pair, ignoring the cache. Use after changing the definition or the pinned model.
 - `npm run dupe:score` scores the reporting threshold against the hand-labelled pairs in `data/dupe/labelled.json`.
 - `npm run dupe -- --offline` runs the embedding shortlist only, no network.
+- `npm run loadtest` measures what a signed-in player costs on the Convex free tier (#103). It signs throwaway `loadtest-…@example.invalid` accounts up on **dev only** (it refuses production and any deployment it does not know, with no flag to override), plays them through `answers:submitBatch` and the profile's queries, and deletes them. It is a few hundred calls at `--players 20`, not a stress test: keep it that small. `--analyze` reads a `convex logs --jsonl` capture and prints per-session calls and database I/O. The procedure, and what the dashboard still has to confirm, are in `docs/load-test.md`.
 - `npm run probe -- "Title" ...` inspects Wikipedia lead sections before authoring.
 - `npm run review` builds `review/review.html`, a self-contained page for human review of draft questions (search, filter, per-ID verdicts). It also shows a `near-duplicate` flag when `npm run dupe` has run, read from `data/dupe/pairs.json`. It stays offline and keyless: the flags are whatever dupe already decided, never a fresh model call.
 - `npm run review:serve` builds it and serves it at `http://localhost:8901/review.html`.
@@ -60,14 +61,20 @@ An Expo / React Native build of the same quiz, for issue #18. Read
 
 - **The quiz logic is imported, never copied.** `src/lib/quiz/*`,
   `src/lib/questions/*` and `src/lib/answers/outboxCore.ts` are reached through
-  the `@shared/*` alias, which is declared in both `apps/mobile/tsconfig.json` and
-  `metro.config.js`. If you add a file under one of those, the native app can
-  import it — do not fork it into `apps/mobile`. Storage is the only thing
+  the `@shared/*` alias, which is declared in `apps/mobile/tsconfig.json` (Expo's
+  Metro reads its `paths`; vitest has the twin in `vitest.config.ts`). If you add
+  a file under one of those, the native app can import it — do not fork it into
+  `apps/mobile`. Storage is the only thing
   reimplemented, because localStorage and AsyncStorage are different stores. The
   replay rules are shared rather than ported on purpose: `outboxCore.ts` owns
   ordering, the cap, stop-at-first-failure and per-account attribution. Only the
   app has an adapter now: the web is guest-only and has no outbox (#116), but the
   core stays under `src/lib/answers` because the app reaches it from there.
+- **The Convex api is the generated one (#183).** The app calls
+  `api.answers.answer` and the rest from `@convex/_generated/api` (`@convex/*` in
+  the same tsconfig) and derives the result types it stores with
+  `FunctionReturnType` (`src/lib/apiTypes.ts`). Never declare a function
+  reference by hand: a server `returns` change must be an app type error.
 - **A release build bakes in its Convex URL.** `EXPO_PUBLIC_*` is inlined by
   Metro, so there is no runtime override: an APK pointed at the dev deployment
   is a public app reading disposable dev data. See `docs/deployment.md`.
@@ -154,6 +161,7 @@ Keep the browser suite worth running:
 - A push to `main` ships the whole `convex/` directory to production, so a staged change
   in any function file rides along with the one you meant to push.
 - `content/questions/*.json` is the source of truth; Convex holds the published questions (one doc per questionId).
+- Grading reads `questionKeys`, a slim derived table (answer, category, difficulty, status) that `questions:sync` and `prune` keep in step (#239). It falls back to `questions` while a key is missing, so it is safe to deploy first; run `npx tsx scripts/publish.mts` on each deployment afterwards to fill it (`questions:keysDrift` reads the gap). Never write a question row without going through `sync`.
 - Backups and restore: `docs/backups.md`. Restore into dev only; never import into `moonlit-blackbird-812` without a written reason. Backup ZIPs hold user emails, so keep them under `/tmp`, never in the repo, and never as a plaintext artifact (the repo is public).
 - Never commit `.env.local` (`CONVEX_DEPLOYMENT`, `NEXT_PUBLIC_CONVEX_URL`) or any deploy key.
 

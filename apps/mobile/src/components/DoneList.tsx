@@ -36,7 +36,11 @@ export function DoneList({
   total: number;
 }) {
   const rows = useMemo(
-    () => resolveDoneList(buildDoneList({ completedIds, attempts }), bank),
+    () =>
+      resolveDoneList(
+        buildDoneList({ completedIds, attempts, known: new Set(bank.map((q) => q.id)) }),
+        bank,
+      ),
     [bank, completedIds, attempts],
   );
 

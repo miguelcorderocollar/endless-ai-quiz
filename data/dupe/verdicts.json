@@ -89,14 +89,44 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "021740305e493d3c": {
+    "noul": 0.115,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "02175dde58e62223": {
     "noul": 0.16,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "021e325d43d3ae69": {
+    "noul": 0.165,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "021fb5fa25141127": {
+    "noul": 0.11,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "0238a039f01a9fb1": {
     "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "0245a7a96d8c0db0": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "024d914921a1ed55": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -113,8 +143,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "0286ef22a5b76b2b": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "02a008cbe97a2fa8": {
     "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "02a3322160820e74": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -145,6 +187,12 @@
   },
   "02f909092acfb997": {
     "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "02fb4c0d76c0efff": {
+    "noul": 0.055,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -205,6 +253,12 @@
   },
   "041ef0f8f54d872b": {
     "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "0420adda3087b5eb": {
+    "noul": 0.045,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -277,6 +331,12 @@
   },
   "0510c4e7d21d20da": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "0512c9cf7fe43af2": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -401,6 +461,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "06edcfc141521169": {
+    "noul": 0.13,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "06fea9cb982eb258": {
     "noul": 0.07,
     "model": "jev-1.13",
@@ -467,6 +533,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "07ffb9f7e1e98857": {
+    "noul": 0.215,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "081341d4fe25c46d": {
     "noul": 0.09,
     "model": "jev-1.13",
@@ -511,6 +583,12 @@
   },
   "0895e268384089d2": {
     "noul": 0.365,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "08a0201075659c58": {
+    "noul": 0.1,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -767,6 +845,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "0cd8aa66e590195d": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "0cf199488db99b83": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "0cf8f065bf2d7622": {
     "noul": 0.095,
     "model": "jev-1.13",
@@ -804,6 +894,12 @@
     "runs": 2
   },
   "0d708b728ecf7788": {
+    "noul": 0.11,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "0d807b988e4fdb53": {
     "noul": 0.11,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
@@ -851,6 +947,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "0e35f188b1e6facf": {
+    "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "0e72f3c97192f087": {
     "noul": 0.1,
     "model": "jev-1.13",
@@ -859,6 +961,12 @@
   },
   "0e874764509d8ef0": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "0e91a7f29eee603a": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -935,6 +1043,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "0fccb5bd42cf89bd": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "0fcd521ea42ae043": {
     "noul": 0.065,
     "model": "jev-1.13",
@@ -943,6 +1057,12 @@
   },
   "0fd0c4672cd92010": {
     "noul": 0.11,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "0fe41462cc87cfb8": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -1001,8 +1121,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "10ef75552a2ccd07": {
+    "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "10f023b8151766b5": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "10fb30e0c41449b4": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -1097,6 +1229,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "11ea5ce4dd0b4d53": {
+    "noul": 0.865,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "123fbc916477cac2": {
     "noul": 0.13,
     "model": "jev-1.13",
@@ -1151,6 +1289,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "134c95dcafe5ccb9": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "134e8575adf6911c": {
     "noul": 0.075,
     "model": "jev-1.13",
@@ -1187,6 +1331,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "13e547000dd0f930": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "140058443b510eb8": {
     "noul": 0.05,
     "model": "jev-1.13",
@@ -1201,6 +1351,12 @@
   },
   "14140d5909d95b59": {
     "noul": 0.115,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "1420dfb824339e84": {
+    "noul": 0.085,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -1236,6 +1392,18 @@
     "runs": 2
   },
   "14bb03e7f56040a4": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "14d68216f8a0cf2a": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "14e4a1e3f25224a3": {
     "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
@@ -1373,6 +1541,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "17bc84d9ed06d24d": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "17d0000ab579c2fc": {
     "noul": 0.375,
     "model": "jev-1.13",
@@ -1423,6 +1597,12 @@
   },
   "191bace50feb1c02": {
     "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "192ed1f450e7e75d": {
+    "noul": 0.11,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -1511,6 +1691,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "1afa2e2ec48ddb39": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "1b052fc6f0675428": {
     "noul": 0.075,
     "model": "jev-1.13",
@@ -1595,6 +1781,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "1c753e3a383c4e18": {
+    "noul": 0.235,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "1c95f9b9331ac62b": {
     "noul": 0.075,
     "model": "jev-1.13",
@@ -1667,6 +1859,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "1e608cf6a021ad0a": {
+    "noul": 0.135,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "1e6649214f4e571c": {
     "noul": 0.085,
     "model": "jev-1.13",
@@ -1699,6 +1897,12 @@
   },
   "1ec66b7aacc44d9e": {
     "noul": 0.145,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "1f2fb373a63ea04b": {
+    "noul": 0.065,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -1775,6 +1979,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "2065cf83c32bfad0": {
+    "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "206b551ed58c687f": {
     "noul": 0.08,
     "model": "jev-1.13",
@@ -1789,6 +1999,12 @@
   },
   "208c0f72e346b5ad": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "20983ba3e98c26e3": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -1811,8 +2027,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "211ff6e530c1b21c": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "21535fd5887fd7e6": {
     "noul": 0.135,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "2164e6d34b8223bb": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -1895,6 +2123,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "23177cb94525f46c": {
+    "noul": 0.14,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "2388cbae3d4a6acb": {
     "noul": 0.46,
     "model": "jev-1.13",
@@ -1925,6 +2159,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "23dbddad910647e9": {
+    "noul": 0.46,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "23e2add156eda19e": {
     "noul": 0.095,
     "model": "jev-1.13",
@@ -1933,6 +2173,18 @@
   },
   "23ec8ae7d6f8b09f": {
     "noul": 0.125,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "23f4791c1b005261": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "240c29f56b287652": {
+    "noul": 0.195,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -1949,6 +2201,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "2441cf16f17432d4": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "24678be5a1656088": {
     "noul": 0.115,
     "model": "jev-1.13",
@@ -1957,6 +2215,12 @@
   },
   "2471acf79450980c": {
     "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "249c7d6a709118e2": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2011,6 +2275,18 @@
   },
   "25786eaf3ef65975": {
     "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "259172266a4a015c": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "25bbc62cd5d57b97": {
+    "noul": 0.02,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2111,8 +2387,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "2723c71c92f4935a": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "27263789368aad68": {
     "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "2753e7d6069129c8": {
+    "noul": 0.105,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2125,6 +2413,12 @@
   },
   "275a8af9de1b6593": {
     "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "275b6b089b59a703": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2171,8 +2465,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "27f4786f47c9c181": {
+    "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "27fc4ed23d7832a1": {
     "noul": 0.205,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "280a2a6ac8f20d9d": {
+    "noul": 0.09,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2239,6 +2545,12 @@
   },
   "28ee0e86b10e5d11": {
     "noul": 0.36,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "28eff11c48738483": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2315,6 +2627,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "2a0d2ff34974a9ff": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "2a26cbd46c08936d": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "2a3ce994c42e6cad": {
     "noul": 0.13,
     "model": "jev-1.13",
@@ -2329,6 +2653,12 @@
   },
   "2a757b5a3bb8e562": {
     "noul": 0.125,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "2aac2ac7d61e88e1": {
+    "noul": 0.035,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2419,6 +2749,12 @@
   },
   "2c1e5e7e705196a3": {
     "noul": 0.135,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "2c446be72715384f": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2514,6 +2850,12 @@
     "runs": 2
   },
   "2dd5a9316dcc7080": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "2e0af83add228663": {
     "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
@@ -2645,6 +2987,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "304d4b7cfb9838d6": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "304dcb751cc75222": {
     "noul": 0.07,
     "model": "jev-1.13",
@@ -2711,6 +3059,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "311d7d9dafd0fafe": {
+    "noul": 0.115,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "3126040e7d013d24": {
     "noul": 0.105,
     "model": "jev-1.13",
@@ -2731,6 +3085,12 @@
   },
   "31a818a29c4cf2dd": {
     "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "31c927440f1231c6": {
+    "noul": 0.075,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2761,6 +3121,12 @@
   },
   "31f83311636c3dca": {
     "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "320745bf09ee1ed4": {
+    "noul": 0.085,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2813,6 +3179,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "32b865edee4d5524": {
+    "noul": 0.145,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "32c415644789dc85": {
     "noul": 0.145,
     "model": "jev-1.13",
@@ -2839,6 +3211,12 @@
   },
   "32fb52daee01a586": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "331fa5caa4899808": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -2879,6 +3257,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "336e61c83037c88d": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "337a0c9439b65354": {
     "noul": 0.075,
     "model": "jev-1.13",
@@ -2897,8 +3281,26 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "33902b1c681fc8a5": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "3399496e629de647": {
+    "noul": 0.49,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "33a3d14a7b90d764": {
     "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "33c7634aee52f5a8": {
+    "noul": 0.09,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -3005,8 +3407,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "35afdf27fc5a54d8": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "35b6a068f35f79f0": {
     "noul": 0.1,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "35c7d56d654ede10": {
+    "noul": 0.095,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -3035,8 +3449,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "366414ca47134b3f": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "3684504b9001dba7": {
     "noul": 0.105,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "369e1aa3d4c95976": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -3119,6 +3545,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "37c826ad72f96bac": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "3805426580f48253": {
     "noul": 0.74,
     "model": "jev-1.13",
@@ -3145,6 +3577,12 @@
   },
   "385ff392351a2bdd": {
     "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "386b333364a1448f": {
+    "noul": 0.065,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -3227,6 +3665,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "39d868701bf8d948": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "39efcb449923113c": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "39f98fafecb18165": {
     "noul": 0.805,
     "model": "jev-1.13",
@@ -3299,6 +3749,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "3b866b1e90a4dc4f": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "3bb2c132d9589603": {
     "noul": 0.065,
     "model": "jev-1.13",
@@ -3317,6 +3773,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "3c2b8acba7e5a6fd": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "3c2fbc5c6f18162b": {
+    "noul": 0.865,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "3c429157d1b3959f": {
     "noul": 0.08,
     "model": "jev-1.13",
@@ -3331,6 +3799,12 @@
   },
   "3c7791edee32a00e": {
     "noul": 0.35,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "3c7ba4e9ad827adf": {
+    "noul": 0.065,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -3431,6 +3905,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "3e6358bb4c5a3cb8": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "3e6a698b8254de80": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "3e6cc1ae9bf5d1f6": {
     "noul": 0.12,
     "model": "jev-1.13",
@@ -3457,6 +3943,12 @@
   },
   "3eaf4e3becf1b243": {
     "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "3ec0a4de56aba157": {
+    "noul": 0.09,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -3503,6 +3995,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "3f3cb4b7bbf1a236": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "3f48d13f65ba515a": {
     "noul": 0.36,
     "model": "jev-1.13",
@@ -3535,6 +4033,12 @@
   },
   "3f74065e3b5886a2": {
     "noul": 0.165,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "3f811dbb6e5abaae": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -3611,6 +4115,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "40fe3e7c80d893c2": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "41132c4d8abb6f38": {
     "noul": 0.055,
     "model": "jev-1.13",
@@ -3635,6 +4145,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "415e94c28e913980": {
+    "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "416f70693bf82cd3": {
     "noul": 0.27,
     "model": "jev-1.13",
@@ -3653,6 +4169,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "41aa57b87f0a5b80": {
+    "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "41d23db0714a3800": {
     "noul": 0.09,
     "model": "jev-1.13",
@@ -3661,6 +4183,18 @@
   },
   "4229ff47e2dfed87": {
     "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "42538928f1ec229f": {
+    "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "42756c84401aa33b": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -3725,6 +4259,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "436e2568fbade0c7": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "437e8d1cef455487": {
     "noul": 0.115,
     "model": "jev-1.13",
@@ -3763,6 +4303,12 @@
   },
   "44036c5de7d484da": {
     "noul": 0.205,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "442f59582399979d": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -3821,6 +4367,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "4525d934039d555f": {
+    "noul": 0.125,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "452f271344d9b675": {
     "noul": 0.055,
     "model": "jev-1.13",
@@ -3853,6 +4405,18 @@
   },
   "456b07665bdf6d97": {
     "noul": 0.23,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "458276cddef9bd8f": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "458deaa5b59fd111": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -3895,6 +4459,12 @@
   },
   "45f2ba782e12b5cd": {
     "noul": 0.125,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "46038f2df689af4e": {
+    "noul": 0.105,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -4013,6 +4583,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "4892ab91431fda1d": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "48b464ded652c4bc": {
     "noul": 0.08,
     "model": "jev-1.13",
@@ -4049,6 +4625,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "49478cdccced5278": {
+    "noul": 0.11,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "498fff20f41d3f61": {
+    "noul": 0.225,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "499f2e73ad314ec7": {
     "noul": 0.075,
     "model": "jev-1.13",
@@ -4069,6 +4657,12 @@
   },
   "49b6e65136919f0c": {
     "noul": 0.1,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "49b8f3f3bce05b28": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -4111,6 +4705,12 @@
   },
   "4a1c66eb55e43e3d": {
     "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "4a1f01840e61c966": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -4159,6 +4759,12 @@
   },
   "4acccfdde97611c0": {
     "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "4acf2f912da6f7f3": {
+    "noul": 0.055,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -4279,6 +4885,12 @@
   },
   "4c4b8a837ad119cb": {
     "noul": 0.11,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "4c5176e07ce51533": {
+    "noul": 0.29,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -4427,6 +5039,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "4f168fdc43b631fa": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "4f2b03dd567c745b": {
+    "noul": 0.165,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "4f2b24ffc0dec978": {
     "noul": 0.635,
     "model": "jev-1.13",
@@ -4469,8 +5093,26 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "4f888309085c9ada": {
+    "noul": 0.085,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "4fac91638de74ae6": {
+    "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "4faf58df48baff36": {
     "noul": 0.085,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "4fb3e97782cff29d": {
+    "noul": 0.045,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -4631,6 +5273,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "52bd60cce2abc02b": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "52d9d7b5a4d1aeb5": {
     "noul": 0.1,
     "model": "jev-1.13",
@@ -4697,6 +5345,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "53ea1b66543dfb80": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "53fac486071bd2d0": {
     "noul": 0.105,
     "model": "jev-1.13",
@@ -4741,6 +5395,12 @@
   },
   "548568ac4190455c": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "54a682f29b5fc6d7": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -4823,6 +5483,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "5588503d1edb6f1b": {
+    "noul": 0.125,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "558d18a4375c9e44": {
+    "noul": 0.085,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "55b741076e384227": {
     "noul": 0.095,
     "model": "jev-1.13",
@@ -4895,6 +5567,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "564b68c100143eb5": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "566e52ada3862226": {
+    "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "5684144ba7b3cd49": {
     "noul": 0.07,
     "model": "jev-1.13",
@@ -4925,6 +5609,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "57165a8c2b489230": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "57216f0b1f5f79e5": {
     "noul": 0.06,
     "model": "jev-1.13",
@@ -4943,6 +5633,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "573d9564ed039737": {
+    "noul": 0.145,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "574e562acf29a131": {
     "noul": 0.08,
     "model": "jev-1.13",
@@ -4956,6 +5652,12 @@
     "runs": 2
   },
   "578e261d4d68f312": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "57c8b894f75de95a": {
     "noul": 0.055,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
@@ -5057,8 +5759,26 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "59abfda3cd39f1b9": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "59bac064ee5333e0": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "59e41367fbbd0453": {
     "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "59e8d9307a45eab5": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -5089,6 +5809,12 @@
   },
   "5a1b932ba380da08": {
     "noul": 0.045,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "5a53e9900f1def81": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -5141,6 +5867,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "5b8d4c0830a898c1": {
+    "noul": 0.13,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "5baa008019dd423e": {
     "noul": 0.105,
     "model": "jev-1.13",
@@ -5155,6 +5887,24 @@
   },
   "5bf796b81c0224de": {
     "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "5bfd4d6d0d8c72b4": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "5c024b934c186a2f": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "5c3fc91a9cb2ed24": {
+    "noul": 0.09,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -5327,6 +6077,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "5f34685c71aca627": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "5f5553483a257a0a": {
     "noul": 0.06,
     "model": "jev-1.13",
@@ -5441,6 +6197,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "6132e27430357538": {
+    "noul": 0.11,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "6142078d221a04c7": {
     "noul": 0.07,
     "model": "jev-1.13",
@@ -5495,6 +6257,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "628f191a2ea8f6fa": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "62971fb2e625c7ef": {
     "noul": 0.075,
     "model": "jev-1.13",
@@ -5507,14 +6275,32 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "62af280ece4e889a": {
+    "noul": 0.81,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "62f77cd29384dce7": {
     "noul": 0.275,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "6306be5e4aae7645": {
+    "noul": 0.575,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "631da10b0c4e4f95": {
     "noul": 0.395,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "632d74137a74de87": {
+    "noul": 0.045,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -5585,6 +6371,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "6491a3b7027364d7": {
+    "noul": 0.105,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "64969e99413c0ad6": {
     "noul": 0.085,
     "model": "jev-1.13",
@@ -5605,6 +6397,12 @@
   },
   "64cc5ce33185a36a": {
     "noul": 0.125,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "64eebf27c01e7db4": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -5645,6 +6443,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "65f29e80ac7be45c": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "65f9bb187a5d8ae6": {
+    "noul": 0.425,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "661070a2ef97b6b7": {
     "noul": 0.17,
     "model": "jev-1.13",
@@ -5677,6 +6487,12 @@
   },
   "66acea02c66bd667": {
     "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "66b8c71afd111409": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -5724,6 +6540,12 @@
     "runs": 2
   },
   "678ddbe871489cfd": {
+    "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "67a32d7311f95397": {
     "noul": 0.065,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
@@ -5779,6 +6601,12 @@
   },
   "6810b83cab46716e": {
     "noul": 0.105,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "6848c0d93441140e": {
+    "noul": 0.5,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -5915,6 +6743,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "6abe28ecc1ef428c": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "6ada985ef8af0a7d": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "6b1f912028c1a9b0": {
     "noul": 0.69,
     "model": "jev-1.13",
@@ -5951,6 +6791,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "6b6f9dfe6d62a57c": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "6b74f298a9e1787b": {
     "noul": 0.185,
     "model": "jev-1.13",
@@ -5977,6 +6823,12 @@
   },
   "6bbdaf48f472b73d": {
     "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "6bcc6605ce61ac7a": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6025,6 +6877,12 @@
   },
   "6c1e2def6be38f02": {
     "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "6c241109f7df8031": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6089,8 +6947,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "6d1561b66e7d54a3": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "6d3337aeb6f4a7f5": {
     "noul": 0.325,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "6d7fc3c586e4ed11": {
+    "noul": 0.055,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6155,6 +7025,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "6df11a7f6549cc8a": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "6e06f0a6599d2e5f": {
     "noul": 0.07,
     "model": "jev-1.13",
@@ -6173,6 +7049,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "6e2fa7c871797bc7": {
+    "noul": 0.03,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "6e6e806c7181cf13": {
     "noul": 0.395,
     "model": "jev-1.13",
@@ -6187,6 +7069,12 @@
   },
   "6e8cd65734f1258c": {
     "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "6e9332257ecd8470": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6233,8 +7121,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "6f6f8247d5a53798": {
+    "noul": 0.19,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "6f7442af4f7f5af9": {
     "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "6f9c4c11dc0bf312": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6269,6 +7169,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "706bfd2c3b8ec576": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "70750930903aae4e": {
     "noul": 0.06,
     "model": "jev-1.13",
@@ -6281,8 +7187,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "708a314881cb1684": {
+    "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "70c8048a3689edfd": {
     "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "712454d507aa7e28": {
+    "noul": 0.095,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6295,6 +7213,24 @@
   },
   "7165d9005b239dce": {
     "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "71b46101cc129d86": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "7209d7e675d2eb83": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "7233fb5af662e520": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6319,6 +7255,12 @@
   },
   "72634e8c3e8362b5": {
     "noul": 0.145,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "7269d8ff7677d380": {
+    "noul": 0.115,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6365,8 +7307,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "734f0a4db9b18827": {
+    "noul": 0.085,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "7351b40c2ee05bfe": {
     "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "738e37261a3dfe28": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6431,6 +7385,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "74bfb937172dcb78": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "74f04b8ccd7d35bb": {
     "noul": 0.06,
     "model": "jev-1.13",
@@ -6463,6 +7423,12 @@
   },
   "756c4299236d468b": {
     "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "75f63988cf02e99d": {
+    "noul": 0.205,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6515,6 +7481,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "76bf5bb39ee9cca1": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "76df39fe3ca3972a": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "76f196c884e3d9a9": {
     "noul": 0.24,
     "model": "jev-1.13",
@@ -6527,8 +7505,32 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "774b987855b8c27e": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "775159d42f09f3be": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "776766f1378b10a8": {
+    "noul": 0.165,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "7768597bccc9c996": {
     "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "778341cde6074ed8": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6541,6 +7543,12 @@
   },
   "77e3d9daad9d2e81": {
     "noul": 0.42,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "780f7024939f2eb2": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6589,6 +7597,12 @@
   },
   "78d0319d2ee712b7": {
     "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "78fdab7e11d0ef39": {
+    "noul": 0.79,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6707,6 +7721,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "7b6b175ec9e14951": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "7b6b9677d031452e": {
     "noul": 0.075,
     "model": "jev-1.13",
@@ -6763,6 +7783,12 @@
   },
   "7cc5e718ef99f0dc": {
     "noul": 0.105,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "7cdcf6ea90be3b4b": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -6863,6 +7889,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "7e9a0e5b3b36717a": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "7eb3ae08b815f654": {
+    "noul": 0.17,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "7ed42aa2d5b9f90c": {
     "noul": 0.07,
     "model": "jev-1.13",
@@ -6905,6 +7943,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "7fc2cc4479bb91c7": {
+    "noul": 0.185,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "7ff1bfe614c3853d": {
     "noul": 0.065,
     "model": "jev-1.13",
@@ -6935,8 +7979,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "80581ae69bf12cf8": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "80625b30fc0ad9d0": {
     "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "8077704900d3c236": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -7205,6 +8261,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "84f8a93741d5da09": {
+    "noul": 0.03,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "84fc909cdf97879e": {
     "noul": 0.085,
     "model": "jev-1.13",
@@ -7213,6 +8275,12 @@
   },
   "85111803a4811e8c": {
     "noul": 0.105,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "8551a98eeee1f0ac": {
+    "noul": 0.045,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -7237,6 +8305,12 @@
   },
   "85ad257e63f08102": {
     "noul": 0.265,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "85ae8fa25ba26aa0": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -7307,6 +8381,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "874ee4f661af2391": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "875fa7fb627993aa": {
     "noul": 0.105,
     "model": "jev-1.13",
@@ -7367,6 +8447,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "88e53f814b98736b": {
+    "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "88f82489c87677dd": {
     "noul": 0.085,
     "model": "jev-1.13",
@@ -7379,8 +8465,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "893f59f9bff6f2a7": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "8942869577f9a897": {
     "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "894d05397c846292": {
+    "noul": 0.33,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -7393,6 +8491,18 @@
   },
   "897929c795bb8c0f": {
     "noul": 0.375,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "897e5d93f844c8f8": {
+    "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "899b5e71c7198c48": {
+    "noul": 0.175,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -7457,6 +8567,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "8b089c977b8380d3": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "8b218574c8faf9f4": {
     "noul": 0.065,
     "model": "jev-1.13",
@@ -7495,6 +8611,12 @@
   },
   "8be633cadf8e4c28": {
     "noul": 0.11,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "8c1701695eb56a5c": {
+    "noul": 0.075,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -7619,6 +8741,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "8d856ef3ef5d8064": {
+    "noul": 0.1,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "8dc0cd076e732410": {
     "noul": 0.125,
     "model": "jev-1.13",
@@ -7673,6 +8801,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "8e9f72e1a2ce82de": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "8ecd78baccaeffc2": {
     "noul": 0.04,
     "model": "jev-1.13",
@@ -7715,6 +8849,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "8f8080d4aa1fb472": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "8f84a22ab588342c": {
     "noul": 0.08,
     "model": "jev-1.13",
@@ -7729,6 +8869,12 @@
   },
   "8f97304645fbe670": {
     "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "8f98845a082d867d": {
+    "noul": 0.26,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8027,6 +9173,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "930b3c3c09fafa72": {
+    "noul": 0.085,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "93599dda6f68bad7": {
     "noul": 0.07,
     "model": "jev-1.13",
@@ -8083,6 +9235,18 @@
   },
   "94673a5e7e61b9de": {
     "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "948d02184ed86489": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "94995fb7d9ff7b2f": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8159,6 +9323,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "96213b810f5dfd59": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "962906a6660dc967": {
     "noul": 0.09,
     "model": "jev-1.13",
@@ -8179,6 +9349,12 @@
   },
   "964f6f0da843c72a": {
     "noul": 0.395,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "9651b6e329767d24": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8215,6 +9391,12 @@
   },
   "96f17ca6f6463458": {
     "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "9741276de7d4620e": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8285,6 +9467,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "98239fc74c805567": {
+    "noul": 0.16,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "982cefc1f57ba5d9": {
     "noul": 0.085,
     "model": "jev-1.13",
@@ -8345,6 +9533,30 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "98c12340fab212fc": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "98d797ef73494205": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "98dc78cc10b079af": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "98e2d21f4557ef0a": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "990958821a262509": {
     "noul": 0.105,
     "model": "jev-1.13",
@@ -8371,6 +9583,12 @@
   },
   "993b7acd88c5cf9b": {
     "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "993d15070d55264c": {
+    "noul": 0.175,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8411,6 +9629,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "9a434e6c47e4f783": {
+    "noul": 0.17,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "9a60ccddd1919c21": {
     "noul": 0.115,
     "model": "jev-1.13",
@@ -8425,6 +9649,12 @@
   },
   "9a75affccb1a6a67": {
     "noul": 0.16,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "9a7a82b53dacb4e8": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8449,6 +9679,18 @@
   },
   "9ad337ae97c722fd": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "9ad91655d2b56f2f": {
+    "noul": 0.17,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "9b1266a47e480990": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8549,6 +9791,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "9c07ca6c7b9ae796": {
+    "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "9c08520fb6d80d18": {
     "noul": 0.06,
     "model": "jev-1.13",
@@ -8585,6 +9833,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "9c7d3d043c54caf4": {
+    "noul": 0.085,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "9c93018438ae4136": {
     "noul": 0.175,
     "model": "jev-1.13",
@@ -8609,6 +9863,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "9cf748c65d2707cf": {
+    "noul": 0.25,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "9cffdceb2099ba2b": {
     "noul": 0.19,
     "model": "jev-1.13",
@@ -8629,6 +9889,12 @@
   },
   "9d3f7115ff12894f": {
     "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "9d4d45a21bd8a6d6": {
+    "noul": 0.055,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8663,8 +9929,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "9e078babda1c5ee3": {
+    "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "9e50d86219f072b4": {
     "noul": 0.25,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "9e6be34f4c3f98db": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8729,8 +10007,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "9f3fc18100a4f3d9": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "9f43ced5215a05b0": {
     "noul": 0.115,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "9f443fd096507f5d": {
+    "noul": 0.075,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8743,6 +10033,12 @@
   },
   "9fd38ef59c729a10": {
     "noul": 0.125,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "9fd4710580e6ed01": {
+    "noul": 0.14,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8777,6 +10073,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "a05b4ebc59fe158c": {
+    "noul": 0.275,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "a06391af7712ff38": {
     "noul": 0.105,
     "model": "jev-1.13",
@@ -8803,6 +10105,12 @@
   },
   "a0894b7faf6d6dc2": {
     "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "a0d1c9ee560d1ba1": {
+    "noul": 0.095,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -8939,6 +10247,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "a3a7e1ab22541c7e": {
+    "noul": 0.28,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "a3ed0c507ccdfb04": {
     "noul": 0.16,
     "model": "jev-1.13",
@@ -8971,6 +10285,12 @@
   },
   "a45357abdcd95492": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "a46126ec589be526": {
+    "noul": 0.075,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9017,6 +10337,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "a4ea7ebd7a4e3b7b": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "a4ed0e049013dc55": {
     "noul": 0.08,
     "model": "jev-1.13",
@@ -9025,6 +10351,12 @@
   },
   "a4f11d70eb1832e2": {
     "noul": 0.35,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "a5021637de5d1426": {
+    "noul": 0.03,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9113,6 +10445,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "a65c0836c258f281": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "a6645b8eb7a6e05c": {
     "noul": 0.085,
     "model": "jev-1.13",
@@ -9127,6 +10465,12 @@
   },
   "a69dc603e6a190c3": {
     "noul": 0.105,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "a6d47f11e51c1609": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9185,6 +10529,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "a817a3c59bdfe301": {
+    "noul": 0.145,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "a84b396970579270": {
     "noul": 0.07,
     "model": "jev-1.13",
@@ -9233,6 +10583,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "a91a3534b644f249": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "a9206916a3398604": {
     "noul": 0.06,
     "model": "jev-1.13",
@@ -9245,7 +10601,19 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "a93f8ae2868280ba": {
+    "noul": 0.15,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "a96794e048c4514b": {
+    "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "a97d188ee52d64cc": {
     "noul": 0.09,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
@@ -9265,6 +10633,12 @@
   },
   "a9af9592e49aa390": {
     "noul": 0.1,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "a9c8951ec6af8a15": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9353,6 +10727,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "ab4a758d214a76a3": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "ab6f4afa538fc8e5": {
     "noul": 0.055,
     "model": "jev-1.13",
@@ -9413,8 +10793,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "abfb8eca87cd9b38": {
+    "noul": 0.215,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "ac0f0047a5cc6a19": {
     "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "ac16f5acb82904c6": {
+    "noul": 0.11,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9433,6 +10825,12 @@
   },
   "ac52fae3267183a7": {
     "noul": 0.27,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "ac6868b288398cfc": {
+    "noul": 0.11,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9475,6 +10873,12 @@
   },
   "accae452cedb49e1": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "acf8163700583818": {
+    "noul": 0.065,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9623,6 +11027,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "af4f18fc0ffe3a42": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "af8031d1e124d25d": {
+    "noul": 0.135,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "afbcfa9da0e4c52a": {
     "noul": 0.145,
     "model": "jev-1.13",
@@ -9659,8 +11075,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "b0d6707ac70c5da6": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "b1074e558bde1c4a": {
     "noul": 0.045,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "b10e9a6113757bd6": {
+    "noul": 0.055,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9673,6 +11101,12 @@
   },
   "b1925b6ef482c873": {
     "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "b1a08a328c20ad18": {
+    "noul": 0.03,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9701,6 +11135,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "b24186be2d873188": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "b260785dac4c6e79": {
     "noul": 0.145,
     "model": "jev-1.13",
@@ -9719,8 +11159,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "b285bbaf3eebe1d6": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "b29f407b838a5673": {
     "noul": 0.175,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "b2a0a9a3f8ecc1e9": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9791,6 +11243,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "b36cc5b29483c977": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "b382e11a7f42bd0a": {
     "noul": 0.075,
     "model": "jev-1.13",
@@ -9805,6 +11263,18 @@
   },
   "b3d743639eb8f853": {
     "noul": 0.1,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "b3de40de4e5ad667": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "b415bc7f19c38a3a": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9841,6 +11311,12 @@
   },
   "b4a233fec60473c2": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "b4b95b591baff434": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -9965,8 +11441,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "b6ca5e9dd03be2c6": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "b6e2ade6ddfc0f88": {
     "noul": 0.14,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "b6eec6a9278b752b": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10015,6 +11503,12 @@
   },
   "b793b6c4262da9d3": {
     "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "b79dc524036be8ce": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10079,6 +11573,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "b88c85421bf48870": {
+    "noul": 0.265,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "b8931c00370746ba": {
     "noul": 0.065,
     "model": "jev-1.13",
@@ -10111,6 +11611,12 @@
   },
   "b924ef49dcb1ebfa": {
     "noul": 0.235,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "b93e064c8eeca9e1": {
+    "noul": 0.13,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10157,6 +11663,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "ba2747716b01b020": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "ba394ad0b21d4f89": {
     "noul": 0.245,
     "model": "jev-1.13",
@@ -10171,6 +11683,12 @@
   },
   "ba4ad47fe87b7572": {
     "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "ba6a9cfccbf8606d": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10225,6 +11743,12 @@
   },
   "bb9ef5ecf17f1165": {
     "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "bbac4cb3995da394": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10307,8 +11831,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "bd5d26593a7d6e27": {
+    "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "bd606fa358c70637": {
     "noul": 0.115,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "bd63fe5cfe727807": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10333,6 +11869,12 @@
   },
   "bdd339b1ce4529aa": {
     "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "bddedcaf3d25a07f": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10445,7 +11987,19 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "bf5e2fab87cb428f": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "bfe51196a4b56de2": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "bffdff3e40be9ac3": {
     "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
@@ -10477,6 +12031,12 @@
   },
   "c04ca37dd4148e8b": {
     "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c04f446bdae84c07": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10583,6 +12143,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "c2723365c29bb357": {
+    "noul": 0.135,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "c27d440480947b25": {
     "noul": 0.05,
     "model": "jev-1.13",
@@ -10597,6 +12163,12 @@
   },
   "c296133c2952247b": {
     "noul": 0.535,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c29de471ae71a3dc": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10655,8 +12227,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "c414bc0dedafe5a0": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "c42738792b5414c8": {
     "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c433125db1c79cb2": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10673,8 +12257,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "c495049ca53cef4f": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "c4afdfdd9b31e82b": {
     "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c4b3ed92e22ea98b": {
+    "noul": 0.17,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10687,6 +12283,12 @@
   },
   "c4f88b65f3cd7148": {
     "noul": 0.225,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c503fc2ff4e4ad35": {
+    "noul": 0.095,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10705,6 +12307,12 @@
   },
   "c581aa4cd07fe8da": {
     "noul": 0.335,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c592c3ab86dded91": {
+    "noul": 0.055,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10757,6 +12365,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "c6097c1029d6a9af": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "c61df9a18583e13b": {
     "noul": 0.12,
     "model": "jev-1.13",
@@ -10765,6 +12379,12 @@
   },
   "c632984c6c4aafe0": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c63da1d7afabf82d": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10805,6 +12425,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "c70eb8015f56db94": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "c7249b7df3a6cd2c": {
     "noul": 0.06,
     "model": "jev-1.13",
@@ -10817,8 +12443,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "c76043cee9176508": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "c7619f3d7298e4ee": {
     "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c76c3957cd900f91": {
+    "noul": 0.155,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10861,6 +12499,12 @@
   },
   "c80bb1c5ccc29d7a": {
     "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c82bbc3a9a736a21": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10913,8 +12557,26 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "c8c40194cd5a1371": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c8f7ddf5ee6ea610": {
+    "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "c9075cd47abcad44": {
     "noul": 0.255,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "c93f3d80a4ce050e": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10985,8 +12647,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "ca645ff0d172f459": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "ca8e9e4b0a3ea056": {
     "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "cb1273804cadbabc": {
+    "noul": 0.075,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -10999,6 +12673,12 @@
   },
   "cb8100cb90e54d04": {
     "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "cb8119a2967720d8": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11081,8 +12761,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "cd44498ec7d2c443": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "cd4eeb1e223c04d4": {
     "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "cd6e3d3652f56bb7": {
+    "noul": 0.095,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11171,8 +12863,26 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "cecaaee0d3947039": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "ceebd5d0cd2bc8a0": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "cf20e25adc0cba36": {
     "noul": 0.27,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "cf2efb4c20de7cb2": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11197,6 +12907,12 @@
   },
   "cf7ac564bd0f49d9": {
     "noul": 0.695,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "cf92dcb8c58f28c6": {
+    "noul": 0.115,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11333,6 +13049,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "d13e1c70fd9bff2c": {
+    "noul": 0.045,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "d1866feec548907d": {
     "noul": 0.09,
     "model": "jev-1.13",
@@ -11377,6 +13099,12 @@
   },
   "d1ded5da9162c9a8": {
     "noul": 0.085,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "d24061685de0e39f": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11429,6 +13157,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "d3406eeb7af2aade": {
+    "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "d3559ec2d1303ede": {
     "noul": 0.235,
     "model": "jev-1.13",
@@ -11443,6 +13177,12 @@
   },
   "d38cc0315b188a88": {
     "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "d39d48a3c976e173": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11513,6 +13253,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "d4a1ee7cb02c8589": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "d4c85fb02523fece": {
     "noul": 0.185,
     "model": "jev-1.13",
@@ -11539,6 +13285,12 @@
   },
   "d540b681e2a97f6b": {
     "noul": 0.25,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "d55cce457285fa71": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11599,6 +13351,12 @@
   },
   "d63ec765ad5fac5c": {
     "noul": 0.48,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "d648fcaa415b9be3": {
+    "noul": 0.225,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11681,6 +13439,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "d82f64ee3ce0d785": {
+    "noul": 0.21,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "d8490324cf5f5033": {
     "noul": 0.435,
     "model": "jev-1.13",
@@ -11707,6 +13471,24 @@
   },
   "d89023572ea872bc": {
     "noul": 0.125,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "d898dba6797ced53": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "d8aaab8e1bde6cb6": {
+    "noul": 0.11,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "d8bd7aeba1be0f3f": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11743,6 +13525,18 @@
   },
   "d9497bdf86991688": {
     "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "d95a9962fd35e2be": {
+    "noul": 0.03,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "d9cb77a2cd5a8045": {
+    "noul": 0.095,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11801,6 +13595,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "da4eb69cd57cdf13": {
+    "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "da523fccfc978a0e": {
     "noul": 0.165,
     "model": "jev-1.13",
@@ -11821,6 +13621,12 @@
   },
   "da7ac01d63ffbd48": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "dac6c19d568637ef": {
+    "noul": 0.08,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11909,6 +13715,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "dc244d6cfe86e1b8": {
+    "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "dc4ba81181c4736d": {
     "noul": 0.31,
     "model": "jev-1.13",
@@ -11951,8 +13763,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "dd6a55164601d56a": {
+    "noul": 0.045,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "dd6deb30f4a7770f": {
     "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "dd72417c2ddd1c8c": {
+    "noul": 0.095,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -11987,6 +13811,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "dda7699bcddfa9c1": {
+    "noul": 0.045,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "dda85a6b7765266c": {
     "noul": 0.23,
     "model": "jev-1.13",
@@ -11995,6 +13825,12 @@
   },
   "ddb790cf2952e0ac": {
     "noul": 0.135,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "ddbbf0d766bd0b3d": {
+    "noul": 0.27,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12019,6 +13855,18 @@
   },
   "de5bd84cc2cf51c0": {
     "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "de6740da26eeddb9": {
+    "noul": 0.54,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "de7f58e66c9f01b4": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12185,6 +14033,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "e0b6e3de949e01e5": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "e0fb20572f8a4a78": {
     "noul": 0.135,
     "model": "jev-1.13",
@@ -12205,6 +14059,18 @@
   },
   "e1375f45e7f0ff43": {
     "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e13c038ae7443ece": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e1a76506bd7ac518": {
+    "noul": 0.135,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12233,6 +14099,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "e22783b4d26b3c8f": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "e24d31b98047a6a5": {
     "noul": 0.1,
     "model": "jev-1.13",
@@ -12253,6 +14125,12 @@
   },
   "e2b53fe09f702568": {
     "noul": 0.16,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e2bb61d6647e9d60": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12329,6 +14207,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "e38e4cba3542d7ea": {
+    "noul": 0.425,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "e3973c8172f68334": {
     "noul": 0.055,
     "model": "jev-1.13",
@@ -12337,6 +14221,12 @@
   },
   "e3a4ffe8d461ded9": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e3b653f71302ed75": {
+    "noul": 0.075,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12413,6 +14303,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "e4ee94988ee4054a": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "e52a9bd0c22723a1": {
     "noul": 0.05,
     "model": "jev-1.13",
@@ -12467,6 +14363,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "e5e198034eabe055": {
+    "noul": 0.25,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "e5e56f5a88811a8c": {
     "noul": 0.05,
     "model": "jev-1.13",
@@ -12475,6 +14377,12 @@
   },
   "e6225780fe2e7881": {
     "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e629507f08816c6e": {
+    "noul": 0.045,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12515,6 +14423,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "e6bc221f8a720fa9": {
+    "noul": 0.3,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e6c4061e07be3578": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "e6d6ac9aff086d40": {
     "noul": 0.06,
     "model": "jev-1.13",
@@ -12533,14 +14453,32 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "e73402adbd99204f": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "e762295761957ff0": {
     "noul": 0.105,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "e7ac60ec6c5fea73": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "e7af120e3a2f5b21": {
     "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e7b2204965141905": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12569,8 +14507,26 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "e7f33da76d9c33c4": {
+    "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e80e962941942cd3": {
+    "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "e82a1643d2b47b19": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e8411caa8a187580": {
+    "noul": 0.075,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12589,6 +14545,12 @@
   },
   "e8af10318ce98115": {
     "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e8d2d65ac288c9d2": {
+    "noul": 0.17,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12631,6 +14593,12 @@
   },
   "e9b372a8695d472b": {
     "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "e9b3d335f912c616": {
+    "noul": 0.05,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12713,6 +14681,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "eaa35e0424104a6f": {
+    "noul": 0.325,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "ead1600c4fae3711": {
     "noul": 0.065,
     "model": "jev-1.13",
@@ -12727,6 +14701,18 @@
   },
   "eaf6c13970ce1002": {
     "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "eaf9c7f36444f972": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "eb0b26e518cab50c": {
+    "noul": 0.055,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -12757,6 +14743,12 @@
   },
   "ebb0a18c2ca69e34": {
     "noul": 0.105,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "ebd78e88dd65ea2b": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -13007,6 +14999,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "efcbad3cd7595c6d": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "efd5b5314afb704c": {
     "noul": 0.05,
     "model": "jev-1.13",
@@ -13043,6 +15041,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "f1193f66e0e0787d": {
+    "noul": 0.04,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "f12a56ef0cc93130": {
     "noul": 0.06,
     "model": "jev-1.13",
@@ -13069,6 +15073,18 @@
   },
   "f16a4e96f02f3291": {
     "noul": 0.22,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "f1a23f56b9fad717": {
+    "noul": 0.095,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "f1ce5c0e396385bd": {
+    "noul": 0.155,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -13241,14 +15257,32 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "f4756ba6ba6eb9bc": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "f47d541cbeadc53f": {
     "noul": 0.03,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "f489022496066a99": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "f492dbdf1b5423e3": {
     "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "f494d0546905c85b": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -13261,6 +15295,12 @@
   },
   "f4f54c6e66fb30c6": {
     "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "f517d7f0e425ab61": {
+    "noul": 0.1,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -13295,6 +15335,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "f59a55882703028b": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "f5b81b05f1455011": {
     "noul": 0.695,
     "model": "jev-1.13",
@@ -13303,6 +15349,12 @@
   },
   "f5d4e06ca1fa42fa": {
     "noul": 0.12,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "f5d8aadd829b887a": {
+    "noul": 0.07,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -13385,8 +15437,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "f6d26f86f51584fc": {
+    "noul": 0.06,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "f6f6cf93e39fc2de": {
     "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "f745bdbcbf4a0f86": {
+    "noul": 0.04,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -13499,8 +15563,20 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "f89bee3ce06cc708": {
+    "noul": 0.07,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "f8bcf0a1377f1db2": {
     "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "f8be7a74ac20dd6c": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -13547,6 +15623,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "f9251347e6ef4a64": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "f92867e27562ee2d": {
     "noul": 0.095,
     "model": "jev-1.13",
@@ -13555,6 +15637,12 @@
   },
   "f968986c08966f29": {
     "noul": 0.41,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "f989b102f7ae42e5": {
+    "noul": 0.095,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -13571,8 +15659,26 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "f99730006021cf2d": {
+    "noul": 0.075,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "f9c8124c6e060611": {
     "noul": 0.08,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "f9f82f75664fa05c": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "fa2da2dfbf041010": {
+    "noul": 0.255,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -13667,6 +15773,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "fbb8b4f4d58be1ff": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "fbb8c1faebbff953": {
     "noul": 0.05,
     "model": "jev-1.13",
@@ -13751,6 +15863,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "fcfb7b1f50c631d2": {
+    "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "fd0040208b4c0358": {
     "noul": 0.37,
     "model": "jev-1.13",
@@ -13793,6 +15911,12 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "fd7fd2bb88540c3e": {
+    "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "fd820fc299ed651e": {
     "noul": 0.275,
     "model": "jev-1.13",
@@ -13801,6 +15925,12 @@
   },
   "fd98b39484c503a5": {
     "noul": 0.09,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "fd9df4d35d42082c": {
+    "noul": 0.06,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
@@ -13847,6 +15977,18 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "fe643ee5d0be1886": {
+    "noul": 0.05,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "fe7930553570c3e4": {
+    "noul": 0.055,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "fe7e399ddacb4426": {
     "noul": 0.77,
     "model": "jev-1.13",
@@ -13877,6 +16019,24 @@
     "definitionHash": "d2627a3baeca883f",
     "runs": 2
   },
+  "fefdf40ad0a796d5": {
+    "noul": 0.065,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "ff1c4d97deaac5f1": {
+    "noul": 0.045,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "ff1f59018ebf7397": {
+    "noul": 0.14,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
   "ff306a70300ad906": {
     "noul": 0.15,
     "model": "jev-1.13",
@@ -13891,6 +16051,12 @@
   },
   "ff8a915efcda17bc": {
     "noul": 0.3,
+    "model": "jev-1.13",
+    "definitionHash": "d2627a3baeca883f",
+    "runs": 2
+  },
+  "ff937ea2e13d3667": {
+    "noul": 0.125,
     "model": "jev-1.13",
     "definitionHash": "d2627a3baeca883f",
     "runs": 2

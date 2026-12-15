@@ -2679,5 +2679,203 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "eth-0093",
+    "text": "Under the EU AI Act, violating the Article 5 prohibitions can bring fines of up to EUR 35 million or what share of worldwide annual turnover, whichever is higher?",
+    "options": [
+      "1%",
+      "7%",
+      "10%",
+      "3%"
+    ],
+    "answer": "7%",
+    "category": "ethics",
+    "tags": [
+      "eu-ai-act",
+      "fines"
+    ],
+    "difficulty": 4,
+    "explanation": "The AI Act has three fine tiers. Other operator obligations are capped at EUR 15 million or 3%, and supplying incorrect or misleading information at EUR 7.5 million or 1%.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Artificial Intelligence Act",
+      "label": "Artificial Intelligence Act on Wikipedia"
+    },
+    "answerAliases": [
+      "7 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "eth-0094",
+    "text": "Under the EU AI Act, other operator obligations, outside the Article 5 prohibitions, can be fined up to EUR 15 million or what share of turnover?",
+    "options": [
+      "1%",
+      "4%",
+      "3%",
+      "7%"
+    ],
+    "answer": "3%",
+    "category": "ethics",
+    "tags": [
+      "eu-ai-act",
+      "fines"
+    ],
+    "difficulty": 4,
+    "explanation": "The top tier for prohibited practices is EUR 35 million or 7%. Misleading information to authorities is the lowest tier, at EUR 7.5 million or 1%.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Artificial Intelligence Act",
+      "label": "Artificial Intelligence Act on Wikipedia"
+    },
+    "answerAliases": [
+      "3 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "eth-0095",
+    "text": "As amended in 2026, the EU AI Act applies its Annex III high-risk obligations from which date?",
+    "options": [
+      "2 December 2027",
+      "2 August 2027",
+      "2 August 2028",
+      "2 August 2026"
+    ],
+    "answer": "2 December 2027",
+    "category": "ethics",
+    "tags": [
+      "eu-ai-act",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "The amendment postponed the high-risk rules, so Annex III systems are covered from 2 December 2027. AI systems that are safety components of products under EU harmonisation law follow from 2 August 2028.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Artificial Intelligence Act",
+      "label": "Artificial Intelligence Act on Wikipedia"
+    },
+    "answerAliases": [
+      "December 2, 2027"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "eth-0096",
+    "text": "In Bartz v. Anthropic, a court found training on purchased books fair use but sent pirated copies to trial. Anthropic then agreed to pay how much in September 2025?",
+    "options": [
+      "$1.5 billion",
+      "$500 million",
+      "$3 billion",
+      "$150 million"
+    ],
+    "answer": "$1.5 billion",
+    "category": "ethics",
+    "tags": [
+      "copyright",
+      "anthropic",
+      "settlement"
+    ],
+    "difficulty": 4,
+    "explanation": "Judge William Alsup granted partial summary judgment in June 2025 on training use, but found acquiring and keeping millions of pirated books raised separate issues. Anthropic is estimated to have taken over 7 million pirated copies.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Bartz v. Anthropic",
+      "label": "Bartz v. Anthropic on Wikipedia"
+    },
+    "answerAliases": [
+      "1.5 billion"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "eth-0097",
+    "text": "On 9 December 2026 the European Commission published a report commissioned by the European AI Office. What did it evaluate AI models for?",
+    "options": [
+      "Copyright infringement",
+      "Energy use",
+      "Biological weapons uplift",
+      "Harmful manipulation"
+    ],
+    "answer": "Harmful manipulation",
+    "category": "ethics",
+    "tags": [
+      "eu-ai-office",
+      "evaluation",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "Evaluators at CeSIA, Apart Research, Transluce, Equistamp, Prolific, FAR.AI and Princeton ran the evaluations. Hugging Face and the EvalEval coalition then published results of an initial 16 in the Every Eval Ever format.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/evaleval-eu-ai-office",
+      "label": "Every Eval Ever and the EU AI Office manipulation report (Hugging Face blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "manipulation"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "eth-0098",
+    "text": "The February 2025 AI Action Summit in Paris was co-chaired by Emmanuel Macron and which other leader?",
+    "options": [
+      "Narendra Modi",
+      "Keir Starmer",
+      "Rishi Sunak",
+      "Ursula von der Leyen"
+    ],
+    "answer": "Narendra Modi",
+    "category": "ethics",
+    "tags": [
+      "summit",
+      "paris"
+    ],
+    "difficulty": 4,
+    "explanation": "France announced a $400 million endowment for Current AI, a foundation for AI public goods. The summit series continued with India's AI Impact Summit in Delhi in February 2026.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "AI Action Summit",
+      "label": "AI Action Summit on Wikipedia"
+    },
+    "answerAliases": [
+      "Modi"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "eth-0099",
+    "text": "How much did the French government announce on 11 February 2025 for Current AI, a foundation for AI public goods such as datasets and open-source tools?",
+    "options": [
+      "$200 billion",
+      "$400 million",
+      "$4 billion",
+      "$40 million"
+    ],
+    "answer": "$400 million",
+    "category": "ethics",
+    "tags": [
+      "summit",
+      "current-ai"
+    ],
+    "difficulty": 4,
+    "explanation": "The announcement came at the AI Action Summit in Paris. The EUR 200 billion figure belongs to a different initiative, InvestAI, launched by Ursula von der Leyen.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "AI Action Summit",
+      "label": "AI Action Summit on Wikipedia"
+    },
+    "answerAliases": [
+      "400 million"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

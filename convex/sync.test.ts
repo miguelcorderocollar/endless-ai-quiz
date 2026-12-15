@@ -31,11 +31,12 @@ const stored = (t: ReturnType<typeof convexTest>) => t.run((ctx) => ctx.db.query
 describe("questions:sync invariants (#72)", () => {
   it("still inserts, patches and leaves rows alone", async () => {
     const t = convexTest(schema, modules);
-    expect(await sync(t, [row(), row({ questionId: "lab-0002" })])).toEqual({ inserted: 2, updated: 0, unchanged: 0 });
+    expect(await sync(t, [row(), row({ questionId: "lab-0002" })])).toEqual({ inserted: 2, updated: 0, unchanged: 0, keysWritten: 2 });
     expect(await sync(t, [row({ explanation: "OpenAI released GPT-4 on 14 March 2023, to the public." }), row({ questionId: "lab-0002" })])).toEqual({
       inserted: 0,
       updated: 1,
       unchanged: 1,
+      keysWritten: 0,
     });
     expect(await stored(t)).toHaveLength(2);
   });

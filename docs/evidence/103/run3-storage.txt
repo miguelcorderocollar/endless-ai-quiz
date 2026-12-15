@@ -1,0 +1,17 @@
+Run 3 (12 players, 10 sessions, 200 answers each), dev careful-salmon-552, 2026-12-12.
+Source: `npx convex data <table> --format jsonLines`, rows filtered to the run's 12 user ids,
+before the accounts were deleted. Document = compact JSON bytes (system fields included).
+Index = estimate: the indexed values plus 40 B for the document id and creation time, per index.
+
+table              rows  doc B/row  index B/row (estimated)
+users                12      200.1     130.2   (email, by_handle)
+authAccounts         12      373.9     171.2   (userIdAndProvider, providerAndAccountId)
+authSessions         12      151.9      74.0   (userId)
+authRefreshTokens    12      154.7     152.0   (sessionId, sessionIdAndParentRefreshTokenId)
+userStats            12      964.2     174.7   (by_user, by_rating, by_serverAnswered)
+userProgress         12    17024.3      74.0   (by_user)
+answerEvents       2400      361.8     307.0   (by_user, by_user_question, by_user_event)
+
+per stored answer : 361.8 + 307.0 = 669 B
+per account       : every row above except answerEvents = 19,645 B at 200 answers (userProgress is 17.1 KB of it)
+(Run 2 at 100 answers: userProgress 11,367 B + 74 B, answerEvents 361.6 + 307.0, other rows 2,529 B: 13,970 B per account.)

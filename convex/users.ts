@@ -12,6 +12,7 @@ import { roleValidator } from "./schema";
 import { STARTING_ELO } from "../src/lib/quiz/elo";
 
 import { beginUserDeletion, deleteUserBatch } from "./lib/deleteUser";
+import { removeRollups } from "./lib/rollups";
 
 const HANDLE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
@@ -81,7 +82,15 @@ export const ensureProfile = mutation({
       patch.handle ??= `player-${userId.slice(-6)}`;
     }
     if (!user.role) {
-      patch.role = isAdminEmail(user.email) ? "admin" : "user";
+      // Backfilled admin comes only from a password account's email, the way
+      // sign-up assigns it. Other providers set the role at creation: Google
+      // (#112) grants admin only for an email Google is authoritative for, so
+      // a Google account registered on an admin address cannot get it here.
+      const password = await ctx.db
+        .query("authAccounts")
+        .withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", "password"))
+        .first();
+      patch.role = password !== null && isAdminEmail(user.email) ? "admin" : "user";
     }
     if (!user.tier) patch.tier = "free";
     if (!user.createdAt) patch.createdAt = user._creationTime;
@@ -207,6 +216,8 @@ export const resetProgress = mutation({
       await ctx.db.delete(doc._id);
       stats++;
     }
+    // The progress rollup and histogram slot go with the stats (#108).
+    await removeRollups(ctx, userId);
 
     // A reset while an earlier one is still cleaning up moves the stamp
     // forward and starts a second chain beside the first. That is safe: each

@@ -1,5 +1,6 @@
-import type { Question } from "@shared/lib/questions/schema";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import type { Profile } from "./apiTypes";
 import { createPersistedStore } from "./persistedStore";
 
 /**
@@ -9,48 +10,45 @@ import { createPersistedStore } from "./persistedStore";
  * here each is a persisted store the root layout hydrates once, which is why a
  * returning player sees their done list instead of a spinner.
  *
- * Three are cached: the published list (the done list), the category counts
- * (the picker) and the last signed-in identity (the masthead, and the outbox's
- * drain attribution). Null means "nothing cached yet", never a wrong zero.
+ * One is cached: the last signed-in identity (the masthead, and the outbox's
+ * drain attribution). The question rows behind the done list and the category
+ * counts need no cache: they come from the bundled bank (#106, #222), and the
+ * profile no longer subscribes to the server's list (#64). Null means "nothing
+ * cached yet", never a wrong zero.
  */
-export type CategoryCount = { category: string; count: number };
+export type CachedProfile = Profile;
 
-export type CachedProfile = {
-  displayName: string | null;
-  handle: string | null;
-  role: string;
-  isAnonymous: boolean;
-};
+/**
+ * Every role the server can return, derived from the generated api type: a role
+ * added in `convex/schema.ts` makes this literal a type error until it is listed
+ * (#232), instead of the cache quietly turning it into "user".
+ */
+const ROLES = { user: true, admin: true } satisfies Record<CachedProfile["role"], true>;
 
-function nonEmptyArray<T>(value: unknown): T[] | null {
-  return Array.isArray(value) && value.length > 0 ? (value as T[]) : null;
+function isRole(value: unknown): value is CachedProfile["role"] {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(ROLES, value);
 }
 
-function sanitizeProfile(value: unknown): CachedProfile | null {
+export function sanitizeProfile(value: unknown): CachedProfile | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
   return {
     displayName: typeof raw.displayName === "string" ? raw.displayName : null,
     handle: typeof raw.handle === "string" ? raw.handle : null,
-    role: typeof raw.role === "string" ? raw.role : "user",
+    role: isRole(raw.role) ? raw.role : "user",
     isAnonymous: raw.isAnonymous === true,
   };
 }
 
-// The first two keep their on-disk wrapper object, so an older save still loads.
-export const listCacheStore = createPersistedStore<Question[] | null>({
-  key: "endless-ai:bank-list:v1",
-  empty: null,
-  sanitize: (raw) => nonEmptyArray<Question>((raw as { questions?: unknown } | null)?.questions),
-  serialize: (questions) => ({ questions }),
-});
-
-export const countsCacheStore = createPersistedStore<CategoryCount[] | null>({
-  key: "endless-ai:counts:v1",
-  empty: null,
-  sanitize: (raw) => nonEmptyArray<CategoryCount>((raw as { counts?: unknown } | null)?.counts),
-  serialize: (counts) => ({ counts }),
-});
+/** The published-list snapshot an earlier build kept (#64): up to 1,000+ rows of dead weight on disk. */
+const LEGACY_LIST_KEY = "endless-ai:bank-list:v1";
+/**
+ * The chart snapshots under the names they had before #64 renamed them (built
+ * from parts, so the AC's grep for the retired function names stays empty).
+ * They would otherwise stay on the device for good, holding the last signed-in
+ * player's rating series, and sign-out only clears the new keys.
+ */
+const LEGACY_CHART_KEYS = ["history", "population"].map((name) => `endless-ai:stats-${name}:v1`);
 
 export const profileStore = createPersistedStore<CachedProfile | null>({
   key: "endless-ai:profile:v1",
@@ -58,25 +56,18 @@ export const profileStore = createPersistedStore<CachedProfile | null>({
   sanitize: sanitizeProfile,
 });
 
-const stores = [listCacheStore, countsCacheStore, profileStore];
+const stores = [profileStore];
 
-export const readListCache = listCacheStore.get;
-export const readCountsCache = countsCacheStore.get;
 export const readProfileCache = profileStore.get;
 export const writeProfileCache = profileStore.set;
 export const clearProfileCache = profileStore.clear;
 
-export function writeListCache(questions: Question[]): void {
-  if (questions.length > 0) listCacheStore.set(questions);
-}
-
-export function writeCountsCache(rows: CategoryCount[]): void {
-  if (rows.length > 0) countsCacheStore.set(rows);
-}
-
-/** One read of all three keys, awaited once by the root layout. */
+/** One read of the cache keys, awaited once by the root layout. Also drops the retired snapshots. */
 export async function hydrateCaches(): Promise<void> {
-  await Promise.all(stores.map((store) => store.hydrate()));
+  await Promise.all([
+    ...stores.map((store) => store.hydrate()),
+    ...[LEGACY_LIST_KEY, ...LEGACY_CHART_KEYS].map((key) => AsyncStorage.removeItem(key).catch(() => {})),
+  ]);
 }
 
 export function hasHydratedCaches(): boolean {

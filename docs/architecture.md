@@ -167,11 +167,22 @@ One tap, no passwords, no reset or verification emails to build, and one
 account per Google identity, which raises the cost of fake accounts. Apple
 sign-in becomes mandatory once iOS offers Google (App Store guideline 4.8).
 
-Risk: the documented Convex Auth Expo path uses an in-app browser for OAuth.
-Native Google sign-in (`@react-native-google-signin/google-signin`, which
-Expo now recommends) needs either a supported Convex Auth flow or a custom
-provider that verifies the Google ID token on the server. **Prove this first.**
-It is the riskiest step on the roadmap.
+Decided by the spike (#112), in full in [`auth-google.md`](auth-google.md): the
+app takes a Google ID token from the OS through
+`@react-native-google-signin/google-signin` and calls
+`signIn("google-id-token", { idToken })`. A custom `ConvexCredentials`
+provider in `convex/auth.ts` verifies the token's signature against Google's
+keys, plus its issuer, audience, expiry and verified email, and signs in the
+account keyed by Google's `sub`. It never links accounts by email. It grants
+admin only for an email Google is authoritative for: `@gmail.com`, or a
+Workspace `hd` domain. Convex Auth has no native-token flow of its
+own: v1's providers redirect, and v2's Google method does too (convex-auth
+#927 is the open request). The browser redirect with an `endlessai://` deep
+link stays as the fallback. It is off until `GOOGLE_ID_TOKEN_AUDIENCES` is set
+on the deployment. Google Cloud setup (a web client, Android clients for the
+EAS, Play and debug SHA-1s, and an iOS client later) is the owner checklist in
+that doc. The custom provider keeps us on Convex Auth 0.0.x until v2 accepts
+native tokens.
 
 Existing email/password accounts: hide password signup, keep the provider long
 enough to link or migrate the few existing accounts, then remove it.
@@ -225,6 +236,36 @@ there is no migration). Round only to show a rating, with `displayRating` in
 plays simulated players through the real draw and Elo to show where each skill
 level settles.
 
+**Question ratings (#33).** `questionStats` holds one doc per answered question:
+`attempts`, `correct` and `rating`, keyed by the public question id. It is
+aggregates only, never a player. A question starts at its authored difficulty
+(`authoredQuestionRating`: d1 to d5 is 900, 1150, 1400, 1650, 1900) and every
+recorded answer moves it by the inverse Elo update, `scoreQuestion` in
+`src/lib/quiz/elo.ts`: the question "wins" when the player misses, so one
+everyone gets right drifts down and one everyone misses drifts up. K is
+`QUESTION_K` = 12 (the player's settled K is 24), ramped by
+`(attempts + 1) / 30` until a question has 30 attempts, so the prior holds
+against the first few answers and no answer ever moves it by more than 12.
+`submitBatch` (`convex/lib/questionStats.ts`) applies a batch in the same
+transaction, once per touched question: one read and one write each, however
+many answers the batch holds for it. Scoring and the draw still use the authored
+difficulty (`difficultyRating`); consuming this rating is the next step.
+
+*Only placed players move a question.* A newcomer's rating is a placement guess
+(start 1000, K up to 224), so a 1500-level newcomer would push an easy question
+down about ten times faster than a placed player. An answer moves
+`questionStats` only when the player's server-scored count before it is at least
+`HISTOGRAM_MIN_ANSWERS` (20, `convex/lib/rollups.ts`), the same bar as the
+rating histogram. The first 20 answers of an account (and of a reset account)
+still score the player, just not the question.
+
+*Hot docs.* Writes to one question's doc serialise (OCC), which is fine at
+today's traffic. Sharding does not carry over: an Elo rating is not a sum, so
+shards would drift into separate ratings. If `submitBatch` goes above about 5
+per second, or OCC warnings show up, write each placed outcome to a small queue
+table instead and have a cron fold the queue into `questionStats` per question,
+in order. That keeps shared hot docs off the answer path.
+
 **Placement (#66, #120).** A new player's rating is a guess, so the first
 answers should move it a lot and later ones should not. `kFactor(answered)` in
 `src/lib/quiz/elo.ts` is the one function that owns it:
@@ -255,7 +296,7 @@ drain that empties the queue:
   optimistic answers with it while signed in (`scoringCount` in
   `src/lib/quiz/progress.ts`), so its steps match the server's and the
   displayed rating does not snap after a drain (#215). An existing account is
-  the same: `syncOnSignIn` stores the server's count beside `answered`. Every drain then resets the count together with the rating: `answers.answer` returns `serverAnswered`, even on a deduped replay, so a dropped or evicted event, or a drain that raced the sign-in read, cannot leave it drifting. The
+  the same: `syncOnSignIn` stores the server's count beside `answered`. Every drain then resets the count together with the rating: `answers:submitBatch` returns `serverAnswered` (omitted only when a batch records nothing for an account that predates the rollup, and then the count the device has stands), so a dropped or evicted event, or a drain that raced the sign-in read, cannot leave it drifting. The
   device's `answered` keeps counting everything played, for the profile; a
   guest, an old save and a signed-out device have no `serverAnswered` and use
   `answered`. We chose to re-place instead of trusting the device history: the
@@ -366,20 +407,89 @@ Designed now so nothing blocks them, built after the global leaderboard.
 - Later candidates on the same tables: weekly challenge (#9), async matches
   (#13).
 
-## Free-tier budget (estimates)
+## Free-tier budget (measured 2026-12-12; phase 1 re-measured 2026-12-12)
 
-Assumptions: a signed-in session is 20 answers, about 5 function calls with
-batching, and about 20 KB of database I/O. A stored answer is about 600 B
-including indexes. Guests make **zero** Convex calls.
+Measured on the dev deployment with `scripts/loadtest.mts` (#103, procedure and
+limits in [`load-test.md`](load-test.md)): 12 to 20 throwaway accounts played
+the app's own calls, and every execution's calls and database I/O were read from
+the Convex function log (`usageStats`), the accounting the dashboard bills from.
+The first run (the baseline, run 3) ran the code of #237 (the profile reads the
+rollups) on top of the batched outbox (#233), as of `4b7fcd7`. The tables below
+are **phase 1 of the I/O plan (#239)**, re-measured on 2026-12-12 with the same
+command as the baseline (`--players 12 --sessions 10 --concurrency 1`) on dev
+code at `wp2/239-phase1-io` (deployed 19:33 UTC): batches of 25, one
+`userProgress` write per batch, grading from `questionKeys`, and the launch
+skipping `progress:doneIds` once the count it matches is known. Phase 1 also
+includes #245 (16 histogram shards), which the baseline predates and which makes
+`stats:distribution` read 18 documents instead of 3 (+4.4 KB a profile open).
+Guests make **zero** Convex calls, so only signed-in app sessions count.
 
-| Month | Calls (1M) | I/O (1 GB) | Storage (0.5 GB) |
-|---|---|---|---|
-| Normal: 1,000 guest + 100 app sessions a day, about 300 accounts | ~3% | ~13% | ~15% |
-| Viral: 10,000 guest + 1,000 app sessions a day, about 3,000 accounts | ~16% | ~67% | ~70%, prune |
+Limits (the free plan, convex.dev/pricing, checked 2026-12-12): 1,000,000
+function calls, 1 GB database I/O, 0.5 GB database storage a month. A hard cap on
+the free plan; Starter bills overage ($2.20 per extra 1M calls, $0.22 per extra
+GB of I/O or storage).
 
-These are estimates from published limits and our document sizes. Measure
-with the Convex usage dashboard after the batching work lands, and update this
-table.
+**One app session** is a launch sync (`ensureProfile`, `me`, `claimProgress`,
+`myStats`, and `progress:doneIds` only while the account's count has moved or was
+never read), 20 answers sent as one `submitBatch` call (the outbox flushes at 25,
+`SUBMIT_BATCH_MAX`) and one profile open (`me`, `myStats`, `progress:profile`,
+`stats:distribution`). The cost still grows with the player's history, because
+`submitBatch` reads and rewrites the whole `userProgress` document once.
+
+| Per player | Calls | Database I/O, phase 1 | Before (run 3) | Storage |
+|---|---:|---:|---:|---:|
+| Sign-up, once | 3 | 2.6 KB | 2.6 KB | 2.5 KB (rows) |
+| Session 1 (answers 1–20) | 10.3 | 38 KB | 57 KB | 13.4 KB (answers) |
+| Session 5 (answers 81–100) | 9.3 | 76 KB | 137 KB | 13.4 KB |
+| Session 10 (answers 181–200) | 9.3 | 91 KB | 175 KB | 13.4 KB |
+| A 10-session month, in all | 99 | 0.75 MB | 1.3 MB | 153 KB |
+
+A stored answer is 669 B (362 B document, about 307 B of index entries by
+estimate). `userProgress` is 17 KB at 200 answers and is part of the account's
+storage; it stops growing at the 2,100-id cap.
+
+| Month (10 sessions per account) | Calls (1M a month) | I/O (1 GB a month), phase 1 | I/O before | Storage added (0.5 GB in all) |
+|---|---:|---:|---:|---:|
+| Normal: 100 app sessions a day, 300 accounts | 30k, **3.0%** | 230 MB, **23%** | 406 MB, 41% | 46 MB, **9%** |
+| Viral: 1,000 app sessions a day, 3,000 accounts | 297k, **30%** | 2,297 MB, **230%** | 4,058 MB, 406% | 460 MB, **92%** |
+
+Calls and I/O reset every month; **storage does not, it accumulates**. The
+storage column is what one month adds, so the viral month leaves the tier 92%
+full and a second one would reach about 184% (no pruning); the normal scenario
+adds 9% a month and fills it in about 11 months. Units: limits are taken as
+decimal (1 GB = 10^9 B) and `KB` above is 1,024 B; the pricing page does not
+say which GB it means, and if it is 2^30 B the I/O and storage percentages are
+up to 7% too high.
+
+**Capacity at free-tier limits**, at 10 sessions per account: about 101,000
+sessions **a month** on calls and **13,000 a month on database I/O (about 435 a
+day)**, up from 7,400 (250 a day) before phase 1; storage holds about 32,600
+sessions **in all**, not a month. Database I/O is still the first monthly meter
+to fill, as decision 6 predicted, but phase 1 took it from six times the
+estimate this table replaced (20 KB a session, 5 calls) to under four. `submitBatch`
+is still 77% of a session's I/O at session 10 (84% before), because every batch
+reads and rewrites the 17 KB rollup, once now. Where phase 1 saved the 84 KB of
+session 10: the one batch (−77 KB: one rollup round trip instead of two, and
+grading reads 170-byte keys, not 920-byte questions), the launch skipping the
+done list (−12 KB), against the 16 histogram shards the profile now reads
+(+4 KB). Measured 91 KB is above the 85 KB the proposal modelled, almost all of
+it that shard read. A batch of 20 instead of 10 measured 16–31% less I/O on the
+first four sessions before phase 1. An installed APK gets only the server half
+(it still flushes at 10 and reads the done list at every launch). The aggregated
+output for these claims is in [`evidence/103/`](evidence/103/README.md) (the
+baseline) and [`evidence/239/`](evidence/239/README.md) (phase 1).
+
+Two meters still project above the 60% trigger in the viral month (I/O at 230%
+after phase 1, 406% before), so each keeps its follow-up: database I/O (#239) and
+storage (#240), where the 200-answer prune does not help in the first month, and
+storage accumulates. The third finding, concurrent batches colliding on the
+single `ratingHistogram` document, was fixed by #241 (16 shards).
+
+Not covered: reactive re-runs while a screen stays open, token refresh, the
+leaderboard and groups. Pending the owner: dashboard screenshots to confirm the
+script's totals (calls, database bandwidth, storage) for a run of
+`--players 20 --sessions 5`, see `load-test.md`. Until then the written side of
+I/O (index rows) and the index share of storage are estimates.
 
 ## Research notes
 
@@ -490,7 +600,8 @@ Closed as superseded by this decision: #34, #44, #47, #50, #51, #56, #89.
 ## Revisit when
 
 - Convex usage passes 60% of any free-tier meter: batch harder, prune, or move
-  to Pro.
+  to Pro. Measured on 2026-12-12, the viral month passes it for database I/O
+  and storage (#239, #240).
 - Cheating shows up on the leaderboard: turn on Play Integrity and tighten the
   flags.
 - Few web players install the app: reconsider letting the web sign in,

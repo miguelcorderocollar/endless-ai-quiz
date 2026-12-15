@@ -2242,5 +2242,340 @@
     ],
     "status": "published",
     "addedAt": "2026-12-06"
+  },
+  {
+    "id": "hst-0094",
+    "text": "Into how many parts did the IBM team split Deep Blue's chess evaluation function?",
+    "options": [
+      "8,000",
+      "800",
+      "1,200",
+      "80,000"
+    ],
+    "answer": "8,000",
+    "category": "history",
+    "tags": [
+      "deep-blue",
+      "chess"
+    ],
+    "difficulty": 4,
+    "explanation": "Deep Blue evaluated about 200 million positions per second. Its evaluation function was split into roughly 8,000 parts, many of them designed for special positions, which is why it is described as an expert system as much as a brute-force searcher.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Deep Blue (chess computer)",
+      "label": "Deep Blue (chess computer) on Wikipedia"
+    },
+    "answerAliases": [
+      "8000"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hst-0095",
+    "text": "Frank Rosenblatt's Mark I Perceptron took its input from an 'input retina' of how many photocells, arranged in a 20x20 grid?",
+    "options": [
+      "400",
+      "4,096",
+      "1,024",
+      "100"
+    ],
+    "answer": "400",
+    "category": "history",
+    "tags": [
+      "perceptron",
+      "rosenblatt"
+    ],
+    "difficulty": 4,
+    "explanation": "The Mark I used 400 photocells in a 20x20 grid as its S-units, connected through association units to response units. It was built at the Cornell Aeronautical Laboratory in Buffalo in the late 1950s and demonstrated to the press as a learning machine.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Perceptron",
+      "label": "Perceptron on Wikipedia"
+    },
+    "answerAliases": [
+      "400 photocells"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hst-0096",
+    "text": "The 1970s Stanford medical expert system MYCIN ran on a knowledge base of roughly how many production rules?",
+    "options": [
+      "About 12,000",
+      "About 150",
+      "About 600",
+      "About 2,000"
+    ],
+    "answer": "About 600",
+    "category": "history",
+    "tags": [
+      "mycin",
+      "expert-systems"
+    ],
+    "difficulty": 4,
+    "explanation": "MYCIN used a fairly simple inference engine over about 600 if-then rules, each encoding a fact elicited from experts, to recommend antibiotics for blood infections. Wikipedia notes it was never actually used in practice, mainly because of the state of system-integration technology at the time.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "MYCIN",
+      "label": "MYCIN on Wikipedia"
+    },
+    "answerAliases": [
+      "600 rules"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hst-0097",
+    "text": "The term 'AI winter' first appeared in 1984, as the topic of a panel discussion at the annual meeting of which body?",
+    "options": [
+      "ACM",
+      "AAAI",
+      "IJCAI",
+      "IEEE"
+    ],
+    "answer": "AAAI",
+    "category": "history",
+    "tags": [
+      "ai-winter",
+      "history"
+    ],
+    "difficulty": 4,
+    "explanation": "Schank and McDermott described a chain reaction similar to a 'nuclear winter' at the annual meeting of the American Association for Artificial Intelligence. Wikipedia dates the two major winters to roughly 1974-1980 and 1987-2000.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "AI winter",
+      "label": "AI winter on Wikipedia"
+    },
+    "answerAliases": [
+      "American Association for Artificial Intelligence"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hst-0098",
+    "text": "Written in Lisp in 1982, the expert system SID generated what share of the logic gates of the VAX 9000 CPU?",
+    "options": [
+      "93%",
+      "78%",
+      "39%",
+      "63%"
+    ],
+    "answer": "93%",
+    "category": "history",
+    "tags": [
+      "expert-systems",
+      "vax"
+    ],
+    "difficulty": 5,
+    "explanation": "Synthesis of Integral Design is cited as the first expert system used in a design capacity for a large-scale product. It produced 93% of the VAX 9000 CPU logic gates, an early case of automated hardware design.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Expert system",
+      "label": "Expert system on Wikipedia"
+    },
+    "answerAliases": [
+      "93 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hst-0099",
+    "text": "AlexNet's 2012 ImageNet entry had about how many parameters and how many neurons?",
+    "options": [
+      "6 million parameters and 65,000 neurons",
+      "60 million parameters and 650,000 neurons",
+      "60 million parameters and 6.5 million neurons",
+      "600 million parameters and 6.5 million neurons"
+    ],
+    "answer": "60 million parameters and 650,000 neurons",
+    "category": "history",
+    "tags": [
+      "alexnet",
+      "imagenet"
+    ],
+    "difficulty": 4,
+    "explanation": "AlexNet won ILSVRC 2012 with a top-5 error of 15.3%, more than 10.8 percentage points better than the runner-up. It trained on 1.2 million images using two GPUs, which started the deep learning boom in vision.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "AlexNet",
+      "label": "AlexNet on Wikipedia"
+    },
+    "answerAliases": [
+      "60 million"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hst-0100",
+    "text": "Building ImageNet took tens of thousands of crowd workers. How many workers, from how many countries, filtered and labeled over 160 million candidate images?",
+    "options": [
+      "49,000 workers from 17 countries",
+      "4,900 workers from 67 countries",
+      "49,000 workers from 167 countries",
+      "490,000 workers from 167 countries"
+    ],
+    "answer": "49,000 workers from 167 countries",
+    "category": "history",
+    "tags": [
+      "imagenet",
+      "crowdsourcing"
+    ],
+    "difficulty": 4,
+    "explanation": "Fei-Fei Li's team used Amazon Mechanical Turk at scale. The resulting ILSVRC challenge from 2010 used 1,000 classes, and its 1.2 million training images became the testbed of the deep learning breakthrough.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "ImageNet",
+      "label": "ImageNet on Wikipedia"
+    },
+    "answerAliases": [
+      "49K"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hst-0101",
+    "text": "At CASP14 in November 2020, AlphaFold 2 scored above what global distance test (GDT) value for about two-thirds of the proteins?",
+    "options": [
+      "90",
+      "60",
+      "75",
+      "99"
+    ],
+    "answer": "90",
+    "category": "history",
+    "tags": [
+      "alphafold",
+      "casp"
+    ],
+    "difficulty": 4,
+    "explanation": "GDT compares a predicted structure with the experimental one, where 100 is a perfect match. A score of about 90 is generally considered comparable to experimental accuracy, and the result was called transformational, though a third of predictions fell short.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "AlphaFold",
+      "label": "AlphaFold on Wikipedia"
+    },
+    "answerAliases": [
+      "above 90"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hst-0102",
+    "text": "Edward Feigenbaum, sometimes called the 'father of expert systems', led which Stanford group that formally introduced them around 1965?",
+    "options": [
+      "SAIL, the Stanford AI Laboratory",
+      "The Stanford Research Institute",
+      "The Stanford Heuristic Programming Project",
+      "The Stanford Cognitive Systems Lab"
+    ],
+    "answer": "The Stanford Heuristic Programming Project",
+    "category": "history",
+    "tags": [
+      "expert-systems",
+      "feigenbaum"
+    ],
+    "difficulty": 4,
+    "explanation": "MYCIN, the rule-based antibiotic advisor, also emerged from the Stanford Heuristic Programming Project.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Expert system",
+      "label": "Expert system on Wikipedia"
+    },
+    "answerAliases": [
+      "Heuristic Programming Project"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "hst-0103",
+    "text": "On 20 November 2026 Anthropic mathematician Levent Alpöge posted a proof of the Riemann hypothesis developed with Claude. In which proof assistant was it formalized?",
+    "options": [
+      "Isabelle",
+      "Lean",
+      "Rocq (formerly Coq)",
+      "Mizar"
+    ],
+    "answer": "Lean",
+    "category": "history",
+    "tags": [
+      "riemann-hypothesis",
+      "lean",
+      "claude"
+    ],
+    "difficulty": 4,
+    "explanation": "Alpöge's formalization in Lean ran to about 17 million lines, developed between 6 October and 16 November 2026 and accepted by the Lean Focused Research Organization and the Mathlib Initiative. Anthropic researchers released a 76,000-line version on 25 November. Mathematicians did not yet fully understand it.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Riemann hypothesis",
+      "label": "Riemann hypothesis on Wikipedia"
+    },
+    "answerAliases": [],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "hst-0104",
+    "text": "For his Cornell PhD in 1956, Frank Rosenblatt built a custom computer to analyse psychometric survey data. What was it called?",
+    "options": [
+      "SNARC",
+      "The Mark I Perceptron",
+      "The Electronic Profile Analyzing Computer (EPAC)",
+      "MADALINE"
+    ],
+    "answer": "The Electronic Profile Analyzing Computer (EPAC)",
+    "category": "history",
+    "tags": [
+      "frank-rosenblatt",
+      "perceptron",
+      "history"
+    ],
+    "difficulty": 5,
+    "explanation": "Rosenblatt built EPAC for his thesis and used it from 1951 to 1953 on survey data from more than 200 Cornell undergraduates, with an IBM CPC to help. The Mark I Perceptron came later, built in 1960 at the Cornell Aeronautical Laboratory.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Frank Rosenblatt",
+      "label": "Frank Rosenblatt on Wikipedia"
+    },
+    "answerAliases": [
+      "EPAC"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "hst-0105",
+    "text": "John McCarthy, who co-authored the proposal that coined \"artificial intelligence\" and led the development of Lisp, won the Turing Award in which year?",
+    "options": [
+      "1971",
+      "1975",
+      "1969",
+      "1994"
+    ],
+    "answer": "1971",
+    "category": "history",
+    "tags": [
+      "john-mccarthy",
+      "turing-award",
+      "lisp"
+    ],
+    "difficulty": 3,
+    "explanation": "McCarthy received the 1971 Turing Award for his contributions to artificial intelligence. He spent most of his career at Stanford, where he became a full professor in 1962 and remained until retiring in 2000.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "John McCarthy (computer scientist)",
+      "label": "John McCarthy (computer scientist) on Wikipedia"
+    },
+    "answerAliases": [],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

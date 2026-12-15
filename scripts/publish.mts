@@ -39,6 +39,13 @@ import { PROD_DEPLOYMENT, PROD_URL } from "./lib/deployments.mts";
  * 5. Runs `questions:prune`, which archives published rows whose id is no
  *    longer in the bank.
  *
+ * `questions:sync` and `prune` also keep the `questionKeys` table, the slim
+ * rows grading reads (#239), in step with `questions`. A bank that already
+ * matches is therefore not "nothing to do" while `questions:keysDrift` reports
+ * keys missing or stale: the first publish after that table ships has to fill
+ * it, and does, even when no question changed. A target that has no
+ * `keysDrift` yet (an older deploy) skips the check and behaves as before.
+ *
  * Not atomic: batches are separate calls, so a failure part-way leaves the
  * target partly synced. Sync is idempotent, so the fix is to re-run the same
  * command; the failure message says how far it got and that prune has not run.
@@ -122,6 +129,16 @@ function readRemote(convexRun: (fn: string, payload: unknown) => string): Publis
   }
 }
 
+/** Grading keys missing, stale or left over on the target, or `null` when it cannot say (an older deploy, #239). */
+function readKeyDrift(convexRun: (fn: string, payload: unknown) => string): number | null {
+  try {
+    const drift = JSON.parse(convexRun("questions:keysDrift", {})) as { missingOrStale: number; extra: number };
+    return drift.missingOrStale + drift.extra;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Why a `convex run` failed. `execFileSync` puts the whole command line, 64 KB
  * of JSON included, in `e.message`; the backend's reason (for example `sync
@@ -184,7 +201,8 @@ export async function main(argv: string[], overrides: Partial<PublishDeps> = {})
   // Fast path: nothing differs, so nothing is confirmed, checked or written.
   const remote = readRemote(convexRun);
   const diff = remote ? diffRows(rows, remote) : null;
-  if (diff && isEmptyDiff(diff)) {
+  const keyDrift = diff && isEmptyDiff(diff) ? readKeyDrift(convexRun) : null;
+  if (diff && isEmptyDiff(diff) && !keyDrift) {
     deps.log(`bank already current on ${target} (${remote!.length} questions), nothing to do.`);
     return 0;
   }
@@ -209,7 +227,9 @@ export async function main(argv: string[], overrides: Partial<PublishDeps> = {})
   }
   const commit = state ? commitLabel(state.sha, state.dirty.length > 0) : undefined;
 
-  const plan = diff ? describeDiff(diff) : "diff unknown (could not read the target's list)";
+  const plan = diff
+    ? (keyDrift ? `no question changes, ${keyDrift} grading key(s) to fill` : describeDiff(diff))
+    : "diff unknown (could not read the target's list)";
   const summary = `About to write ${rows.length} published questions to ${toProd ? `PRODUCTION (${PROD_DEPLOYMENT})` : "dev"}: ${plan}${commit ? `, commit ${commit}` : ""}.`;
   if (toProd && !values.yes && !(await deps.confirm(summary))) {
     throw new Fail("publish cancelled, nothing written.");
@@ -220,6 +240,7 @@ export async function main(argv: string[], overrides: Partial<PublishDeps> = {})
   let inserted = 0;
   let updated = 0;
   let unchanged = 0;
+  let keysWritten = 0;
   let written = 0;
   for (const [i, batch] of batches.entries()) {
     try {
@@ -227,10 +248,12 @@ export async function main(argv: string[], overrides: Partial<PublishDeps> = {})
         inserted: number;
         updated: number;
         unchanged: number;
+        keysWritten?: number;
       };
       inserted += r.inserted;
       updated += r.updated;
       unchanged += r.unchanged;
+      keysWritten += r.keysWritten ?? 0;
       written += batch.length;
     } catch (e) {
       throw new Fail(
@@ -244,8 +267,11 @@ export async function main(argv: string[], overrides: Partial<PublishDeps> = {})
   }
 
   let archived: number;
+  let keysArchived = 0;
   try {
-    archived = (JSON.parse(convexRun("questions:prune", { keepIds: rows.map((r) => r.questionId) })) as { archived: number }).archived;
+    const pruned = JSON.parse(convexRun("questions:prune", { keepIds: rows.map((r) => r.questionId) })) as { archived: number; keysArchived?: number };
+    archived = pruned.archived;
+    keysArchived = pruned.keysArchived ?? 0;
   } catch (e) {
     throw new Fail(
       [
@@ -256,10 +282,11 @@ export async function main(argv: string[], overrides: Partial<PublishDeps> = {})
     );
   }
 
-  const changed = inserted + updated + archived > 0;
+  const changed = inserted + updated + archived + keysWritten + keysArchived > 0;
+  const keys = keysWritten + keysArchived > 0 ? `; grading keys +${keysWritten} -${keysArchived}` : "";
   deps.log(
     changed
-      ? `synced ${target}: +${inserted} ~${updated} -${archived} =${unchanged} (${rows.length} published) in ${batches.length} call(s)${commit ? ` at ${commit}` : ""}.`
+      ? `synced ${target}: +${inserted} ~${updated} -${archived} =${unchanged} (${rows.length} published${keys}) in ${batches.length} call(s)${commit ? ` at ${commit}` : ""}.`
       : `bank already current on ${target} (${rows.length} questions), nothing written.`,
   );
   return 0;
