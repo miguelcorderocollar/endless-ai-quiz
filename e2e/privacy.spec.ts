@@ -72,9 +72,11 @@ test("a session stores only what the privacy notice lists, and sets no cookie", 
   expect(Object.keys(presented).sort()).toEqual(["id", "seed"]);
 
   // Stored progress is the fields the notice names, and nothing else.
+  // `streakTracked` only marks that the streak was rebuilt once (#68); it is
+  // part of the streak the notice lists.
   const progress = await page.evaluate(() => JSON.parse(window.localStorage.getItem("endless-ai:progress:v1") ?? "{}"));
   expect(Object.keys(progress).sort()).toEqual(
-    ["answered", "completed", "correct", "lastPlayed", "rating", "recent", "streak"],
+    ["answered", "completed", "correct", "lastPlayed", "rating", "recent", "streak", "streakTracked"],
   );
   expect(Object.keys(progress.recent[0]).sort()).toEqual(["at", "correct", "id"]);
 

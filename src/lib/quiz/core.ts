@@ -255,8 +255,9 @@ type AnswerResult = {
 
 /**
  * Applies one graded answer to the saved progress and returns the new value:
- * the Elo move, the counters, the done list and the recent ring. The streak is
- * left alone because only the server computes it. For a signed-in player the
+ * the Elo move, the counters, the streak, the done list and the recent ring.
+ * The streak counts right answers in a row, the same rule as the server's
+ * rollup (`convex/answers.ts`), so a guest has one (#68). For a signed-in player the
  * server rating still wins when the answer drains (#3/#4); this is the instant
  * optimistic number.
  */
@@ -279,6 +280,7 @@ export function applyAnswer(
       ? {}
       : { serverAnswered: progress.serverAnswered + 1 }),
     correct: progress.correct + (correct ? 1 : 0),
+    streak: correct ? progress.streak + 1 : 0,
     completed:
       correct && !progress.completed.includes(question.id)
         ? [...progress.completed, question.id]

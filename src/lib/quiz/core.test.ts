@@ -256,13 +256,32 @@ describe("applyAnswer", () => {
     expect(next.lastPlayed).toBe("2026-11-12");
   });
 
-  it("a miss counts but is not completed, and the streak is left to the server", () => {
+  it("a miss counts but is not completed", () => {
     const next = applyAnswer(base, { question: q, correct: false, now: NOW });
     expect(next.answered).toBe(1);
     expect(next.correct).toBe(0);
     expect(next.completed).toEqual([]);
     expect(next.recent[0]).toEqual({ id: "tst-0001", correct: false, at: NOW });
-    expect(next.streak).toBe(4);
+  });
+
+  it("a right answer extends the streak (#68)", () => {
+    expect(applyAnswer(base, { question: q, correct: true, now: NOW }).streak).toBe(5);
+  });
+
+  it("a miss resets the streak to zero (#68)", () => {
+    expect(applyAnswer(base, { question: q, correct: false, now: NOW }).streak).toBe(0);
+  });
+
+  it("counts a guest streak from a fresh save: up, reset, up again (#68)", () => {
+    const run = [true, true, true, false, true, true];
+    const streaks: number[] = [];
+    let progress = EMPTY_PROGRESS;
+    run.forEach((correct, i) => {
+      progress = applyAnswer(progress, { question: { id: `tst-${i}`, difficulty: 3 }, correct, now: NOW });
+      streaks.push(progress.streak);
+    });
+    expect(EMPTY_PROGRESS.streak).toBe(0);
+    expect(streaks).toEqual([1, 2, 3, 0, 1, 2]);
   });
 
   it("does not list a question twice in the done list", () => {

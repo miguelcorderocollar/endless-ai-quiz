@@ -25,7 +25,18 @@ export type SavedProgress = {
    */
   serverAnswered?: number;
   correct: number;
+  /**
+   * Answers in a row answered right, as the server counts its own (#68): a
+   * right answer adds one, a miss resets it to zero. Tracked by `applyAnswer`,
+   * so a guest has one too; a signed-in app still shows the server's.
+   */
   streak: number;
+  /**
+   * Set on every save since #68, when `streak` started counting. A save
+   * without it predates the rule and holds the old constant 1, so its streak
+   * is rebuilt from `recent` once on read (`sanitizeProgress`).
+   */
+  streakTracked: true;
   lastPlayed: string;
   /** Question ids answered correctly. Failed ones reappear, so this is the done list. */
   completed: string[];
@@ -37,7 +48,8 @@ export const EMPTY_PROGRESS: SavedProgress = {
   rating: 1000,
   answered: 0,
   correct: 0,
-  streak: 1,
+  streak: 0,
+  streakTracked: true,
   lastPlayed: "",
   completed: [],
   recent: [],
@@ -107,6 +119,13 @@ function sanitizeRecent(value: unknown): RecentAnswer[] {
   return out.slice(-RECENT_CAP);
 }
 
+/** Right answers in a row at the end of the ring, newest last. */
+function trailingRun(recent: readonly RecentAnswer[]): number {
+  let run = 0;
+  for (let i = recent.length - 1; i >= 0 && recent[i]!.correct; i--) run++;
+  return run;
+}
+
 function finite(value: unknown, fallback: number, min: number, max: number): number {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.min(max, Math.max(min, value))
@@ -142,14 +161,19 @@ export function sanitizeServerAnswered(value: unknown): { serverAnswered?: numbe
 export function sanitizeProgress(raw: unknown): SavedProgress {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return EMPTY_PROGRESS;
   const value = raw as Record<string, unknown>;
+  const recent = sanitizeRecent(value.recent);
   return {
     rating: finite(value.rating, EMPTY_PROGRESS.rating, 0, 10_000),
     answered: count(value.answered),
     ...sanitizeServerAnswered(value.serverAnswered),
     correct: count(value.correct),
-    streak: count(value.streak) || EMPTY_PROGRESS.streak,
+    // A save from before #68 holds the old constant 1, which would read one
+    // too high for good: its streak is the trailing run of right answers in
+    // `recent` instead. Anything unusable is no streak at all.
+    streak: value.streakTracked === true ? count(value.streak) : trailingRun(recent),
+    streakTracked: true,
     lastPlayed: typeof value.lastPlayed === "string" ? value.lastPlayed : "",
     completed: sanitizeCompleted(value.completed),
-    recent: sanitizeRecent(value.recent),
+    recent,
   };
 }

@@ -1,7 +1,7 @@
 import { displayRating } from "@shared/lib/quiz/elo";
 import { StyleSheet, Text, View } from "react-native";
 
-import { bucketForRating } from "@shared/lib/quiz/histogram";
+import { bucketForRating, histogramAxisLabels } from "@shared/lib/quiz/histogram";
 import { colors, fonts, label } from "@/theme";
 
 import { PANEL_HEIGHT } from "./plot";
@@ -59,9 +59,12 @@ export function Distribution({
         ))}
       </View>
       <View style={[styles.axis, { width }]}>
-        <Text style={styles.axisLabel}>800</Text>
-        <Text style={styles.axisLabel}>1600</Text>
-        <Text style={styles.axisLabel}>2400</Text>
+        {/* From the real bin edges (#68), so each label sits on its edge. */}
+        {histogramAxisLabels().map((edge) => (
+          <Text key={edge} style={styles.axisLabel}>
+            {edge}
+          </Text>
+        ))}
       </View>
       <Text style={styles.caption}>
         {percentile !== null && rating !== null ? (
