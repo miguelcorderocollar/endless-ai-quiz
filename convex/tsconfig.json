@@ -11,6 +11,9 @@
     "jsx": "react-jsx",
     "skipLibCheck": true,
     "allowSyntheticDefaultImports": true,
+    /* TypeScript 6+ no longer loads every @types package on its own. The
+     * functions and their tests use process, Buffer and node:crypto. */
+    "types": ["node"],
 
     /* These compiler options are required by Convex */
     "target": "ESNext",
