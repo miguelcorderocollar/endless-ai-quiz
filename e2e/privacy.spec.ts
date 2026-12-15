@@ -22,6 +22,7 @@ const LOCAL_KEYS = {
   "endless-ai:filter:v1": /categories you picked/,
   "endless-ai:bank-list:v1": /copy of the question list/,
   "endless-ai:install-dismissed:v1": /dismissed the install banner/,
+  "endless-ai:elo-explained:v1": /explanation of the Elo rating has been shown/,
   "endless-ai:legacy-account:v1": /account on the website before/,
 };
 const SESSION_KEYS = { "endless-ai:presented:v1": /current question.s id and a number that sets the order of its options/ };

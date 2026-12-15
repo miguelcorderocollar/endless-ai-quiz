@@ -23,6 +23,7 @@ export default function PrivacyPage() {
         <li>the categories you picked in the filter;</li>
         <li>a copy of the question list, so the profile page opens quickly;</li>
         <li>that you dismissed the install banner;</li>
+        <li>that the one-time explanation of the Elo rating has been shown, so it does not appear again;</li>
         <li>if you had an account on the website before sign-in moved to the app, a marker that remembers it so the profile can say so.</li>
       </ul>
       <p className="mt-3">Tab session storage also keeps the current question&apos;s id and a number that sets the order of its options. It goes when the tab closes.</p>
