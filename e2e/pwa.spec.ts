@@ -350,6 +350,46 @@ test.describe("an install prompt that fires before the app has hydrated", () => 
   });
 });
 
+test.describe("install prompt layout", () => {
+  // A phone with no install API: the manual route is a whole sentence.
+  test.use({
+    hasTouch: true,
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36",
+  });
+
+  for (const width of [360, 400]) {
+    test(`the pitch keeps the full width on a ${width}px phone`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await seed(page, { answered: 10 });
+      await page.addInitScript(() => {
+        window.addEventListener("beforeinstallprompt", (e) => e.stopImmediatePropagation(), true);
+      });
+      await page.goto("/");
+      await expectPlaying(page);
+
+      const pitch = page.getByText("Put it on your home screen.");
+      const steps = page.getByText("Open the browser menu and choose");
+      await expect(pitch).toBeVisible();
+      await expect(steps).toBeVisible();
+
+      // Stacked, not squeezed side by side: the pitch is a few lines, not a column.
+      const pitchBox = await pitch.boundingBox();
+      const stepsBox = await steps.boundingBox();
+      expect(pitchBox!.width).toBeGreaterThan(width * 0.7);
+      expect(pitchBox!.height).toBeLessThan(80);
+      expect(stepsBox!.y).toBeGreaterThanOrEqual(pitchBox!.y + pitchBox!.height - 1);
+
+      // Nothing pushes the page sideways, and the dismiss stays on screen.
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await expect(page.getByRole("button", { name: "dismiss install prompt" })).toBeInViewport();
+    });
+  }
+});
+
 /**
  * What the manual route says, per browser. Chromium plays every one of them, so
  * a real `beforeinstallprompt` is blocked to leave the manual copy on screen.

@@ -1,27 +1,23 @@
 /**
- * "Get the app" (#117): where the call to action points, and whether the
- * player has put it away.
+ * "Get the app" (#117): where the call to action points, whether it shows at
+ * all, and whether the player has put it away.
  *
- * The target is configured here and nowhere else. Until a store listing
- * exists the native apps are "coming soon", so it points at the section of
- * `/landing` that says so, never at a store or an APK (no dead link). When the
- * Play listing goes live (#132), change `GET_THE_APP` and every call to action
- * follows.
+ * The target is configured here and nowhere else. There is no store listing
+ * yet, so `url` is null and the profile does not offer the app: no card, no
+ * dismiss state, only the quiet "coming soon" in the standing note, which
+ * links to the apps section of `/landing`. When the Play listing goes live
+ * (#132), set `GET_THE_APP.url` to it and the card appears as designed.
  */
-
-import type { Route } from "next";
 
 import { APPS_SECTION_ID } from "../landing/copy";
 import { readItem, removeItem, writeItem } from "./storage";
 
 export type AppTarget = {
   /**
-   * Where the call to action goes. A `Route`, so with typed routes a page of
-   * ours that stops existing fails the build instead of shipping a dead link.
+   * The store listing the card links to, or null while the app is not out.
+   * Null means the card never shows. Never an APK and never a placeholder.
    */
-  href: Route;
-  /** A store listing (opens outside the app) rather than a page of ours. */
-  external: boolean;
+  url: string | null;
   /** The small label beside the heading: what the player can do today. */
   status: string;
   /** The button. */
@@ -29,11 +25,18 @@ export type AppTarget = {
 };
 
 export const GET_THE_APP: AppTarget = {
-  href: `/landing#${APPS_SECTION_ID}` as const,
-  external: false,
-  status: "coming soon",
-  action: "see what's coming",
+  url: null,
+  status: "available now",
+  action: "get the app",
 };
+
+/** Where the note's "coming soon" goes while there is no listing: a page of ours. */
+export const APP_COMING_SOON_HREF = `/landing#${APPS_SECTION_ID}` as const;
+
+/** Whether a real app URL is configured, so the card may show at all. */
+export function isAppAvailable(target: AppTarget = GET_THE_APP): boolean {
+  return typeof target.url === "string" && /^https:\/\//.test(target.url);
+}
 
 /** The same bar as the install banner: enough history to plausibly want it. */
 export const APP_CTA_MIN_ANSWERED = 10;
@@ -53,7 +56,14 @@ export function resetAppCtaDismissal(): void {
   removeItem(DISMISS_KEY);
 }
 
-/** Whether the profile shows the call to action. */
-export function showAppCta(answered: number, dismissed: boolean): boolean {
-  return !dismissed && answered >= APP_CTA_MIN_ANSWERED;
+/**
+ * Whether the profile shows the call to action: only once the app is out, the
+ * player has answered enough, and has not put it away.
+ */
+export function showAppCta(
+  answered: number,
+  dismissed: boolean,
+  target: AppTarget = GET_THE_APP,
+): boolean {
+  return isAppAvailable(target) && !dismissed && answered >= APP_CTA_MIN_ANSWERED;
 }

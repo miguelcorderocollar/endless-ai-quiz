@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  APP_COMING_SOON_HREF,
   APP_CTA_MIN_ANSWERED,
   GET_THE_APP,
+  isAppAvailable,
   dismissAppCta,
   isAppCtaDismissed,
   resetAppCtaDismissal,
@@ -25,15 +27,33 @@ afterEach(() => {
 });
 
 describe("get the app (#117)", () => {
-  it("points at a page of ours until a store listing exists, never a dead link", () => {
-    expect(GET_THE_APP.external).toBe(false);
-    expect(GET_THE_APP.href).toBe("/landing#apps");
+  const LIVE = { ...GET_THE_APP, url: "https://play.google.com/store/apps/details?id=app.endlessai" };
+
+  it("has no app to offer until a store listing is configured", () => {
+    expect(GET_THE_APP.url).toBeNull();
+    expect(isAppAvailable()).toBe(false);
+    expect(APP_COMING_SOON_HREF).toBe("/landing#apps");
   });
 
-  it("waits for ten answers", () => {
+  it("only counts a real https listing as available", () => {
+    expect(isAppAvailable(LIVE)).toBe(true);
+    expect(isAppAvailable({ ...LIVE, url: null })).toBe(false);
+    expect(isAppAvailable({ ...LIVE, url: "" })).toBe(false);
+    expect(isAppAvailable({ ...LIVE, url: "/landing#apps" })).toBe(false);
+    expect(isAppAvailable({ ...LIVE, url: "http://example.com/app.apk" })).toBe(false);
+  });
+
+  it("never shows while the app is not out, however much the player has answered", () => {
+    expect(showAppCta(10, false)).toBe(false);
+    expect(showAppCta(500, false)).toBe(false);
+    expect(showAppCta(500, false, { ...LIVE, url: null })).toBe(false);
+  });
+
+  it("waits for ten answers once the app is out", () => {
     expect(APP_CTA_MIN_ANSWERED).toBe(10);
-    expect(showAppCta(9, false)).toBe(false);
-    expect(showAppCta(10, false)).toBe(true);
+    expect(showAppCta(9, false, LIVE)).toBe(false);
+    expect(showAppCta(10, false, LIVE)).toBe(true);
+    expect(showAppCta(10, true, LIVE)).toBe(false);
   });
 
   it("remembers a dismissal, and only a dismissal", () => {
@@ -41,7 +61,7 @@ describe("get the app (#117)", () => {
     expect(isAppCtaDismissed()).toBe(false);
     dismissAppCta();
     expect(isAppCtaDismissed()).toBe(true);
-    expect(showAppCta(500, isAppCtaDismissed())).toBe(false);
+    expect(showAppCta(500, isAppCtaDismissed(), LIVE)).toBe(false);
 
     store.set("endless-ai:app-cta-dismissed:v1", "yes please");
     expect(isAppCtaDismissed()).toBe(false);
