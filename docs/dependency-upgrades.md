@@ -37,11 +37,15 @@ can be dropped. Vitest 5 and ESLint 10 landed earlier; what moved here:
   #145 for the app; `actions/checkout`, `setup-node`, `upload-artifact` v7 (#138).
 - **TypeScript 7 at the root, side by side with TypeScript 6.** typescript-eslint
   has no TS 7 API (`typescript-eslint does not support TS 7.0`), and Next's build
-  and `convex dev` / `convex deploy` load `typescript` programmatically. So the
-  root follows [Microsoft's side-by-side setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/):
-  `typescript` is `npm:@typescript/typescript6` (the TS 6 API for typescript-eslint,
-  Next and Convex), and `@typescript/native` is `typescript@7.0.2`, whose `tsc`
-  runs `npm run typecheck`. Drop the alias when typescript-eslint supports TS
+  loads `typescript` programmatically. So the root follows
+  [Microsoft's side-by-side setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/):
+  `typescript` is `npm:@typescript/typescript6` (the TS 6 API for typescript-eslint
+  and Next), and `@typescript/native` is `typescript@7.0.2`, whose `tsc` runs
+  `npm run typecheck`. The Convex CLI does not load the API: it runs the first
+  `tsc` binary it finds, which is `@typescript/native`'s, so `convex deploy`
+  typechecks with TS 7. **Keep `@typescript/native` installed.** The compat
+  package ships only `bin/tsc6`, so without it the CLI prints "No `tsc` binary
+  found, so skipping typecheck" and a production deploy goes out unchecked. Drop the alias when typescript-eslint supports TS
   7.1+ (typescript-eslint#10940). TS 6 no longer loads every `@types/*` package
   by itself, so `convex/tsconfig.json` names `"types": ["node"]`; without it
   `convex deploy`'s own typecheck fails on `process` and `Buffer`. `apps/mobile`
