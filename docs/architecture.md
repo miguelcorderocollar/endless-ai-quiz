@@ -167,11 +167,22 @@ One tap, no passwords, no reset or verification emails to build, and one
 account per Google identity, which raises the cost of fake accounts. Apple
 sign-in becomes mandatory once iOS offers Google (App Store guideline 4.8).
 
-Risk: the documented Convex Auth Expo path uses an in-app browser for OAuth.
-Native Google sign-in (`@react-native-google-signin/google-signin`, which
-Expo now recommends) needs either a supported Convex Auth flow or a custom
-provider that verifies the Google ID token on the server. **Prove this first.**
-It is the riskiest step on the roadmap.
+Decided by the spike (#112), in full in [`auth-google.md`](auth-google.md): the
+app takes a Google ID token from the OS through
+`@react-native-google-signin/google-signin` and calls
+`signIn("google-id-token", { idToken })`. A custom `ConvexCredentials`
+provider in `convex/auth.ts` verifies the token's signature against Google's
+keys, plus its issuer, audience, expiry and verified email, and signs in the
+account keyed by Google's `sub`. It never links accounts by email. It grants
+admin only for an email Google is authoritative for: `@gmail.com`, or a
+Workspace `hd` domain. Convex Auth has no native-token flow of its
+own: v1's providers redirect, and v2's Google method does too (convex-auth
+#927 is the open request). The browser redirect with an `endlessai://` deep
+link stays as the fallback. It is off until `GOOGLE_ID_TOKEN_AUDIENCES` is set
+on the deployment. Google Cloud setup (a web client, Android clients for the
+EAS, Play and debug SHA-1s, and an iOS client later) is the owner checklist in
+that doc. The custom provider keeps us on Convex Auth 0.0.x until v2 accepts
+native tokens.
 
 Existing email/password accounts: hide password signup, keep the provider long
 enough to link or migrate the few existing accounts, then remove it.
@@ -215,6 +226,140 @@ d1 242 · d2 485 · d3 268 · d4 39 · d5 1. That is why the ladder has no top
 publishes the ratings next to the bank, and the draw and the local Elo use
 them. Authored difficulty becomes the prior for new questions. This absorbs
 #33 and #66.
+
+Ratings are stored unrounded (#66). `scoreAnswer` no longer rounds, so a win
+worth less than half a point still counts; `userStats.rating`,
+`answerEvents.ratingBefore/After` and local progress hold fractional numbers
+(the fields were already `v.number()`, and existing integer rows stay valid, so
+there is no migration). Round only to show a rating, with `displayRating` in
+`src/lib/quiz/elo.ts`; `tierFor` judges the displayed value. `npm run simulate`
+plays simulated players through the real draw and Elo to show where each skill
+level settles.
+
+**Question ratings (#33).** `questionStats` holds one doc per answered question:
+`attempts`, `correct` and `rating`, keyed by the public question id. It is
+aggregates only, never a player. A question starts at its authored difficulty
+(`authoredQuestionRating`: d1 to d5 is 900, 1150, 1400, 1650, 1900) and every
+recorded answer moves it by the inverse Elo update, `scoreQuestion` in
+`src/lib/quiz/elo.ts`: the question "wins" when the player misses, so one
+everyone gets right drifts down and one everyone misses drifts up. K is
+`QUESTION_K` = 12 (the player's settled K is 24), ramped by
+`(attempts + 1) / 30` until a question has 30 attempts, so the prior holds
+against the first few answers and no answer ever moves it by more than 12.
+`submitBatch` (`convex/lib/questionStats.ts`) applies a batch in the same
+transaction, once per touched question: one read and one write each, however
+many answers the batch holds for it. Scoring and the draw still use the authored
+difficulty (`difficultyRating`); consuming this rating is the next step.
+
+*Only placed players move a question.* A newcomer's rating is a placement guess
+(start 1000, K up to 224), so a 1500-level newcomer would push an easy question
+down about ten times faster than a placed player. An answer moves
+`questionStats` only when the player's server-scored count before it is at least
+`HISTOGRAM_MIN_ANSWERS` (20, `convex/lib/rollups.ts`), the same bar as the
+rating histogram. The first 20 answers of an account (and of a reset account)
+still score the player, just not the question.
+
+*Hot docs.* Writes to one question's doc serialise (OCC), which is fine at
+today's traffic. Sharding does not carry over: an Elo rating is not a sum, so
+shards would drift into separate ratings. If `submitBatch` goes above about 5
+per second, or OCC warnings show up, write each placed outcome to a small queue
+table instead and have a cron fold the queue into `questionStats` per question,
+in order. That keeps shared hot docs off the answer path.
+
+**Placement (#66, #120).** A new player's rating is a guess, so the first
+answers should move it a lot and later ones should not. `kFactor(answered)` in
+`src/lib/quiz/elo.ts` is the one function that owns it:
+
+    K(n) = 24 + 200 / (1 + n / 10)        n = answers already given
+
+That is 224 for the first answer, 124 at the tenth, 74 at the thirtieth, 42 at
+the hundredth and 28 at the five-hundredth, settling to 24. #66 shipped 40 for
+30 answers then 24; this replaces its step. `scoreAnswer`, and so `applyAnswer`,
+Convex's `answers.answer` and the landing sample, all reach it; nothing else
+restates a K.
+
+*Which count.* The server counts `userStats.serverAnswered`, the answers it has
+scored itself. A client counts `SavedProgress.answered`, everything the device
+played. They agree for an account that only plays here. They diverge in two
+places, both safe because the server's rating wins on every reconcile
+(`lastRating` after a drain, `syncOnSignIn`). A drain reconciles only when it
+leaves nothing sendable queued for this account and the session did not change
+meanwhile (`canReconcile`, #217); otherwise the local numbers stand until the
+drain that empties the queue:
+
+- A guest who signs in is seeded with their totals but not their rating
+  (`claimProgress` never imports a client rating): the account is 1000 with
+  `serverAnswered: 0`, so the server places them again with K=224. The app
+  takes the server's 1000 at sign-in, so its optimistic number starts from the
+  same place. The app also stores the server's count
+  (`SavedProgress.serverAnswered`, 0 for a seeded account) and scores
+  optimistic answers with it while signed in (`scoringCount` in
+  `src/lib/quiz/progress.ts`), so its steps match the server's and the
+  displayed rating does not snap after a drain (#215). An existing account is
+  the same: `syncOnSignIn` stores the server's count beside `answered`. Every drain then resets the count together with the rating: `answers:submitBatch` returns `serverAnswered` (omitted only when a batch records nothing for an account that predates the rollup, and then the count the device has stands), so a dropped or evicted event, or a drain that raced the sign-in read, cannot leave it drifting. The
+  device's `answered` keeps counting everything played, for the profile; a
+  guest, an old save and a signed-out device have no `serverAnswered` and use
+  `answered`. We chose to re-place instead of trusting the device history: the
+  device number is untrusted, and a fast re-placement is cheap.
+- A user with events but no rollup (they predate `userStats`) is counted from
+  their folded events on their next answer, not from zero; the same fold seeds
+  the rollup, so it is paid once.
+
+*Research.* The question was whether to build an uncertainty model or to tune
+the K we have. A rating's uncertainty after `n` games shrinks roughly as
+`1/sqrt(n)` (its variance as `1/n`), which is what Glickman's Glicko makes
+explicit with a rating deviation `RD` that starts at 350 and falls with every
+game, and shrinks the update step with it
+(<http://www.glicko.net/glicko/glicko.pdf>; Glicko-2 adds a volatility term,
+<http://www.glicko.net/glicko/glicko2.pdf>). TrueSkill does the same with a
+Gaussian sigma per player (Herbrich, Minka and Graepel, NIPS 2006). Chess
+federations approximate it with a K that depends on games played (FIDE: 40
+for a player's first 30 games). Computerized adaptive tests do it by
+selecting items near the current ability estimate and shrinking the step with
+each answer (van der Linden and Glas, *Computerized Adaptive Testing*, 2000).
+
+We did not build Glicko. It needs a stored `RD` (and a clock to inflate it), a
+schema change on `userStats` and a second number on the web, in the app and on
+the landing sample, to buy what the answer count already carries: this game has
+no rating period and no long absences, so `n` is a fair stand-in for `RD`. The
+hyperbolic schedule has the same shape as Glicko's step (large, then roughly
+`1/n`), needs no stored field and no migration, and old progress loads as it
+is, because `answered` and `serverAnswered` already exist.
+
+*Constants, measured.* The acceptance bar is: a perfect player reaches 1600
+within 30 answers, and a random guesser does not pass 1100. `npm run simulate`
+(200 players, the real bank) gave, after 30 answers:
+
+| player | flat 24 | #66 step 40/24 | placement |
+|---|---|---|---|
+| random guesser | 869 | 819 | 724 (max 988) |
+| 70% accurate | 1108 | 1150 | 1230 |
+| 85% accurate | 1189 | 1264 | 1435 |
+| perfect | 1276 | 1391 | 1692 (min 1604) |
+| true skill 1400 | 1197 | 1267 | 1387 |
+| true skill 1800 | 1266 | 1371 | 1622 |
+
+A grid over `K0 = 24 + A` and half-life `h` (A 120-260, h 4-12) showed the
+trade: a larger A or h places a strong player faster but widens the error of
+a middle player at 30 answers (RMSE vs true skill 1200 about 70 at A=160, h=6,
+about 94 at A=200, h=12). A=200, h=10 clears the 1600 bar for about 99.5% of
+simulated perfect players (mean about 1690; on 1000 players per seed range, 0-7
+ended below 1600, lowest 1569) and keeps about 99.9% of guessers at or under
+1100 (0-2 of 1000 above it, highest 1179). The 200 seeds in the table above
+happen to clear both bars outright. Its long-run
+spread is the same as before (about 50 RMSE at 300 answers). A linear taper
+needed a higher start for the same result, and #66's step left a perfect
+player at 1391.
+
+*The draw is unchanged.* #120's scope also asked for a draw that spreads
+difficulty during placement. We tried a wider match (sigma 350) and a stretch
+(aim 200-300 above the rating) in the placement window. A perfect player gained
+about 55 points after 30 answers at the same K, and a guesser's best rating
+rose by about 50, because the bank holds 40 questions above d3 and the extra
+spread mostly serves up questions the player cannot yet separate. The
+exploration share (15%) and the sigma of 250 already spread the draw, so the
+extra rule was dropped rather than shipped for a gain a K change gives for free.
+Revisit it when the bank has more hard questions.
 
 ### 8. Leaderboard and integrity
 
@@ -262,20 +407,89 @@ Designed now so nothing blocks them, built after the global leaderboard.
 - Later candidates on the same tables: weekly challenge (#9), async matches
   (#13).
 
-## Free-tier budget (estimates)
+## Free-tier budget (measured 2026-12-12; phase 1 re-measured 2026-12-12)
 
-Assumptions: a signed-in session is 20 answers, about 5 function calls with
-batching, and about 20 KB of database I/O. A stored answer is about 600 B
-including indexes. Guests make **zero** Convex calls.
+Measured on the dev deployment with `scripts/loadtest.mts` (#103, procedure and
+limits in [`load-test.md`](load-test.md)): 12 to 20 throwaway accounts played
+the app's own calls, and every execution's calls and database I/O were read from
+the Convex function log (`usageStats`), the accounting the dashboard bills from.
+The first run (the baseline, run 3) ran the code of #237 (the profile reads the
+rollups) on top of the batched outbox (#233), as of `4b7fcd7`. The tables below
+are **phase 1 of the I/O plan (#239)**, re-measured on 2026-12-12 with the same
+command as the baseline (`--players 12 --sessions 10 --concurrency 1`) on dev
+code at `wp2/239-phase1-io` (deployed 19:33 UTC): batches of 25, one
+`userProgress` write per batch, grading from `questionKeys`, and the launch
+skipping `progress:doneIds` once the count it matches is known. Phase 1 also
+includes #245 (16 histogram shards), which the baseline predates and which makes
+`stats:distribution` read 18 documents instead of 3 (+4.4 KB a profile open).
+Guests make **zero** Convex calls, so only signed-in app sessions count.
 
-| Month | Calls (1M) | I/O (1 GB) | Storage (0.5 GB) |
-|---|---|---|---|
-| Normal: 1,000 guest + 100 app sessions a day, about 300 accounts | ~3% | ~13% | ~15% |
-| Viral: 10,000 guest + 1,000 app sessions a day, about 3,000 accounts | ~16% | ~67% | ~70%, prune |
+Limits (the free plan, convex.dev/pricing, checked 2026-12-12): 1,000,000
+function calls, 1 GB database I/O, 0.5 GB database storage a month. A hard cap on
+the free plan; Starter bills overage ($2.20 per extra 1M calls, $0.22 per extra
+GB of I/O or storage).
 
-These are estimates from published limits and our document sizes. Measure
-with the Convex usage dashboard after the batching work lands, and update this
-table.
+**One app session** is a launch sync (`ensureProfile`, `me`, `claimProgress`,
+`myStats`, and `progress:doneIds` only while the account's count has moved or was
+never read), 20 answers sent as one `submitBatch` call (the outbox flushes at 25,
+`SUBMIT_BATCH_MAX`) and one profile open (`me`, `myStats`, `progress:profile`,
+`stats:distribution`). The cost still grows with the player's history, because
+`submitBatch` reads and rewrites the whole `userProgress` document once.
+
+| Per player | Calls | Database I/O, phase 1 | Before (run 3) | Storage |
+|---|---:|---:|---:|---:|
+| Sign-up, once | 3 | 2.6 KB | 2.6 KB | 2.5 KB (rows) |
+| Session 1 (answers 1–20) | 10.3 | 38 KB | 57 KB | 13.4 KB (answers) |
+| Session 5 (answers 81–100) | 9.3 | 76 KB | 137 KB | 13.4 KB |
+| Session 10 (answers 181–200) | 9.3 | 91 KB | 175 KB | 13.4 KB |
+| A 10-session month, in all | 99 | 0.75 MB | 1.3 MB | 153 KB |
+
+A stored answer is 669 B (362 B document, about 307 B of index entries by
+estimate). `userProgress` is 17 KB at 200 answers and is part of the account's
+storage; it stops growing at the 2,100-id cap.
+
+| Month (10 sessions per account) | Calls (1M a month) | I/O (1 GB a month), phase 1 | I/O before | Storage added (0.5 GB in all) |
+|---|---:|---:|---:|---:|
+| Normal: 100 app sessions a day, 300 accounts | 30k, **3.0%** | 230 MB, **23%** | 406 MB, 41% | 46 MB, **9%** |
+| Viral: 1,000 app sessions a day, 3,000 accounts | 297k, **30%** | 2,297 MB, **230%** | 4,058 MB, 406% | 460 MB, **92%** |
+
+Calls and I/O reset every month; **storage does not, it accumulates**. The
+storage column is what one month adds, so the viral month leaves the tier 92%
+full and a second one would reach about 184% (no pruning); the normal scenario
+adds 9% a month and fills it in about 11 months. Units: limits are taken as
+decimal (1 GB = 10^9 B) and `KB` above is 1,024 B; the pricing page does not
+say which GB it means, and if it is 2^30 B the I/O and storage percentages are
+up to 7% too high.
+
+**Capacity at free-tier limits**, at 10 sessions per account: about 101,000
+sessions **a month** on calls and **13,000 a month on database I/O (about 435 a
+day)**, up from 7,400 (250 a day) before phase 1; storage holds about 32,600
+sessions **in all**, not a month. Database I/O is still the first monthly meter
+to fill, as decision 6 predicted, but phase 1 took it from six times the
+estimate this table replaced (20 KB a session, 5 calls) to under four. `submitBatch`
+is still 77% of a session's I/O at session 10 (84% before), because every batch
+reads and rewrites the 17 KB rollup, once now. Where phase 1 saved the 84 KB of
+session 10: the one batch (−77 KB: one rollup round trip instead of two, and
+grading reads 170-byte keys, not 920-byte questions), the launch skipping the
+done list (−12 KB), against the 16 histogram shards the profile now reads
+(+4 KB). Measured 91 KB is above the 85 KB the proposal modelled, almost all of
+it that shard read. A batch of 20 instead of 10 measured 16–31% less I/O on the
+first four sessions before phase 1. An installed APK gets only the server half
+(it still flushes at 10 and reads the done list at every launch). The aggregated
+output for these claims is in [`evidence/103/`](evidence/103/README.md) (the
+baseline) and [`evidence/239/`](evidence/239/README.md) (phase 1).
+
+Two meters still project above the 60% trigger in the viral month (I/O at 230%
+after phase 1, 406% before), so each keeps its follow-up: database I/O (#239) and
+storage (#240), where the 200-answer prune does not help in the first month, and
+storage accumulates. The third finding, concurrent batches colliding on the
+single `ratingHistogram` document, was fixed by #241 (16 shards).
+
+Not covered: reactive re-runs while a screen stays open, token refresh, the
+leaderboard and groups. Pending the owner: dashboard screenshots to confirm the
+script's totals (calls, database bandwidth, storage) for a run of
+`--players 20 --sessions 5`, see `load-test.md`. Until then the written side of
+I/O (index rows) and the index share of storage are estimates.
 
 ## Research notes
 
@@ -356,24 +570,38 @@ project tracks the implementation. Each work package is an `epic` issue with
 sub-issues that carry their own acceptance criteria and validation steps. See
 `AGENTS.md` → *Working the roadmap*.
 
+**Web first (2026-12-06).** The goal is a stable, polished product that can be
+shown to people, so quality comes before feature count. The web is public and is
+where most people meet the product; the Android APK stays private for now. The
+play loop and the design are settled on the web, then ported to the app, and
+only then does ranked play and sign-in land on the app. The decisions above are
+unchanged; only the order is.
+
 | Phase | Work package | Issue |
 |---|---|---|
-| A | WP0 · Safety net and operations | #94 |
-| A | WP1 · Play on the device: one play path, instant feedback | #95 |
-| A | WP2 · Answer sync v2: batched submits, rollups, no history scans | #96 |
-| A (spike) → B | WP3 · Google sign-in for the app | #97 |
-| B | WP4 · The web becomes guest-only | #98 |
-| B | WP5 · Questions earn ratings from play | #99 |
-| B | WP6 · Leaderboard v1 | #8 |
-| B | WP7 · Ship the Android app | #18 |
-| C | WP8 · Friend groups | #100 |
+| A · Web product | WP0 · Safety net and operations (CI gate, error monitoring, backups, domain) | #94 |
+| A · Web product | WP1 · The web play loop on the shared core | #95 |
+| A · Web product | WP4 · The web becomes guest-only | #98 |
+| A · Web product | WP9 · Showcase-ready web: design, accessibility and polish | #156 |
+| B · App and ranked | WP10 · The app catches up with the web | #157 |
+| B · App and ranked | WP2 · Answer sync v2: batched submits, rollups, no history scans | #96 |
+| B · App and ranked | WP3 · Google sign-in for the app | #97 |
+| B · App and ranked | WP5 · Questions earn ratings from play | #99 |
+| B · App and ranked | WP6 · Leaderboard v1 (the web page needs ranked data from the app) | #8 |
+| B · App and ranked | WP7 · Ship the Android app | #18 |
+| C · Growth | WP8 · Friend groups | #100 |
+| C · Growth | Product analytics (PostHog), content growth and tooling | #40, #22 |
+
+Phase A ends with a showcase QA pass of the web (#159). Phase B starts by
+porting the settled design and loop to the app (#158) before sign-in.
 
 Closed as superseded by this decision: #34, #44, #47, #50, #51, #56, #89.
 
 ## Revisit when
 
 - Convex usage passes 60% of any free-tier meter: batch harder, prune, or move
-  to Pro.
+  to Pro. Measured on 2026-12-12, the viral month passes it for database I/O
+  and storage (#239, #240).
 - Cheating shows up on the leaderboard: turn on Play Integrity and tighten the
   flags.
 - Few web players install the app: reconsider letting the web sign in,

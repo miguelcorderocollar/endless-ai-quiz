@@ -2073,5 +2073,401 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "con-0073",
+    "text": "Speculative decoding uses a small draft model to speed up a large one. What does it guarantee about the large model's output?",
+    "options": [
+      "Quality drops slightly in exchange for lower latency",
+      "Its samples follow the large model's exact distribution",
+      "The draft model's token is kept whenever it is confident",
+      "It only works with greedy decoding at temperature zero"
+    ],
+    "answer": "Its samples follow the large model's exact distribution",
+    "category": "concepts",
+    "tags": [
+      "speculative-decoding",
+      "inference"
+    ],
+    "difficulty": 4,
+    "explanation": "The large model checks the draft's tokens in parallel and a modified sampling rule accepts or rejects them, so the output distribution is unchanged. The 2022 paper reports 2X to 3X faster T5-XXL decoding with identical outputs, with no retraining.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2211.17192",
+      "label": "Fast Inference from Transformers via Speculative Decoding on arXiv"
+    },
+    "answerAliases": [
+      "without changing the distribution"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0074",
+    "text": "What did Xiong et al. (2020) show about placing layer normalization inside the residual blocks of a Transformer (Pre-LN)?",
+    "options": [
+      "It makes a longer learning-rate warm-up stage essential",
+      "It removes the need for residual connections entirely",
+      "It makes gradients explode near the output layer",
+      "It lets training skip the learning-rate warm-up stage"
+    ],
+    "answer": "It lets training skip the learning-rate warm-up stage",
+    "category": "concepts",
+    "tags": [
+      "layernorm",
+      "training-stability"
+    ],
+    "difficulty": 4,
+    "explanation": "In the original Post-LN design the expected gradients near the output layer are large at initialization, so a big learning rate is unstable and warm-up is needed. With Pre-LN the gradients are well-behaved, and the models trained without warm-up reached comparable results.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2002.04745",
+      "label": "On Layer Normalization in the Transformer Architecture on arXiv"
+    },
+    "answerAliases": [
+      "warm-up"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0075",
+    "text": "Hornik showed in 1991 that the universal approximation property of neural networks comes from what?",
+    "options": [
+      "The multilayer feed-forward structure, not a specific activation",
+      "Sigmoid activations specifically, since other activations fail",
+      "Having at least three hidden layers of any width",
+      "Training with backpropagation until the loss converges"
+    ],
+    "answer": "The multilayer feed-forward structure, not a specific activation",
+    "category": "concepts",
+    "tags": [
+      "universal-approximation",
+      "theory"
+    ],
+    "difficulty": 4,
+    "explanation": "Cybenko had proved the result for sigmoid networks in 1989, and Hornik generalised it: it is the multilayer feed-forward structure, not a particular activation, that gives the potential to approximate functions. The theorem says such a network exists, not that training will find it.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Universal approximation theorem",
+      "label": "Universal approximation theorem on Wikipedia"
+    },
+    "answerAliases": [
+      "multilayer feed-forward architecture"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0076",
+    "text": "What does Maximal Update Parametrization (muP) let practitioners do with hyperparameters?",
+    "options": [
+      "Learn them during training from running gradient statistics",
+      "Tune them on a small model and transfer them to a large one",
+      "Reuse one fixed set across datasets of very different sizes",
+      "Drop them entirely by making the optimizer scale-free"
+    ],
+    "answer": "Tune them on a small model and transfer them to a large one",
+    "category": "concepts",
+    "tags": [
+      "mup",
+      "hyperparameters"
+    ],
+    "difficulty": 5,
+    "explanation": "Greg Yang and colleagues showed that under muP many optimal hyperparameters stay stable as width grows, so you tune a small proxy and zero-shot transfer to the full model. They beat published BERT-large numbers by tuning on a 13M-parameter model, at the cost of pretraining BERT-large once.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2203.03466",
+      "label": "Tensor Programs V on arXiv"
+    },
+    "answerAliases": [
+      "muTransfer",
+      "zero-shot hyperparameter transfer"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0077",
+    "text": "In grouped-query attention with H query heads, what do you get if you use a single group of key-value heads, G = 1?",
+    "options": [
+      "Multi-head attention",
+      "Sliding-window attention",
+      "Cross-attention",
+      "Multi-query attention"
+    ],
+    "answer": "Multi-query attention",
+    "category": "concepts",
+    "tags": [
+      "gqa",
+      "attention"
+    ],
+    "difficulty": 4,
+    "explanation": "GQA-1 has one key head and one value head shared by every query head, which is multi-query attention. GQA-H, with one group per query head, is ordinary multi-head attention. Intermediate G trades the quality of multi-head against the smaller KV cache of multi-query.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2305.13245",
+      "label": "GQA: Training Generalized Multi-Query Transformer Models on arXiv"
+    },
+    "answerAliases": [
+      "MQA",
+      "multi-query"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0078",
+    "text": "Loshchilov and Hutter's AdamW fixes which problem in Adam?",
+    "options": [
+      "The second-moment estimate is biased early in training",
+      "The second-moment estimate can make steps grow without bound",
+      "L2 regularization is not weight decay when used with Adam",
+      "Gradient noise grows with the batch size"
+    ],
+    "answer": "L2 regularization is not weight decay when used with Adam",
+    "category": "concepts",
+    "tags": [
+      "adamw",
+      "optimizer"
+    ],
+    "difficulty": 4,
+    "explanation": "For plain SGD, L2 regularization and weight decay amount to the same thing, but with adaptive methods the L2 term gets rescaled by the gradient statistics. AdamW applies the decay directly to the weights, decoupled from the gradient update, and that variant is the usual default for training transformers.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1711.05101",
+      "label": "Decoupled Weight Decay Regularization on arXiv"
+    },
+    "answerAliases": [
+      "decoupled weight decay"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0079",
+    "text": "StreamingLLM found that sliding-window attention keeps its quality on long streams if the cache also holds the key-value pairs of what?",
+    "options": [
+      "The tokens that received the most attention so far",
+      "The first few tokens, which act as attention sinks",
+      "The system prompt and all special tokens",
+      "The most recent punctuation marks"
+    ],
+    "answer": "The first few tokens, which act as attention sinks",
+    "category": "concepts",
+    "tags": [
+      "attention-sinks",
+      "long-context"
+    ],
+    "difficulty": 4,
+    "explanation": "Models pour strong attention onto the initial tokens even when they carry no meaning, so evicting them breaks window attention. Keeping just those few tokens lets models trained with a finite window run over streams far longer, with no fine-tuning.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2309.17453",
+      "label": "Efficient Streaming Language Models with Attention Sinks on arXiv"
+    },
+    "answerAliases": [
+      "initial tokens",
+      "attention sink"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "con-0080",
+    "text": "Kaplan et al.'s 2020 scaling-laws paper concluded that compute-efficient training means very large models on modest data and doing what?",
+    "options": [
+      "Repeating the data for a hundred epochs",
+      "Keeping model size fixed while growing data",
+      "Stopping significantly before convergence",
+      "Training every run to full convergence"
+    ],
+    "answer": "Stopping significantly before convergence",
+    "category": "concepts",
+    "tags": [
+      "scaling-laws",
+      "kaplan"
+    ],
+    "difficulty": 4,
+    "explanation": "Kaplan et al. found loss falls as a power law in model size, data and compute, and that large models are more sample-efficient. Chinchilla later argued this allocation under-trained models and that data should scale with size.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2001.08361",
+      "label": "arXiv:2001.08361"
+    },
+    "answerAliases": [
+      "stop before convergence"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0081",
+    "text": "The 2022 speculative decoding paper reported what speedup on T5-XXL, without changing the output distribution?",
+    "options": [
+      "5x to 8x",
+      "2x to 3x",
+      "1.2x to 1.5x",
+      "10x to 20x"
+    ],
+    "answer": "2x to 3x",
+    "category": "concepts",
+    "tags": [
+      "speculative-decoding",
+      "inference"
+    ],
+    "difficulty": 4,
+    "explanation": "A small draft model proposes several tokens and the large model verifies them in one parallel pass, accepting or rejecting them so the output distribution is exactly the large model's. The paper measured a 2X-3X acceleration.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2211.17192",
+      "label": "arXiv:2211.17192"
+    },
+    "answerAliases": [
+      "2X-3X"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0082",
+    "text": "In BERT's masked language modeling, 15% of tokens are chosen for prediction. What share of the chosen tokens is replaced with the [MASK] token?",
+    "options": [
+      "100%",
+      "80%",
+      "50%",
+      "90%"
+    ],
+    "answer": "80%",
+    "category": "concepts",
+    "tags": [
+      "bert",
+      "pretraining"
+    ],
+    "difficulty": 4,
+    "explanation": "Of the chosen tokens, 80% become [MASK], 10% are swapped for a random token and 10% are left unchanged. The mix reduces the mismatch with downstream use, where sentences contain no [MASK] tokens.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "BERT (language model)",
+      "label": "BERT (language model) on Wikipedia"
+    },
+    "answerAliases": [
+      "80 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0083",
+    "text": "According to word2vec's authors, which of its two architectures does a better job for infrequent words?",
+    "options": [
+      "Skip-gram",
+      "Neither; it needs GloVe counts",
+      "Continuous bag of words",
+      "Both equally"
+    ],
+    "answer": "Skip-gram",
+    "category": "concepts",
+    "tags": [
+      "word2vec",
+      "embeddings"
+    ],
+    "difficulty": 4,
+    "explanation": "Skip-gram predicts the surrounding context words from the current word. CBOW predicts a word from its context and is faster, which is the trade-off the authors noted.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Word2vec",
+      "label": "Word2vec on Wikipedia"
+    },
+    "answerAliases": [
+      "skip gram"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0084",
+    "text": "MiniMax's December 2026 Forge V2.0 post describes M4's post-training as Domain-Expert RL followed by which distillation stage, shortened to MOPD?",
+    "options": [
+      "Masked Offline Policy Descent",
+      "Mixture-of-Experts Preference Distillation",
+      "Multi-Objective Prompt Decoding",
+      "Multi-Teacher On-Policy Distillation"
+    ],
+    "answer": "Multi-Teacher On-Policy Distillation",
+    "category": "concepts",
+    "tags": [
+      "minimax",
+      "distillation",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "In MOPD, dozens of domain-specialist teachers score trajectories that the student itself generates. The post says one M4 MOPD run can have 40+ expert models scoring at once, so experts are hot-switched in under 10 seconds for a 3T model.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/MiniMaxAI/forge-v2",
+      "label": "Forge V2.0 (MiniMax, Hugging Face blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "MOPD"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0085",
+    "text": "FlashAttention reached only 25-40% of an A100's theoretical maximum FLOPs per second. What range did FlashAttention-2 (2023) reach?",
+    "options": [
+      "15-25%",
+      "50-73%",
+      "99% or more",
+      "80-95%"
+    ],
+    "answer": "50-73%",
+    "category": "concepts",
+    "tags": [
+      "flashattention",
+      "gpu"
+    ],
+    "difficulty": 5,
+    "explanation": "FlashAttention-2 reduces non-matmul FLOPs, parallelizes a single head across thread blocks and splits work between warps differently. That gave about a 2x speedup and up to 225 TFLOPs/s per A100 in GPT-style training, 72% model FLOPs utilization.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2307.08691",
+      "label": "arXiv:2307.08691"
+    },
+    "answerAliases": [
+      "50-73 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "con-0086",
+    "text": "QLoRA introduced 4-bit NF4, a data type tuned for normally distributed weights. What does NF4 stand for?",
+    "options": [
+      "Narrow Float 4",
+      "Non-Fused 4-bit",
+      "4-bit Normalized Fixed-point",
+      "4-bit NormalFloat"
+    ],
+    "answer": "4-bit NormalFloat",
+    "category": "concepts",
+    "tags": [
+      "qlora",
+      "quantization"
+    ],
+    "difficulty": 4,
+    "explanation": "NormalFloat is designed to be information-theoretically optimal for normally distributed weights. QLoRA pairs it with double quantization and paged optimizers, so a 65B model can be fine-tuned on one 48GB GPU.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2305.14314",
+      "label": "arXiv:2305.14314"
+    },
+    "answerAliases": [
+      "NormalFloat"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

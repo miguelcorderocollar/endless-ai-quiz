@@ -87,4 +87,17 @@ describe("buildDoneList", () => {
   it("is empty for a player who has not answered anything", () => {
     expect(buildDoneList({ completedIds: [], attempts: [] })).toEqual([]);
   });
+
+  it("skips ids the caller cannot show before the cap, so they do not take rows", () => {
+    const ids = Array.from({ length: DONE_LIMIT * 3 }, (_, i) => `q${i}`);
+    const known = new Set(ids.filter((_, i) => i % 2 === 0));
+    const list = buildDoneList({
+      completedIds: ids,
+      attempts: [{ id: "gone", correct: false }, { id: "q0", correct: false }],
+      known,
+    });
+    expect(list).toHaveLength(DONE_LIMIT);
+    expect(list.every((e) => e.id !== "gone" && known.has(e.id))).toBe(true);
+    expect(list[0]).toEqual({ id: "q0", correct: false });
+  });
 });

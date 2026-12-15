@@ -1,23 +1,15 @@
-const KEY = "endless-ai:filter:v1";
+import { CATEGORY_KEYS, type CategoryKey } from "../questions/categories";
 
-/** Category filter for fun-mode play (#12). Empty = whole bank. */
-export function readFilter(): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? parsed.filter((c) => typeof c === "string") : [];
-  } catch {
-    return [];
-  }
-}
+const KNOWN = new Set<string>(CATEGORY_KEYS);
 
-export function writeFilter(categories: string[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(categories));
-  } catch {
-    /* filter is a nicety, not a requirement */
-  }
+/**
+ * The category keys in a stored filter that still exist, without repeats. A
+ * renamed or removed key (an older build, a hand edit) is dropped instead of
+ * kept: a filter naming only dead keys would otherwise match nothing and leave
+ * the player on an empty quiz. Dropping every key falls back to the whole bank.
+ * Pure; the web store is `src/lib/web/filter.ts`.
+ */
+export function sanitizeFilter(raw: unknown): CategoryKey[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((c): c is CategoryKey => typeof c === "string" && KNOWN.has(c)))];
 }

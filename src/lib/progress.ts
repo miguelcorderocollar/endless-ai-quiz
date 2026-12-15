@@ -1,82 +1,25 @@
-export type RecentAnswer = {
-  id: string;
-  correct: boolean;
-  at: number;
-};
-
-/** Cap: enough for the profile misses list, small enough for localStorage. */
-export const RECENT_CAP = 100;
-
-export type SavedProgress = {
-  rating: number;
-  answered: number;
-  correct: number;
-  streak: number;
-  lastPlayed: string;
-  /** Question ids answered correctly. Failed ones reappear, so this is the done list. */
-  completed: string[];
-  /** Newest-last ring buffer of recent attempts (both verdicts). Drives the profile misses list. */
-  recent: RecentAnswer[];
-};
+import {
+  EMPTY_PROGRESS,
+  sanitizeProgress,
+  type SavedProgress,
+} from "./quiz/progress";
+import { readJson, writeJson } from "./web/storage";
 
 /**
- * Prototype only. Progress lives in localStorage until accounts arrive in M2, at which
- * point this file is replaced by the Convex client and nothing above it changes.
+ * The web's progress store. The model (`SavedProgress`, `EMPTY_PROGRESS`,
+ * `sanitizeProgress`) lives in the shared core, `src/lib/quiz/progress.ts`.
+ *
+ * Guest progress. The web is guest-only (docs/architecture.md): progress lives in this
+ * browser's localStorage and is never uploaded. Accounts and ranked state belong to the app.
  */
 const KEY = "endless-ai:progress:v1";
 
-export const EMPTY_PROGRESS: SavedProgress = {
-  rating: 1000,
-  answered: 0,
-  correct: 0,
-  streak: 1,
-  lastPlayed: "",
-  completed: [],
-  recent: [],
-};
-
-function sanitizeRecent(value: unknown): RecentAnswer[] {
-  if (!Array.isArray(value)) return [];
-  const out: RecentAnswer[] = [];
-  for (const entry of value) {
-    if (
-      typeof entry === "object" &&
-      entry !== null &&
-      typeof (entry as { id?: unknown }).id === "string" &&
-      typeof (entry as { correct?: unknown }).correct === "boolean"
-    ) {
-      out.push({
-        id: (entry as { id: string }).id,
-        correct: (entry as { correct: boolean }).correct,
-        at:
-          typeof (entry as { at?: unknown }).at === "number"
-            ? (entry as { at: number }).at
-            : 0,
-      });
-    }
-  }
-  return out.slice(-RECENT_CAP);
-}
-
 export function readProgress(): SavedProgress {
-  if (typeof window === "undefined") return EMPTY_PROGRESS;
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return EMPTY_PROGRESS;
-    const parsed = JSON.parse(raw) as Partial<SavedProgress>;
-    return { ...EMPTY_PROGRESS, ...parsed, recent: sanitizeRecent(parsed.recent) };
-  } catch {
-    return EMPTY_PROGRESS;
-  }
+  return readJson(KEY, sanitizeProgress, EMPTY_PROGRESS);
 }
 
-export function writeProgress(progress: SavedProgress): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(progress));
-  } catch {
-    /* private browsing, quota, whatever. Progress is a nicety, not a requirement. */
-  }
+function writeProgress(progress: SavedProgress): void {
+  writeJson(KEY, progress);
 }
 
 let cached: SavedProgress | null = null;

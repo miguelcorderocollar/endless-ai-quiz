@@ -38,3 +38,15 @@ data/dupe/pairs.json
 
 # 1000-question drive tracker (coordinator only, never commit)
 progress-1000.md
+
+# local experiment scratch (never committed)
+experiments/
+
+# Unit test coverage (npx vitest run --coverage)
+/coverage
+
+# load test scratch (docs/load-test.md): run files and function-log captures.
+# Only the aggregated --analyze output is committed, under docs/evidence/.
+/run*.json
+/logs*.jsonl
+/data/loadtest/

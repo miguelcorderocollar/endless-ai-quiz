@@ -2,33 +2,27 @@ import { useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AccountForm } from "@/components/account/AccountForm";
 import { forgetProfile } from "@/lib/account";
+import { friendlyError, type Flow } from "@/lib/authErrors";
 import { convexClient } from "@/lib/backend";
 import { BOTTOM_INSET, colors, fonts, GUTTER, label } from "@/theme";
 
-type Flow = "signIn" | "signUp";
-
 /**
- * The web's `SignInForm` (`src/components/Account.tsx`) rebuilt in native
- * views, deliberately keeping its look: underline-only inputs with the field
- * name as the placeholder, a filled-signal submit, and the flow swap and
- * "forget me" links underneath.
- *
- * Email and password only. No verification and no reset, because both need a
- * sending domain the project does not have — which is why the server-side
- * Password provider is configured that way (#2).
+ * Sign-in and sign-up, in the web's look (`AccountForm`). Email and password
+ * only. No verification and no reset, because both need a sending domain the
+ * project does not have — which is why the server-side Password provider is
+ * configured that way (#2).
  *
  * The one thing that must match exactly is the *payload*, not the pixels.
  * Convex Auth reads a `flow` field out of the submitted params, and a hidden
@@ -37,30 +31,6 @@ type Flow = "signIn" | "signUp";
  * signup password rules and fails with a length complaint about a password that
  * is perfectly long enough.
  */
-function friendlyError(raw: unknown, flow: Flow): string {
-  const message = raw instanceof Error ? raw.message : String(raw);
-  if (/already exists|already registered|taken/i.test(message)) {
-    return "That email already has an account. Sign in instead.";
-  }
-  if (
-    /InvalidPassword|invalid credentials|verify the password/i.test(message)
-  ) {
-    return "That email and password do not match.";
-  }
-  if (/Invalid password|needs 8\+ characters|too short/i.test(message)) {
-    return "Password needs 8 or more characters.";
-  }
-  if (/valid email|InvalidArgument|email address/i.test(message)) {
-    return "That does not look like an email address.";
-  }
-  if (/fetch|network|failed to|timeout/i.test(message)) {
-    return "Could not reach the server. Check your connection and try again.";
-  }
-  return flow === "signIn"
-    ? "Could not sign in. Try again."
-    : "Could not create the account.";
-}
-
 export default function AccountScreen() {
   const { signIn, signOut } = useAuthActions();
   const { isAuthenticated } = useConvexAuth();
@@ -147,117 +117,32 @@ export default function AccountScreen() {
             Guests keep playing locally — nothing is lost by waiting.
           </Text>
 
-          <View style={styles.form}>
-            <Field
-              name="email"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="email"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoComplete="email"
-              testID="auth-email"
-            />
-            <Field
-              name="password"
-              value={password}
-              onChangeText={setPassword}
-              placeholder="password (8+)"
-              secureTextEntry
-              autoCapitalize="none"
-              autoComplete={
-                flow === "signUp" ? "new-password" : "current-password"
-              }
-              testID="auth-password"
-            />
-
-            {error ? (
-              <Text style={styles.error} accessibilityLiveRegion="polite">
-                {error}
-              </Text>
-            ) : null}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                flow === "signIn" ? "Sign in" : "Create account"
-              }
-              accessibilityState={{ disabled: busy }}
-              disabled={busy}
-              onPress={submit}
-              style={({ pressed }) => [
-                styles.submit,
-                pressed && styles.submitPressed,
-                busy && styles.busy,
-              ]}
-            >
-              {busy ? (
-                <ActivityIndicator color={colors.ink} />
-              ) : (
-                <Text style={styles.submitLabel}>
-                  {flow === "signIn" ? "sign in" : "create account"}
-                </Text>
-              )}
-            </Pressable>
-
-            <View style={styles.links}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  flow === "signIn" ? "Create a new account" : "Sign in instead"
-                }
-                onPress={() => {
-                  setFlow(flow === "signIn" ? "signUp" : "signIn");
-                  setError(null);
-                }}
-                hitSlop={8}
-              >
-                <Text style={styles.link}>
-                  {flow === "signIn"
-                    ? "new here? sign up"
-                    : "have an account? sign in"}
-                </Text>
-              </Pressable>
-
-              {isAuthenticated ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Sign out"
-                  onPress={() => {
-                    // Drop the cached identity too, so the masthead goes back to
-                    // "sign in" immediately rather than showing the name of an
-                    // account that no longer has a session.
-                    forgetProfile();
-                    void signOut();
-                    router.dismissTo("/");
-                  }}
-                  hitSlop={8}
-                >
-                  <Text style={[styles.link, styles.faint]}>forget me</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
+          <AccountForm
+            flow={flow}
+            email={email}
+            password={password}
+            error={error}
+            busy={busy}
+            signedIn={isAuthenticated}
+            onEmail={setEmail}
+            onPassword={setPassword}
+            onSubmit={submit}
+            onSwapFlow={() => {
+              setFlow(flow === "signIn" ? "signUp" : "signIn");
+              setError(null);
+            }}
+            onForget={() => {
+              // Drop the cached identity too, so the masthead goes back to
+              // "sign in" immediately rather than showing the name of an
+              // account that no longer has a session.
+              forgetProfile();
+              void signOut();
+              router.dismissTo("/");
+            }}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
-  );
-}
-
-function Field({
-  name,
-  testID,
-  ...input
-}: { name: string; testID: string } & React.ComponentProps<typeof TextInput>) {
-  return (
-    <TextInput
-      {...input}
-      testID={testID}
-      accessibilityLabel={name}
-      style={styles.input}
-      placeholderTextColor="rgba(111,117,128,0.5)"
-      autoCorrect={false}
-    />
   );
 }
 
@@ -291,42 +176,4 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginBottom: 36,
   },
-  form: { maxWidth: 320, gap: 12 },
-  // The web underlines rather than boxes its fields: a transparent background
-  // and a bottom border, with the field name as the placeholder.
-  input: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.paper,
-    backgroundColor: "transparent",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.inkLine,
-    paddingVertical: 6,
-  },
-  error: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    lineHeight: 17,
-    color: colors.fail,
-  },
-  submit: {
-    marginTop: 4,
-    alignSelf: "flex-start",
-    backgroundColor: colors.signal,
-    borderWidth: 1,
-    borderColor: colors.signal,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-  },
-  submitPressed: { backgroundColor: colors.paper, borderColor: colors.paper },
-  busy: { opacity: 0.7 },
-  submitLabel: { ...label, color: colors.ink },
-  links: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 14,
-  },
-  link: { ...label, color: colors.muted },
-  faint: { color: "rgba(111,117,128,0.6)" },
 });

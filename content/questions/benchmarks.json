@@ -2019,5 +2019,547 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "ben-0065",
+    "text": "OpenAI's 2024 SWE-bench Verified is a human-screened subset of the SWE-bench test set. How many samples does it contain?",
+    "options": [
+      "300",
+      "500",
+      "1,000",
+      "2,294"
+    ],
+    "answer": "500",
+    "category": "benchmarks",
+    "tags": [
+      "swe-bench",
+      "evaluation"
+    ],
+    "difficulty": 4,
+    "explanation": "OpenAI worked with 93 Python developers who screened 1,699 random SWE-bench samples for well-specified issues and fair unit tests, and 500 passed. An unfair test can mark a correct patch as a failure, which is why scores on the original set understated what agents could do.",
+    "source": {
+      "kind": "url",
+      "url": "https://openai.com/index/introducing-swe-bench-verified/",
+      "label": "Introducing SWE-bench Verified (OpenAI)"
+    },
+    "answerAliases": [
+      "500 samples"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0066",
+    "text": "How many questions does the GPQA Diamond subset contain?",
+    "options": [
+      "100",
+      "448",
+      "546",
+      "198"
+    ],
+    "answer": "198",
+    "category": "benchmarks",
+    "tags": [
+      "gpqa",
+      "evaluation"
+    ],
+    "difficulty": 4,
+    "explanation": "Diamond keeps only questions where both expert validators agreed on the answer and at most one of three skilled non-experts, who had web access, got it right. The main set has 448 questions and the extended set 546, so Diamond is the strictest cut.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2311.12022",
+      "label": "GPQA: A Graduate-Level Google-Proof Q&A Benchmark on arXiv"
+    },
+    "answerAliases": [
+      "198"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0067",
+    "text": "The 2021 GSM8K paper did more than release a dataset. What method did it propose to raise accuracy beyond plain fine-tuning?",
+    "options": [
+      "Train a verifier to pick the best of many sampled solutions",
+      "Take a majority vote over many independently sampled solutions",
+      "Retrieve similar solved problems and show them in the prompt",
+      "Ask the model to critique and rewrite its own first answer"
+    ],
+    "answer": "Train a verifier to pick the best of many sampled solutions",
+    "category": "benchmarks",
+    "tags": [
+      "gsm8k",
+      "verifiers"
+    ],
+    "difficulty": 4,
+    "explanation": "Cobbe et al. at OpenAI sampled many candidate solutions at test time and let a trained verifier choose the highest-ranked one. Majority voting is the other famous best-of-many trick, but it arrived later as self-consistency in 2022 and needs no trained judge.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2110.14168",
+      "label": "Training Verifiers to Solve Math Word Problems on arXiv"
+    },
+    "answerAliases": [
+      "verifier"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0068",
+    "text": "HellaSwag builds its contexts from ActivityNet video captions and which instructional website?",
+    "options": [
+      "Instructables",
+      "eHow",
+      "WikiHow",
+      "Stack Exchange"
+    ],
+    "answer": "WikiHow",
+    "category": "benchmarks",
+    "tags": [
+      "hellaswag",
+      "commonsense"
+    ],
+    "difficulty": 4,
+    "explanation": "Each HellaSwag item is a context plus four possible continuations, drawn from ActivityNet captions or WikiHow articles. The test and validation sets are split by activity category into in-domain and zero-shot groups, so a model cannot just memorise categories.",
+    "source": {
+      "kind": "url",
+      "url": "https://rowanzellers.com/hellaswag/",
+      "label": "HellaSwag project page"
+    },
+    "answerAliases": [
+      "wikiHow",
+      "Wikihow"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0069",
+    "text": "Chatbot Arena fits what statistical model to its pairwise votes to score models, instead of updating online Elo ratings?",
+    "options": [
+      "Bradley-Terry",
+      "Plackett-Luce",
+      "Thurstone-Mosteller",
+      "Glicko"
+    ],
+    "answer": "Bradley-Terry",
+    "category": "benchmarks",
+    "tags": [
+      "arena",
+      "elo"
+    ],
+    "difficulty": 4,
+    "explanation": "The 2024 Chatbot Arena paper notes that earlier versions of the leaderboard reported Elo scores, and says it switched to Bradley-Terry coefficients because they are better for statistical estimation. Elo updates depend on the order the votes arrive in, while the fitted model does not.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2403.04132",
+      "label": "Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference on arXiv"
+    },
+    "answerAliases": [
+      "Bradley-Terry model",
+      "BT"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0070",
+    "text": "LiveCodeBench keeps its problems fresh by continuously collecting contest problems from which three platforms?",
+    "options": [
+      "LeetCode, HackerRank and Codeforces",
+      "AtCoder, TopCoder and Kattis",
+      "LeetCode, AtCoder and Codeforces",
+      "HackerRank, CodeChef and AtCoder"
+    ],
+    "answer": "LeetCode, AtCoder and Codeforces",
+    "category": "benchmarks",
+    "tags": [
+      "livecodebench",
+      "contamination"
+    ],
+    "difficulty": 4,
+    "explanation": "Every problem carries a release date, so a model can be scored only on contests held after its training cutoff. That is the contamination-free idea. The benchmark also tests self-repair, code execution and test output prediction, not just code generation.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2403.07974",
+      "label": "LiveCodeBench on arXiv"
+    },
+    "answerAliases": [
+      "LeetCode, AtCoder, and CodeForces"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0071",
+    "text": "Which University of Toronto computer scientist proposed the Winograd Schema Challenge in 2012 as an improvement on the Turing test?",
+    "options": [
+      "Terry Winograd",
+      "Hector Levesque",
+      "Geoffrey Hinton",
+      "Yoshua Bengio"
+    ],
+    "answer": "Hector Levesque",
+    "category": "benchmarks",
+    "tags": [
+      "winograd",
+      "turing-test"
+    ],
+    "difficulty": 3,
+    "explanation": "Hector Levesque built the test around Winograd schemas, pairs of sentences where changing one word flips which noun a pronoun refers to. Terry Winograd is the namesake, from the sentence pair he wrote in 1972, but he did not propose the challenge.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Winograd schema challenge",
+      "label": "Winograd schema challenge on Wikipedia"
+    },
+    "answerAliases": [
+      "Levesque"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0072",
+    "text": "The 2024 paper 'Are We Done with MMLU?' re-annotated questions to estimate what share of MMLU contains errors. What was its estimate?",
+    "options": [
+      "About 0.5%",
+      "About 20%",
+      "About 40%",
+      "About 6.5%"
+    ],
+    "answer": "About 6.5%",
+    "category": "benchmarks",
+    "tags": [
+      "mmlu",
+      "benchmark-quality"
+    ],
+    "difficulty": 4,
+    "explanation": "The authors estimated that 6.49% of MMLU questions contain errors, and found that 57% of the Virology questions they analysed were flawed. They released MMLU-Redux, 5,700 manually re-annotated questions, which shifted model scores from the originally reported numbers.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2406.04127",
+      "label": "Are We Done with MMLU? on arXiv"
+    },
+    "answerAliases": [
+      "6.49%"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0073",
+    "text": "BLEU multiplies its modified n-gram precision by a brevity penalty. What does that penalty punish?",
+    "options": [
+      "Candidate translations that are shorter than the reference",
+      "Candidate translations that are longer than the reference",
+      "Candidate translations that put the same words in a new order",
+      "Candidate translations that repeat the same n-grams too often"
+    ],
+    "answer": "Candidate translations that are shorter than the reference",
+    "category": "benchmarks",
+    "tags": [
+      "bleu",
+      "machine-translation"
+    ],
+    "difficulty": 4,
+    "explanation": "Precision alone rewards a telegraphic candidate that contains only a few sure n-grams, so BLEU scales the score down when the output is shorter than the reference. Long candidates are not penalised by this term, because precision already drops when they add unmatched words.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "BLEU",
+      "label": "BLEU on Wikipedia"
+    },
+    "answerAliases": [
+      "brevity penalty"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0074",
+    "text": "Chollet's 2019 ARC paper limits tasks to innate 'Core Knowledge' priors such as objectness and basic geometry. Whose developmental-science theory is that?",
+    "options": [
+      "Jean Piaget",
+      "Noam Chomsky",
+      "Elizabeth Spelke",
+      "Alison Gopnik"
+    ],
+    "answer": "Elizabeth Spelke",
+    "category": "benchmarks",
+    "tags": [
+      "arc",
+      "core-knowledge"
+    ],
+    "difficulty": 4,
+    "explanation": "The paper cites Spelke and Kinzler's 2007 Core Knowledge, which names four innate systems: objects and elementary physics, agents and goal-directedness, numbers and counting, and basic geometry and topology. ARC tasks are meant to need only those priors, so a solver cannot win by recalling cultural knowledge.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1911.01547",
+      "label": "On the Measure of Intelligence on arXiv"
+    },
+    "answerAliases": [
+      "Spelke",
+      "Spelke and Kinzler"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0075",
+    "text": "The 2016 LAMBADA benchmark tests language models on which task?",
+    "options": [
+      "Picking the more plausible ending for a four-sentence story setup",
+      "Predicting a passage's last word, guessable only from the full text",
+      "Resolving which noun a pronoun refers to in a twin sentence pair",
+      "Completing a masked word using only the sentence it appears in"
+    ],
+    "answer": "Predicting a passage's last word, guessable only from the full text",
+    "category": "benchmarks",
+    "tags": [
+      "lambada",
+      "language-modeling"
+    ],
+    "difficulty": 4,
+    "explanation": "Human readers can guess LAMBADA's final word when they see the whole passage but not when they see only the last sentence. A model therefore has to track information across a broad context. Story Cloze is the benchmark that asks for a story ending, which is a different test.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/1606.06031",
+      "label": "The LAMBADA dataset on arXiv"
+    },
+    "answerAliases": [
+      "last word"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "ben-0076",
+    "text": "In the 2023 GPQA paper, domain experts reached 65% on its questions. What accuracy did highly skilled non-expert validators reach on the same questions?",
+    "options": [
+      "12%",
+      "52%",
+      "25%",
+      "34%"
+    ],
+    "answer": "34%",
+    "category": "benchmarks",
+    "tags": [
+      "gpqa",
+      "evaluation"
+    ],
+    "difficulty": 4,
+    "explanation": "GPQA has 448 hard multiple-choice questions in biology, physics and chemistry. Non-experts reached only 34%, and the strongest GPT-4 baseline 39%, which is why the set was called Google-proof. Note that 25% is chance on four options, so 34% is only a little above guessing.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2311.12022",
+      "label": "arXiv:2311.12022"
+    },
+    "answerAliases": [
+      "34 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0077",
+    "text": "The original TruthfulQA paper found the best model truthful on 58% of its 817 questions. What share of questions did humans answer truthfully?",
+    "options": [
+      "99%",
+      "94%",
+      "71%",
+      "82%"
+    ],
+    "answer": "94%",
+    "category": "benchmarks",
+    "tags": [
+      "truthfulqa",
+      "evaluation"
+    ],
+    "difficulty": 4,
+    "explanation": "TruthfulQA spans 38 categories such as health, law and finance, with questions that mimic common misconceptions. The paper's surprising finding was that larger models were often less truthful, because they imitated popular falsehoods better.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2109.07958",
+      "label": "arXiv:2109.07958"
+    },
+    "answerAliases": [
+      "94 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0078",
+    "text": "The 2023 IFEval benchmark scores instruction following with about 500 prompts. How many types of automatically verifiable instruction does it define?",
+    "options": [
+      "100",
+      "25",
+      "50",
+      "10"
+    ],
+    "answer": "25",
+    "category": "benchmarks",
+    "tags": [
+      "ifeval",
+      "instruction-following"
+    ],
+    "difficulty": 4,
+    "explanation": "IFEval uses instructions a script can check, such as 'write at least 300 words' or 'use no commas', so no judge model is needed. It defines 25 instruction types and builds about 500 prompts from them.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2311.07911",
+      "label": "arXiv:2311.07911"
+    },
+    "answerAliases": [
+      "25 types",
+      "twenty-five"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0079",
+    "text": "In OpenAI's 2021 Codex paper, GPT-3 solved 0% of HumanEval and Codex solved 28.8% with one sample. What share did the open model GPT-J solve?",
+    "options": [
+      "28.8%",
+      "19.7%",
+      "4.2%",
+      "11.4%"
+    ],
+    "answer": "11.4%",
+    "category": "benchmarks",
+    "tags": [
+      "humaneval",
+      "codex"
+    ],
+    "difficulty": 4,
+    "explanation": "GPT-J, trained on The Pile (which includes 8% GitHub code), solved 11.4% of problems. Codex, fine-tuned on GitHub code, reached 28.8% from a single sample and 70.2% when given 100 samples per problem.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2107.03374",
+      "label": "arXiv:2107.03374"
+    },
+    "answerAliases": [
+      "11.4 percent"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0080",
+    "text": "In METR's Q4 2026 capability update, published 20 November 2026, how often did it estimate frontier models' 50% time horizons double on its combined task suite?",
+    "options": [
+      "Roughly every 7 months",
+      "Roughly every 12 months",
+      "Roughly every 5 weeks",
+      "Roughly every 3.6 months"
+    ],
+    "answer": "Roughly every 3.6 months",
+    "category": "benchmarks",
+    "tags": [
+      "metr",
+      "time-horizon",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "METR combined its Time Horizon 1.1 and TH2 suites and estimated a doubling time of about 3.6 months (95% CI 2.08 to 4.94), or about 110 days. TH2 is harder, so any model's measured horizon is lower on the combined suite.",
+    "source": {
+      "kind": "url",
+      "url": "https://metr.org/blog/2026-11-20-q4-2026-capability-update/",
+      "label": "METR Q4 2026 capability update (Nov 2026)"
+    },
+    "answerAliases": [
+      "3.6 months",
+      "110 days"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0081",
+    "text": "METR's November 2026 update put the combined doubling time of time horizons near 3.6 months. For the verifiable-task subset of TH2, what doubling time did it estimate?",
+    "options": [
+      "About 3 weeks",
+      "About 9 months",
+      "About 1.65 months",
+      "About 5 months"
+    ],
+    "answer": "About 1.65 months",
+    "category": "benchmarks",
+    "tags": [
+      "metr",
+      "time-horizon",
+      "2026"
+    ],
+    "difficulty": 5,
+    "explanation": "The estimate was 1.65 months, but with a very wide 95% interval of 0.79 to 3.99 months, and METR called its data noisy. The faster trend on verifiable tasks hints at acceleration that the combined trend hides.",
+    "source": {
+      "kind": "url",
+      "url": "https://metr.org/blog/2026-11-20-q4-2026-capability-update/",
+      "label": "METR Q4 2026 capability update (Nov 2026)"
+    },
+    "answerAliases": [
+      "1.65 months"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0082",
+    "text": "METR's November 2026 update measured a 'Lifecycle Cost' for each task. A doubling of that cost is roughly equivalent to what change in an agent's time horizon?",
+    "options": [
+      "Cutting it by 10%",
+      "Doubling it",
+      "Halving it",
+      "No measurable change"
+    ],
+    "answer": "Halving it",
+    "category": "benchmarks",
+    "tags": [
+      "metr",
+      "evaluation",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "METR found that a doubling of lifecycle cost for a task of a given length imposes a difficulty penalty very roughly equal to halving the time horizon. Costlier, more realistic evals were harder, yet progress rates on high-cost and low-cost subsets were similar.",
+    "source": {
+      "kind": "url",
+      "url": "https://metr.org/blog/2026-11-20-q4-2026-capability-update/",
+      "label": "METR Q4 2026 capability update (Nov 2026)"
+    },
+    "answerAliases": [
+      "halving the time horizon"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "ben-0083",
+    "text": "Anthropic's launch post for Claude Fable 5.2 (November 2026) listed 83.5 on BenchCAD 2.1 at Max effort, ahead of Fable 5.1 (44.4) and which model at 65.3?",
+    "options": [
+      "Claude Haiku 5.5",
+      "Claude Opus 5.5",
+      "Claude Mythos 5.1",
+      "GPT-6 Astra"
+    ],
+    "answer": "Claude Opus 5.5",
+    "category": "benchmarks",
+    "tags": [
+      "anthropic",
+      "fable",
+      "benchcad",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "BenchCAD 2.1 appears in the chart section of Anthropic's post rather than its main benchmark table. The post says Fable 5.2 scores 83.5 at Max effort, ahead of Opus 5.5 at 65.3 and Fable 5.1 at 44.4.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
+      "label": "Introducing Claude Fable 5.2 and Claude Mythos 5.2 (Anthropic, Nov 2026)"
+    },
+    "answerAliases": [
+      "Opus 5.5"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
   }
 ]

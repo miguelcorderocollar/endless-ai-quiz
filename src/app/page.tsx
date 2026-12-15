@@ -1,5 +1,5 @@
-import { QuizFromConvex } from "@/components/QuizFromConvex";
+import { PlayQuiz } from "@/components/PlayQuiz";
 
 export default function Home() {
-  return <QuizFromConvex />;
+  return <PlayQuiz />;
 }

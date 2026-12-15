@@ -1557,9 +1557,9 @@
     "difficulty": 3,
     "explanation": "vLLM started at UC Berkeley's Sky Computing Lab, built around PagedAttention. Stanford and MIT are tempting misses because they are associated with other inference and systems work, but vLLM is Berkeley's.",
     "source": {
-      "kind": "wikipedia",
-      "title": "vLLM",
-      "label": "vLLM on Wikipedia"
+      "kind": "url",
+      "url": "https://github.com/vllm-project/vllm",
+      "label": "vLLM on GitHub"
     },
     "answerAliases": [
       "vLLM",
@@ -2092,9 +2092,9 @@
     "difficulty": 1,
     "explanation": "vLLM is a serving engine built around PagedAttention and continuous batching, designed for high-throughput inference. Training from scratch is the tempting miss because that is what frameworks in the DeepSpeed family do, while dataset versioning and web scraping belong to other tools entirely.",
     "source": {
-      "kind": "wikipedia",
-      "title": "vLLM",
-      "label": "vLLM on Wikipedia"
+      "kind": "url",
+      "url": "https://github.com/vllm-project/vllm",
+      "label": "vLLM on GitHub"
     },
     "answerAliases": [
       "inference and serving of large language models",
@@ -2136,5 +2136,768 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "oss-0080",
+    "text": "Which open-source tool describes itself as 'AI pair programming in your terminal'?",
+    "options": [
+      "Cline",
+      "Zed",
+      "Aider",
+      "Continue"
+    ],
+    "answer": "Aider",
+    "category": "open-source",
+    "tags": [
+      "aider",
+      "terminal",
+      "pair-programming"
+    ],
+    "difficulty": 2,
+    "explanation": "Aider is an Apache-2.0 command-line tool that pairs you with an LLM on your codebase. The tagline is Aider's own.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/Aider-AI/aider",
+      "label": "Aider on GitHub"
+    },
+    "answerAliases": [
+      "aider",
+      "Aider"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0081",
+    "text": "Roo Code's own README says it originated from which other open-source coding agent?",
+    "options": [
+      "OpenHands",
+      "Cline",
+      "Aider",
+      "Continue"
+    ],
+    "answer": "Cline",
+    "category": "open-source",
+    "tags": [
+      "roo-code",
+      "cline",
+      "fork"
+    ],
+    "difficulty": 3,
+    "explanation": "The README points to Cline as the project Roo Code originated from. Aider and Continue are separate projects, and OpenHands grew out of OpenDevin. The Roo Code repository was later archived.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/RooCodeInc/Roo-Code",
+      "label": "Roo Code on GitHub"
+    },
+    "answerAliases": [
+      "Cline"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0082",
+    "text": "OpenHands, the open-source software development agent, was formerly known as what?",
+    "options": [
+      "OpenDevin",
+      "OpenAgents",
+      "AutoDev",
+      "Open Interpreter"
+    ],
+    "answer": "OpenDevin",
+    "category": "open-source",
+    "tags": [
+      "openhands",
+      "opendevin",
+      "rename"
+    ],
+    "difficulty": 3,
+    "explanation": "The project's blog refers to OpenHands as formerly OpenDevin, and the team behind it introduced itself as All Hands AI, building software development agents in the open. Open Interpreter is a separate project.",
+    "source": {
+      "kind": "url",
+      "url": "https://openhands.dev/blog",
+      "label": "OpenHands blog"
+    },
+    "answerAliases": [
+      "OpenDevin"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0083",
+    "text": "SWE-agent's paper argued that language-model agents are a new kind of end user. What did it say they need?",
+    "options": [
+      "A separate fine-tuned model for each programming language",
+      "A human reviewer approving every command they run",
+      "Larger context windows than any chat model offers",
+      "Purpose-built interfaces, called agent-computer interfaces"
+    ],
+    "answer": "Purpose-built interfaces, called agent-computer interfaces",
+    "category": "open-source",
+    "tags": [
+      "swe-agent",
+      "aci",
+      "princeton"
+    ],
+    "difficulty": 4,
+    "explanation": "Researchers at Princeton argued that agents, like humans, do better with interfaces designed for them, and SWE-agent's custom agent-computer interface significantly improved its ability to edit code and run tests. The paper was posted in May 2024.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2405.15793",
+      "label": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering"
+    },
+    "answerAliases": [
+      "agent-computer interface",
+      "agent-computer interfaces"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0084",
+    "text": "The AI assistant now called OpenClaw was renamed Moltbot after trademark complaints from which company?",
+    "options": [
+      "Apple",
+      "Mozilla",
+      "Anthropic",
+      "OpenAI"
+    ],
+    "answer": "Anthropic",
+    "category": "open-source",
+    "tags": [
+      "openclaw",
+      "moltbot",
+      "rename"
+    ],
+    "difficulty": 2,
+    "explanation": "Its earlier name, Clawdbot, was a pun on Anthropic's Claude, so Anthropic raised trademark complaints. It became Moltbot in January 2026 and OpenClaw three days later.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "OpenClaw",
+      "label": "OpenClaw on Wikipedia"
+    },
+    "answerAliases": [
+      "Anthropic"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0085",
+    "text": "What is OpenClaw's main user interface?",
+    "options": [
+      "A plug-in for web browsers",
+      "Messaging apps such as Signal, Telegram and WhatsApp",
+      "A dedicated VS Code extension",
+      "A full-screen terminal dashboard"
+    ],
+    "answer": "Messaging apps such as Signal, Telegram and WhatsApp",
+    "category": "open-source",
+    "tags": [
+      "openclaw",
+      "agent",
+      "messaging"
+    ],
+    "difficulty": 2,
+    "explanation": "OpenClaw runs locally, calls an external model such as Claude or GPT, and takes your instructions through a chatbot in a messaging service.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "OpenClaw",
+      "label": "OpenClaw on Wikipedia"
+    },
+    "answerAliases": [
+      "messaging platforms",
+      "messaging service",
+      "Signal",
+      "Telegram",
+      "WhatsApp"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0086",
+    "text": "Who created OpenClaw?",
+    "options": [
+      "Peter Steinberger",
+      "Mario Zechner",
+      "Geoffrey Huntley",
+      "Michael Truell"
+    ],
+    "answer": "Peter Steinberger",
+    "category": "open-source",
+    "tags": [
+      "openclaw",
+      "steinberger",
+      "creator"
+    ],
+    "difficulty": 3,
+    "explanation": "Peter Steinberger, an Austrian developer, published it in November 2025 as Warelay. In February 2026 he announced that he was joining OpenAI and that an OpenClaw Foundation would steward the project. Zechner (Pi), Truell (Cursor) and Huntley (the Ralph technique) are other names from the coding-agent world.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "OpenClaw",
+      "label": "OpenClaw on Wikipedia"
+    },
+    "answerAliases": [
+      "Peter Steinberger",
+      "Steinberger"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0087",
+    "text": "Which company created goose, the open-source agent that became a founding project of the Agentic AI Foundation?",
+    "options": [
+      "OpenAI",
+      "Anthropic",
+      "Microsoft",
+      "Block"
+    ],
+    "answer": "Block",
+    "category": "open-source",
+    "tags": [
+      "goose",
+      "block",
+      "agentic-ai-foundation"
+    ],
+    "difficulty": 3,
+    "explanation": "Block built goose. When Anthropic donated MCP to the Linux Foundation's new Agentic AI Foundation, goose by Block and AGENTS.md by OpenAI joined it as founding projects. Anthropic and OpenAI co-founded the foundation but did not build goose.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation",
+      "label": "Donating MCP and establishing the Agentic AI Foundation (Anthropic)"
+    },
+    "answerAliases": [
+      "Block",
+      "goose by Block"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0088",
+    "text": "Qwen Code, an open-source terminal agent, was originally based on which Google project?",
+    "options": [
+      "Jules",
+      "Firebase Studio",
+      "Gemini CLI",
+      "Antigravity"
+    ],
+    "answer": "Gemini CLI",
+    "category": "open-source",
+    "tags": [
+      "qwen-code",
+      "gemini-cli",
+      "fork"
+    ],
+    "difficulty": 4,
+    "explanation": "Qwen Code's README says it was originally based on Google Gemini CLI v0.8.2. From v0.1 it stopped syncing with upstream and developed independently around Qwen models and other protocols.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/QwenLM/qwen-code",
+      "label": "Qwen Code on GitHub"
+    },
+    "answerAliases": [
+      "Gemini CLI",
+      "Google Gemini CLI"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0089",
+    "text": "Gemini CLI, a terminal coding agent launched in June 2025, was open-sourced by which company?",
+    "options": [
+      "Microsoft",
+      "Google",
+      "Amazon",
+      "Meta"
+    ],
+    "answer": "Google",
+    "category": "open-source",
+    "tags": [
+      "gemini-cli",
+      "google",
+      "open-source"
+    ],
+    "difficulty": 1,
+    "explanation": "Google announced Gemini CLI on 25 June 2025 as an open-source AI agent that brings Gemini straight into the terminal. Its code is public so developers can inspect how it works and check its security.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.google/technology/developers/introducing-gemini-cli-open-source-ai-agent/",
+      "label": "Introducing Gemini CLI (Google)"
+    },
+    "answerAliases": [
+      "Google"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0090",
+    "text": "Google's Gemini CLI and OpenAI's Codex CLI share which open-source licence?",
+    "options": [
+      "Apache 2.0",
+      "BSD 3-Clause",
+      "MIT",
+      "GPL-3.0"
+    ],
+    "answer": "Apache 2.0",
+    "category": "open-source",
+    "tags": [
+      "licence",
+      "gemini-cli",
+      "codex-cli"
+    ],
+    "difficulty": 3,
+    "explanation": "Google called Gemini CLI fully open source under Apache 2.0, and the openai/codex repository is also Apache-2.0 licensed. MIT and BSD are other common permissive choices, while GPL-3.0 is copyleft.",
+    "source": {
+      "kind": "url",
+      "url": "https://blog.google/technology/developers/introducing-gemini-cli-open-source-ai-agent/",
+      "label": "Introducing Gemini CLI (Google)"
+    },
+    "answerAliases": [
+      "Apache 2.0",
+      "Apache-2.0",
+      "Apache License 2.0"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0091",
+    "text": "When Zed went open source in January 2024, which licence covered the editor itself?",
+    "options": [
+      "MIT",
+      "Apache 2.0",
+      "BSD 3-Clause",
+      "GPL, a copyleft licence"
+    ],
+    "answer": "GPL, a copyleft licence",
+    "category": "open-source",
+    "tags": [
+      "zed",
+      "licence",
+      "copyleft"
+    ],
+    "difficulty": 4,
+    "explanation": "Zed’s editor is GPL and its server-side components are AGPL, both copyleft so improvements stay open. GPUI, the UI framework behind it, is Apache 2.0, so you can build apps on it under a permissive licence.",
+    "source": {
+      "kind": "url",
+      "url": "https://zed.dev/blog/zed-is-now-open-source",
+      "label": "Zed is now open source"
+    },
+    "answerAliases": [
+      "GPL",
+      "copyleft"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0092",
+    "text": "Oh My Pi (omp) is a fork of which minimal coding agent?",
+    "options": [
+      "Goose",
+      "Aider",
+      "Pi",
+      "OpenCode"
+    ],
+    "answer": "Pi",
+    "category": "open-source",
+    "tags": [
+      "oh-my-pi",
+      "pi",
+      "fork"
+    ],
+    "difficulty": 4,
+    "explanation": "The Oh My Pi README says it is a fork of Mario Zechner's Pi, adding things the original leaves out. Pi itself is deliberately minimal.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/can1357/oh-my-pi",
+      "label": "Oh My Pi on GitHub"
+    },
+    "answerAliases": [
+      "Pi",
+      "pi"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0093",
+    "text": "In his November 2025 post on Pi, Mario Zechner said the agent gives the model which four tools by default?",
+    "options": [
+      "grep, find, ls and read",
+      "read, write, edit and bash",
+      "browse, click, type and screenshot",
+      "todo, plan, task and bash"
+    ],
+    "answer": "read, write, edit and bash",
+    "category": "open-source",
+    "tags": [
+      "pi",
+      "tools",
+      "minimal"
+    ],
+    "difficulty": 4,
+    "explanation": "He argues that these four are all you need, and that Pi's system prompt plus tool definitions come in under 1000 tokens. grep, find and ls exist as optional read-only extras, and Pi has no built-in to-dos or plan mode.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.mariozechner.at/posts/2025-11-30-pi-coding-agent/",
+      "label": "What I learned building an opinionated and minimal coding agent (Mario Zechner)"
+    },
+    "answerAliases": [
+      "read, write, edit, and bash",
+      "read write edit bash"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0094",
+    "text": "Which AI lab builds the open-source Hermes Agent?",
+    "options": [
+      "Nous Research",
+      "Mistral AI",
+      "Allen Institute for AI",
+      "Moonshot AI"
+    ],
+    "answer": "Nous Research",
+    "category": "open-source",
+    "tags": [
+      "hermes",
+      "nous-research",
+      "agent"
+    ],
+    "difficulty": 2,
+    "explanation": "Hermes Agent is built by Nous Research, which describes it as a self-improving agent with a built-in learning loop.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/NousResearch/hermes-agent",
+      "label": "Hermes Agent on GitHub"
+    },
+    "answerAliases": [
+      "Nous Research"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0095",
+    "text": "Which open-source app calls itself 'the best way to control Claude Code, Codex and more from any computer or phone'?",
+    "options": [
+      "Zed",
+      "Aider",
+      "Goose",
+      "T3 Code"
+    ],
+    "answer": "T3 Code",
+    "category": "open-source",
+    "tags": [
+      "t3-code",
+      "orchestrator",
+      "harness"
+    ],
+    "difficulty": 3,
+    "explanation": "T3 Code is an MIT-licensed front end that drives other agents rather than being one. It is the kind of tool that sits above harnesses such as Claude Code and Codex.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/pingdotgg/t3code",
+      "label": "T3 Code on GitHub"
+    },
+    "answerAliases": [
+      "T3 Code"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0096",
+    "text": "BabyAGI's original March 2023 version introduced what idea for autonomous agents?",
+    "options": [
+      "Voting across several models",
+      "Retrieval from live web pages",
+      "Task planning",
+      "Fine-tuning on the agent's own output"
+    ],
+    "answer": "Task planning",
+    "category": "open-source",
+    "tags": [
+      "babyagi",
+      "autonomous-agents",
+      "2023"
+    ],
+    "difficulty": 3,
+    "explanation": "BabyAGI, by Yohei Nakajima, ran a loop toward one objective: execute the top task, create new tasks from the result, then reprioritise the list. Planning its own to-do list, instead of following a fixed script, is what made it an early autonomous agent. The original project was later archived.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/yoheinakajima/babyagi",
+      "label": "BabyAGI on GitHub"
+    },
+    "answerAliases": [
+      "task planning"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0097",
+    "text": "Zed, the open-source editor built for speed, is written in which programming language?",
+    "options": [
+      "Python",
+      "Rust",
+      "C++",
+      "Go"
+    ],
+    "answer": "Rust",
+    "category": "open-source",
+    "tags": [
+      "zed",
+      "rust",
+      "editor"
+    ],
+    "difficulty": 2,
+    "explanation": "Zed is a high-performance, multiplayer code editor written in Rust. Its UI framework, GPUI, is a separate Apache 2.0 project that other desktop apps can build on.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Zed (text editor)",
+      "label": "Zed (text editor) on Wikipedia"
+    },
+    "answerAliases": [
+      "Rust"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "oss-0098",
+    "text": "llama.cpp released v1.0.0 of its libraries on 13 November 2026. What do API and ABI incompatibilities now trigger?",
+    "options": [
+      "A major-version bump",
+      "A new minor release",
+      "A fork named llama.cpp-stable",
+      "A deprecation notice only"
+    ],
+    "answer": "A major-version bump",
+    "category": "open-source",
+    "tags": [
+      "llama-cpp",
+      "ggml",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "Under the project's semantic-versioning rules, a breaking change to the public C API in ./include bumps the major version. The post said llama.cpp supports over 150 architecture variants.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/ggml-org/llama-cpp-v1",
+      "label": "llama.cpp v1.0.0 (Hugging Face blog, Nov 2026)"
+    },
+    "answerAliases": [
+      "major version"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "oss-0099",
+    "text": "llama.cpp's v1.0.0 post of November 2026 says it supports more than how many architecture variants?",
+    "options": [
+      "150",
+      "15",
+      "50",
+      "1,000"
+    ],
+    "answer": "150",
+    "category": "open-source",
+    "tags": [
+      "llama-cpp",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "The post also says llama.cpp supports all mainstream speculative decoding methods and has grown over 3.5 years since its start.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/ggml-org/llama-cpp-v1",
+      "label": "llama.cpp v1.0.0 (Hugging Face blog, Nov 2026)"
+    },
+    "answerAliases": [
+      "150 architectures"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "oss-0100",
+    "text": "Salesforce released SOV-Omni-1-Mini in December 2026. Under which licence are its open weights?",
+    "options": [
+      "CC BY-NC 4.0",
+      "Apache 2.0",
+      "Llama Community License",
+      "MIT"
+    ],
+    "answer": "Apache 2.0",
+    "category": "open-source",
+    "tags": [
+      "salesforce",
+      "speech",
+      "2026"
+    ],
+    "difficulty": 3,
+    "explanation": "It is an agentic speech understanding and reasoning model from Salesforce's sovereign AI team. It supports speech-to-action, like updating a CRM record by voice, and bidirectional speech-to-speech.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/salesforce-sovereign-intelligence/sov-omni-1-mini",
+      "label": "SOV-Omni-1-Mini (Salesforce, Hugging Face blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "Apache-2.0"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "oss-0101",
+    "text": "When Meta released the original LLaMA in 2023, under which licence was the inference code, as opposed to the restricted weights, publicly released?",
+    "options": [
+      "BSD-3-Clause",
+      "MIT",
+      "GPLv3",
+      "Apache 2.0"
+    ],
+    "answer": "GPLv3",
+    "category": "open-source",
+    "tags": [
+      "llama",
+      "licence"
+    ],
+    "difficulty": 4,
+    "explanation": "The model weights were released to researchers under a non-commercial licence, but the code to run them was open source under the GPLv3.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Llama (language model)",
+      "label": "Llama (language model) on Wikipedia"
+    },
+    "answerAliases": [
+      "GNU GPL v3"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "oss-0102",
+    "text": "The technical licence for Stable Diffusion's model was released by which group?",
+    "options": [
+      "Runway",
+      "Stability AI's London team",
+      "CompVis at LMU Munich",
+      "LAION"
+    ],
+    "answer": "CompVis at LMU Munich",
+    "category": "open-source",
+    "tags": [
+      "stable-diffusion",
+      "compvis"
+    ],
+    "difficulty": 4,
+    "explanation": "Stable Diffusion was trained on three subsets of LAION-5B, an open dataset of image-text pairs. Stability supplied a compute donation, while the CompVis group at LMU Munich published the technical licence.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Stable Diffusion",
+      "label": "Stable Diffusion on Wikipedia"
+    },
+    "answerAliases": [
+      "CompVis"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "oss-0103",
+    "text": "In December 2026 Google said TensorFlow would enter maintenance mode. What will it still receive?",
+    "options": [
+      "Only critical security patches",
+      "Nothing: the project will be archived",
+      "Bug fixes and new features at a slower pace",
+      "Security and compatibility updates, but no new feature work"
+    ],
+    "answer": "Security and compatibility updates, but no new feature work",
+    "category": "open-source",
+    "tags": [
+      "tensorflow",
+      "maintenance-mode",
+      "pytorch"
+    ],
+    "difficulty": 4,
+    "explanation": "Wikipedia reports that in December 2026 Google announced TensorFlow would enter maintenance mode, receiving security and compatibility updates but no new feature work. TensorFlow was a major deep learning framework in the 2010s but steadily lost ground to PyTorch in the 2020s.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "TensorFlow",
+      "label": "TensorFlow on Wikipedia"
+    },
+    "answerAliases": [
+      "Security and compatibility updates"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "oss-0104",
+    "text": "On 20 February 2026 ggml.ai, the team that founded llama.cpp, joined which company?",
+    "options": [
+      "Meta",
+      "Mozilla",
+      "Hugging Face",
+      "Nvidia"
+    ],
+    "answer": "Hugging Face",
+    "category": "open-source",
+    "tags": [
+      "llama-cpp",
+      "ggml",
+      "hugging-face"
+    ],
+    "difficulty": 4,
+    "explanation": "Wikipedia records that ggml.ai, the team behind llama.cpp, joined Hugging Face on 20 February 2026. Georgi Gerganov began llama.cpp in March 2023 as a dependency-free C/C++ implementation of Llama inference, which let it run on CPUs.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Llama.cpp",
+      "label": "Llama.cpp on Wikipedia"
+    },
+    "answerAliases": [],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "oss-0105",
+    "text": "scikit-learn began in 2007 as a Google Summer of Code project. Whose project was it?",
+    "options": [
+      "Gaël Varoquaux",
+      "Travis Oliphant",
+      "David Cournapeau",
+      "Fabian Pedregosa"
+    ],
+    "answer": "David Cournapeau",
+    "category": "open-source",
+    "tags": [
+      "scikit-learn",
+      "google-summer-of-code",
+      "history"
+    ],
+    "difficulty": 4,
+    "explanation": "David Cournapeau started scikits.learn as a Google Summer of Code project in 2007. In 2010 Fabian Pedregosa, Gaël Varoquaux, Alexandre Gramfort and Vincent Michel, from the French Institute for Research in Computer Science and Automation in Saclay, took over leadership of the project.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Scikit-learn",
+      "label": "Scikit-learn on Wikipedia"
+    },
+    "answerAliases": [
+      "Cournapeau"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

@@ -10,18 +10,18 @@
  * `now`, which is what makes every function below testable with fixed inputs and
  * what lets the same call run on a phone, in a browser and in a Convex query.
  *
- * Storage is not here either. Where `seen` and `SavedProgress` live (localStorage,
- * AsyncStorage, the Convex outbox) is each app's business; the core takes and
- * returns plain values.
+ * Storage is not here either. Where `seen` and `SavedProgress` live (browser
+ * storage, AsyncStorage, the Convex outbox) is each app's business; the core
+ * takes and returns plain values. ESLint also bans the browser globals here.
  */
 import { type Keyed, revealAnswer } from "../questions/bankCodec";
-import { type CategoryKey, type Question } from "../questions/schema";
-import { RECENT_CAP, type SavedProgress } from "../progress";
+import type { Question } from "../questions/schema";
 import { scoreAnswer } from "./elo";
-import { matchWeight, pickNext, weightedSample } from "./engine";
+import { RECENT_CAP, type SavedProgress, scoringCount } from "./progress";
+import { matchWeight, weightedSample } from "./weighting";
 
 /** What a draw needs to know about the player and the run. */
-export type DrawContext = {
+type DrawContext = {
   /** Ids already shown this run. Never drawn again. */
   seen: ReadonlySet<string>;
   /** Empty means the whole bank. */
@@ -48,7 +48,7 @@ function eligible<T extends Drawable>(
 /**
  * The questions a run may still draw: not in `seen`, and in `categories` unless
  * that set is empty. Every draw goes through this, and callers that hold a
- * bank or a page outside the core (offline fallback, top-ups) use it too, so
+ * bank or a page outside the core (the web's playable bank) use it too, so
  * the eligibility rule exists once.
  */
 export function filterBank(
@@ -59,22 +59,49 @@ export function filterBank(
 }
 
 /**
+ * Whether a question can be graded: its answer is one of its options. A banked
+ * question reads its answer lazily from `answerKey` (#105, #155), and a row whose
+ * key matches no option reads "" and would mark every pick wrong with nothing
+ * highlighted (#194). Every draw below skips such a question, so none reaches
+ * `grade()`. The check reads `answer`, so it decodes only the questions a draw
+ * actually picks, never the whole pool.
+ */
+export function hasDecodableAnswer(question: Pick<Question, "answer" | "options">): boolean {
+  return question.answer !== "" && question.options.includes(question.answer);
+}
+
+/** Share of `nextQuestion` picks that ignore the rating (uniform), against filter bubbles. */
+const EXPLORATION = 0.15;
+
+/**
  * The next question for a run, or null when the bank is spent for this filter.
  * Excludes `seen`, honours the category filter and Elo-matches to `rating`
- * (see `pickNext` for the weighting and the exploration floor).
+ * (#32, `matchWeight`): newcomers mostly see easy questions, experts hard ones,
+ * and an exploration floor keeps off-level ones surfacing. Null is uniform.
  */
 export function nextQuestion(
   bank: readonly Question[],
   ctx: DrawContext,
   random: () => number,
 ): Question | null {
-  return pickNext(
-    [...bank],
-    new Set(ctx.seen),
-    new Set(ctx.categories as ReadonlySet<CategoryKey>),
-    random,
-    ctx.rating,
-  );
+  // A pick that cannot be graded is set aside and the draw repeats on what is
+  // left. With a clean bank this is one pass and the same `random` calls.
+  const skipped = new Set(ctx.seen);
+  for (;;) {
+    const pool = filterBank(bank, { ...ctx, seen: skipped });
+    if (pool.length === 0) return null;
+    const rating = ctx.rating;
+    let pick: Question | null;
+    if (rating === null || random() < EXPLORATION) {
+      pick = pool[Math.floor(random() * pool.length)] ?? null;
+    } else {
+      const weights = pool.map((q) => matchWeight(q.difficulty, rating));
+      pick = weightedSample(pool, weights, 1, random)[0] ?? null;
+    }
+    if (pick === null) return null;
+    if (hasDecodableAnswer(pick)) return pick;
+    skipped.add(pick.id);
+  }
 }
 
 /**
@@ -106,7 +133,19 @@ export function drawPage(
   count: number,
   random: () => number,
 ): Question[] {
-  return drawPageOf(bank, (q) => q.id, ctx, count, random);
+  // Questions that cannot be graded are set aside and replaced from what is
+  // left (see `hasDecodableAnswer`). With a clean bank this is one `drawPageOf` call.
+  const out: Question[] = [];
+  const skipped = new Set(ctx.seen);
+  while (out.length < count) {
+    const got = drawPageOf(bank, (q) => q.id, { ...ctx, seen: skipped }, count - out.length, random);
+    if (got.length === 0) break;
+    for (const q of got) {
+      skipped.add(q.id);
+      if (hasDecodableAnswer(q)) out.push(q);
+    }
+  }
+  return out;
 }
 
 /** `drawPage` over rows that are not `Question` (Convex documents key on `questionId`). */
@@ -127,7 +166,7 @@ export function drawPageOf<T extends Drawable>(
   return weightedSample(pool, weights, count, random);
 }
 
-export type Grade = {
+type Grade = {
   correct: boolean;
   /** The right option, for the reveal. */
   answer: string;
@@ -152,7 +191,7 @@ export function grade(
   return { correct: answer !== "" && picked === answer, answer };
 }
 
-export type PresentedOptions = {
+type PresentedOptions = {
   /** The options in the order to show. */
   options: string[];
   /** Where the right option landed in `options`; -1 if the answer is not among them. */
@@ -207,7 +246,7 @@ export function presentOptions(
   return { options, answerIndex: answer === null ? -1 : options.indexOf(answer) };
 }
 
-export type AnswerResult = {
+type AnswerResult = {
   question: Pick<Question, "id" | "difficulty">;
   correct: boolean;
   /** Epoch milliseconds. Injected so the core never reads the clock. */
@@ -226,11 +265,19 @@ export function applyAnswer(
   result: AnswerResult,
 ): SavedProgress {
   const { question, correct, now } = result;
-  const { rating } = scoreAnswer(progress.rating, question.difficulty, correct);
+  const { rating } = scoreAnswer(
+    progress.rating,
+    question.difficulty,
+    correct,
+    scoringCount(progress),
+  );
   return {
     ...progress,
     rating,
     answered: progress.answered + 1,
+    ...(progress.serverAnswered === undefined
+      ? {}
+      : { serverAnswered: progress.serverAnswered + 1 }),
     correct: progress.correct + (correct ? 1 : 0),
     completed:
       correct && !progress.completed.includes(question.id)

@@ -35,11 +35,13 @@ jobs:
             package-lock.json
             apps/mobile/package-lock.json
       - run: npm ci
-      # Root vitest includes native helpers; their tsconfig extends Expo.
+      # The app's typecheck needs its own install (Expo, React Native types).
       - run: npm ci --prefix apps/mobile
       - run: npm run validate:offline
       - run: npm run typecheck
       - run: npm run lint
+      # Expo app: tsc and the react-hooks rules (#180). Same as `npm run check:mobile`.
+      - run: npm run check:mobile
       - run: npm run test
       - run: npm run build
       - run: npx playwright install --with-deps chromium

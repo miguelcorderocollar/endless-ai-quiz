@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
 import { PRODUCTION_HOST } from "../src/lib/site.ts";
+import { parseCli, runMain } from "./lib/cli.mts";
 
 /**
  * Renders the link-preview card (#151): `src/app/opengraph-image.png`, 1200x630.
@@ -57,14 +58,19 @@ const html = `<!doctype html>
   <div class="foot"><span>No login. No timer.</span><span>${PRODUCTION_HOST}</span></div>
 </div></body></html>`;
 
-const browser = await chromium.launch();
-try {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-  await page.setContent(html, { waitUntil: "networkidle" });
-  await page.evaluate(() => document.fonts.ready);
-  const png = await page.screenshot({ type: "png" });
-  writeFileSync(join(projectRoot, "src", "app", "opengraph-image.png"), png);
-  console.log(`Wrote 1200x630 src/app/opengraph-image.png (${Math.round(png.length / 1024)}kB)`);
-} finally {
-  await browser.close();
+export async function main(argv: string[]): Promise<void> {
+  parseCli("og-image", {}, argv);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+    await page.setContent(html, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    const png = await page.screenshot({ type: "png" });
+    writeFileSync(join(projectRoot, "src", "app", "opengraph-image.png"), png);
+    console.log(`Wrote 1200x630 src/app/opengraph-image.png (${Math.round(png.length / 1024)}kB)`);
+  } finally {
+    await browser.close();
+  }
 }
+
+await runMain(import.meta, main);

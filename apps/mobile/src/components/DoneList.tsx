@@ -3,11 +3,8 @@ import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { buildDoneList, resolveDoneList } from "@shared/lib/answers/doneList";
-import {
-  sourceHref,
-  sourceLabel,
-  type Question,
-} from "@shared/lib/questions/schema";
+import { sourceHref, sourceLabel } from "@shared/lib/questions/source";
+import type { Question } from "@shared/lib/questions/schema";
 import { colors, fonts, label } from "@/theme";
 
 /**
@@ -39,7 +36,11 @@ export function DoneList({
   total: number;
 }) {
   const rows = useMemo(
-    () => resolveDoneList(buildDoneList({ completedIds, attempts }), bank),
+    () =>
+      resolveDoneList(
+        buildDoneList({ completedIds, attempts, known: new Set(bank.map((q) => q.id)) }),
+        bank,
+      ),
     [bank, completedIds, attempts],
   );
 

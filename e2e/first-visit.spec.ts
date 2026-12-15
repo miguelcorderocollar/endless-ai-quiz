@@ -137,7 +137,7 @@ test.describe("link preview and titles", () => {
   test("every route has its own title", async ({ page }) => {
     await seed(page);
     const titles = new Map<string, string>();
-    for (const route of ["/", "/categories", "/profile", "/privacy", "/signin"]) {
+    for (const route of ["/", "/categories", "/profile", "/privacy", "/landing"]) {
       await page.goto(route);
       titles.set(route, await page.title());
     }

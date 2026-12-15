@@ -3,8 +3,10 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { StyleSheet, Text } from "react-native";
 
-import { answer as answerRef, me as meRef } from "@/lib/api";
+import { api } from "@convex/_generated/api";
 import { syncOnSignIn } from "@/lib/account";
+import { flushOnBackground } from "@/lib/backgroundFlush";
+import { drainAndReconcile } from "@/lib/drainReconcile";
 import { convexClient } from "@/lib/backend";
 import {
   getNetworkServerSnapshot,
@@ -13,28 +15,24 @@ import {
   subscribeNetwork,
 } from "@/lib/network";
 import {
-  drainOutbox,
   getOutboxServerSnapshot,
   getOutboxSnapshot,
-  shouldReconcile,
   subscribeOutbox,
 } from "@/lib/outbox";
 import { readProfileCache } from "@/lib/profileCache";
-import { getProgress, updateProgress } from "@/lib/progress";
 import { label } from "@/theme";
 
 /**
- * The native counterpart of `src/components/SyncStatus.tsx`: the same two
- * exports for the same two reasons, and the same strings, so the two apps say
- * the same thing about the same state.
+ * The app's sync status (the web has no outbox since #116, so this has no web
+ * counterpart): two exports for two reasons.
  *
  * `OutboxFlusher` renders nothing and keeps the outbox draining for as long as
- * the app is open: on mount, when the network returns mid-session, and when the
- * auth state settles after a sign-in. It lives in the root layout rather than a
- * screen, which is the one structural difference from the web — a phone moves
- * between four screens and the queue has to survive all of them, where the web
- * mounts a flusher per route. A drain against an empty queue is a no-op, so
- * re-running is free.
+ * the app is open: on mount, when the network returns mid-session, when the
+ * auth state settles after a sign-in, and when the app leaves the foreground
+ * (#110: answers go in batches, so the ones short of a full batch wait for
+ * this). It lives in the root layout rather than a
+ * screen: a phone moves between four screens and the queue has to survive all
+ * of them. A drain against an empty queue is a no-op, so re-running is free.
  */
 export function OutboxFlusher() {
   const { isAuthenticated } = useConvexAuth();
@@ -51,17 +49,17 @@ export function OutboxFlusher() {
 
   useEffect(() => {
     if (!isAuthenticated || !network.online || !client) return;
-    const account = readProfileCache()?.handle ?? null;
-    const flush = () => drainOutbox((args) => client.mutation(answerRef, args), account).then(
-      ({ sent, lastRating, maxAt }) => {
-        if (sent > 0 && lastRating !== null && shouldReconcile(account, maxAt)) {
-          updateProgress({ ...getProgress(), rating: lastRating });
-        }
-      },
+    const flush = () => drainAndReconcile(
+      (items) => client.mutation(api.answers.submitBatch, { items }),
+      readProfileCache()?.handle ?? null,
     );
     const stop = watchOutboxRetries(subscribeOutbox, getOutboxSnapshot, flush);
     void flush();
-    return stop;
+    const stopBackground = flushOnBackground(flush);
+    return () => {
+      stop();
+      stopBackground();
+    };
   }, [isAuthenticated, network.online, client]);
 
   return null;
@@ -86,7 +84,7 @@ export function OutboxFlusher() {
 export function ClaimOnSignIn() {
   const { isAuthenticated } = useConvexAuth();
   const client = convexClient();
-  const identity = useQuery(meRef, isAuthenticated ? {} : "skip");
+  const identity = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   const claimedFor = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {

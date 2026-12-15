@@ -1,3 +1,4 @@
+import { displayRating } from "@shared/lib/quiz/elo";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -34,7 +35,7 @@ export function Masthead({ rating }: { rating: number }) {
       <View style={styles.right}>
         <SyncStatus />
         <Text style={styles.elo}>
-          elo <Text style={styles.eloValue}>{rating}</Text>
+          elo <Text style={styles.eloValue}>{displayRating(rating)}</Text>
         </Text>
         <Pressable
           onPress={() => router.push("/categories")}

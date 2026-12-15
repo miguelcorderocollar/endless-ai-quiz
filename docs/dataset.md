@@ -151,18 +151,34 @@ Run `npm run validate` before shipping anything. It does seven things.
 1. Parses every file against the schema. Missing fields, wrong types, categories outside the
    taxonomy, difficulty outside 1 to 5.
 2. Checks the answer matches exactly one option, rejects duplicate options ignoring case and
-   accents, and rejects duplicate question text using a normalized hash.
-3. Checks the correct answer is not systematically in the same slot. Over 40% in any
-   position fails the run.
+   accents, rejects an id used twice (in any file or status: `questions:sync` upserts on the
+   id, so one row would silently overwrite the other), and rejects duplicate question text
+   using a normalized hash.
+3. Checks the correct answer is not systematically longer than a wrong option (over 1.25x on
+   average), judged on `published` questions, the set that ships. A warning previews the
+   same check over `published` + `review`, so a batch that would tip the bank over is caught
+   before it is published.
 4. Checks distractor shape. Rejects an answer that is the longest or shortest option far
    more often than chance, rejects options containing "all of the above" or "none of the
    above", rejects one option being a superstring of another, and rejects numeric options
    mixed with non-numeric ones.
 5. Checks the source. For each `wikipedia` source it fetches the page, fails on
    disambiguation and redirect pages, then confirms the answer or one of its aliases appears
-   in the page text. Results are cached on disk so repeat runs are fast and the Wikipedia
-   API is not hammered. For each `url` source it does a HEAD request.
-6. Runs the volatility lint, flagging questions containing superlatives or recent years.
+   in the page text, as a whole word or phrase (so "2017" does not ground inside "120170");
+   an answer whose only match is a form shorter than three characters is a warning, not
+   proof. Results are cached on disk so repeat runs are fast and the Wikipedia API is not
+   hammered. For each `url` source it sends a HEAD (a one-byte ranged GET when the site
+   refuses HEAD with 403 or 405), with a timeout, eight URLs at a time and one request at a
+   time per host.
+   Wikipedia and the sites are retried with jitter on a rate limit or a 5xx. A check that
+   still cannot run is the warning `unchecked` ("could not check"), not an `ungrounded` or
+   `dead-source` error, so a flaky run does not read as broken content: re-run it, and
+   what was fetched is cached. But a run that left anything `unchecked` has not validated
+   the bank, so it prints `validate INCOMPLETE` and exits 1 (with a `::warning::`
+   annotation in GitHub Actions) unless you pass `--allow-unchecked`. A site that turns
+   automated requests away (401/403) is the separate warning `bot-wall`, which does not count.
+6. Runs the volatility lint, flagging questions containing superlatives or a recent year
+   (this year and the two before it).
    These are warnings, not failures, and they are the list of things to rewrite each year.
 7. Prints coverage: per-category counts, the difficulty histogram, the answer position
    histogram, and the percentage of questions with a verified source.

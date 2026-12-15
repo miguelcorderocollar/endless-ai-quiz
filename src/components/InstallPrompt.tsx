@@ -6,6 +6,7 @@ import {
   dismissInstall,
   getInstallServerSnapshot,
   getInstallSnapshot,
+  type InstallGuide,
   type InstallState,
   promptInstall,
   startInstallListener,
@@ -16,6 +17,7 @@ import {
   getProgressSnapshot,
   subscribeProgress,
 } from "@/lib/progress";
+import { Button } from "./Button";
 
 /**
  * Install affordances for the PWA build. Two placements, one store:
@@ -43,31 +45,61 @@ function useInstall(): InstallState {
 function InstallActions({ state }: { state: InstallState }) {
   if (state.canPrompt) {
     return (
-      <button
-        type="button"
-        onClick={() => void promptInstall()}
-        className="label shrink-0 cursor-pointer border border-signal bg-signal px-5 py-2.5 text-ink transition-colors hover:border-paper hover:bg-paper"
-      >
+      <Button size="md" onClick={() => void promptInstall()} className="shrink-0">
         install
-      </button>
+      </Button>
     );
   }
 
-  if (state.needsIOSInstructions) {
-    return (
-      <p className="text-sm leading-relaxed text-muted">
-        Tap <span className="text-paper">Share</span>, then{" "}
-        <span className="text-paper">Add to Home Screen</span>.
-      </p>
-    );
-  }
+  return <InstallSteps guide={state.guide} />;
+}
 
-  return (
-    <p className="text-sm leading-relaxed text-muted">
-      Open the browser menu and choose{" "}
-      <span className="text-paper">Install app</span>.
-    </p>
+/** The manual route for this browser; each one is what that browser really shows. */
+function InstallSteps({ guide }: { guide: InstallGuide }) {
+  const hint = (children: React.ReactNode) => (
+    <p className="text-sm leading-relaxed text-muted">{children}</p>
   );
+  switch (guide) {
+    case "ios":
+      return hint(
+        <>
+          Tap <span className="text-paper">Share</span> (in the address bar or the
+          browser menu), then <span className="text-paper">Add to Home Screen</span>.
+        </>,
+      );
+    case "samsung":
+      return hint(
+        <>
+          Open the menu, choose <span className="text-paper">Add page to</span>, then{" "}
+          <span className="text-paper">Home screen</span>.
+        </>,
+      );
+    case "firefox-android":
+      return hint(
+        <>
+          Open the <span className="text-paper">⋮</span> menu and choose{" "}
+          <span className="text-paper">Install</span>.
+        </>,
+      );
+    case "safari-desktop":
+      return hint(
+        <>
+          In the <span className="text-paper">File</span> menu, choose{" "}
+          <span className="text-paper">Add to Dock</span>.
+        </>,
+      );
+    case "unsupported":
+      return hint(
+        <>This browser cannot install web apps. Chrome, Edge or Safari can; the quiz works here either way.</>,
+      );
+    default:
+      return hint(
+        <>
+          Open the browser menu and choose{" "}
+          <span className="text-paper">Install app</span>.
+        </>,
+      );
+  }
 }
 
 export function InstallBanner() {

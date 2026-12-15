@@ -1,103 +1,57 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser } from "./access";
+import { historyOf, populationOf } from "./lib/reads";
 
-import { bucketForRating, HISTOGRAM_BINS } from "../src/lib/quiz/histogram";
+export { MIN_POPULATION_ANSWERS } from "./lib/reads";
+export type { Population } from "./lib/reads";
 
 /**
- * Stats reads (#11). Everything here derives from userStats (one doc per
- * user) or bounded event pages — never a global event scan. Population math
- * caps at 5000 ratings with `capped: true` past that; the aggregate component
- * (#8) takes over for exact global rank at real scale.
+ * Stats reads (#11, #64). Everything here derives from one rollup document per
+ * kind (`userProgress`, the `ratingHistogram` shard, `userStats`), never from
+ * the event log or a scan of every player, once the rollups backfill has
+ * finished (`convex/lib/reads.ts` says what runs before). The aggregate
+ * component (#8) is still the way to an exact global rank at real scale.
  *
  * The histogram geometry comes from `src/lib/quiz/histogram.ts`, shared with
- * both charts: the server bins with the same constants the clients mark with.
+ * the native chart: the server bins with the same constants the app marks with.
  */
 
-const HISTORY_POINTS = 500;
-const POPULATION_CAP = 5000;
-export const MIN_POPULATION_ANSWERS = 20;
+const populationValidator = v.object({
+  count: v.number(), median: v.union(v.number(), v.null()),
+  buckets: v.array(v.number()), percentile: v.union(v.number(), v.null()),
+  capped: v.boolean(),
+});
 
-/** Caller's rating series for the Elo-over-time chart, downsampled. */
+/**
+ * Caller's rating series for the Elo-over-time chart: the rollup's downsampled
+ * points (at most `SERIES_MAX_POINTS`, evenly spaced in answers). Installed
+ * apps call this by name; the current app reads it through `progress:profile`.
+ */
 export const history = query({
   args: {},
+  returns: v.array(v.object({ t: v.number(), r: v.number() })),
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) return [];
-    const points: { t: number; r: number }[] = [];
-    let cursor: string | null = null;
-    for (let pages = 0; pages < 40 && points.length < 20000; pages++) {
-      const page = await ctx.db
-        .query("answerEvents")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .paginate({ cursor, numItems: 500 });
-      for (const e of page.page) points.push({ t: e.createdAt, r: e.ratingAfter });
-      if (page.isDone) break;
-      cursor = page.continueCursor;
-    }
-    if (points.length <= HISTORY_POINTS) return points;
-    const stride = points.length / HISTORY_POINTS;
-    return points.filter((_, i) => Math.floor(i % stride) === 0);
+    const userId = await optionalUser(ctx);
+    return userId ? historyOf(ctx, userId) : [];
   },
 });
 
-export type Population = {
-  count: number;
-  median: number | null;
-  buckets: number[];
-  percentile: number | null;
-  capped: boolean;
-};
-
 /**
  * Population ratings for the distribution view: median line, histogram, and
- * the caller's percentile. Bounded take — exact while small, approximate
- * past POPULATION_CAP (flagged), exact again via aggregate at #8.
+ * the caller's percentile, from the histogram doc. Exact in `count`, a bin-wide
+ * estimate in `median` and `percentile` (`populationFromBuckets`). Installed
+ * apps call this by name; the current app reads it as `stats:distribution`.
  */
 export const population = query({
   args: {},
-  returns: v.object({
-    count: v.number(), median: v.union(v.number(), v.null()),
-    buckets: v.array(v.number()), percentile: v.union(v.number(), v.null()),
-    capped: v.boolean(),
-  }),
-  handler: async (ctx): Promise<Population> => {
-    const rows = await ctx.db
-      .query("userStats")
-      .withIndex("by_serverAnswered", (q) => q.gte("serverAnswered", MIN_POPULATION_ANSWERS))
-      .order("desc")
-      .take(POPULATION_CAP + 1);
-    const capped = rows.length > POPULATION_CAP;
-    const ratings = rows
-      .slice(0, POPULATION_CAP)
-      .map((r) => r.rating);
-    if (ratings.length === 0) {
-      return { count: 0, median: null, buckets: new Array(HISTOGRAM_BINS).fill(0), percentile: null, capped };
-    }
+  returns: populationValidator,
+  handler: async (ctx) => populationOf(ctx, await optionalUser(ctx)),
+});
 
-    const sorted = [...ratings].sort((a, b) => a - b);
-    const median = sorted[Math.floor(sorted.length / 2)] ?? null;
-
-    const buckets = new Array(HISTOGRAM_BINS).fill(0) as number[];
-    for (const r of ratings) {
-      const i = bucketForRating(r);
-      buckets[i] = (buckets[i] ?? 0) + 1;
-    }
-
-    const userId = await getAuthUserId(ctx);
-    let percentile: number | null = null;
-    if (userId) {
-      const mine = await ctx.db
-        .query("userStats")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .take(1)
-        .then((r) => r[0]);
-      if (mine && (mine.serverAnswered ?? 0) >= MIN_POPULATION_ANSWERS) {
-        const below = sorted.filter((r) => r < mine.rating).length;
-        percentile = Math.round((below / sorted.length) * 100);
-      }
-    }
-
-    return { count: ratings.length, median, buckets, percentile, capped };
-  },
+/** `population` under the name the app reads, so no client source names the legacy function. */
+export const distribution = query({
+  args: {},
+  returns: populationValidator,
+  handler: async (ctx) => populationOf(ctx, await optionalUser(ctx)),
 });

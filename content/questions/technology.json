@@ -910,9 +910,9 @@
     "difficulty": 2,
     "explanation": "OpenHands is an open-source agent platform for AI-assisted software development, and SWE-agent targets real GitHub issues. The other options are plausible AI tasks, but they are not what these harnesses are built for.",
     "source": {
-      "kind": "wikipedia",
-      "title": "OpenHands",
-      "label": "OpenHands on Wikipedia"
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2407.16741",
+      "label": "OpenHands: An Open Platform for AI Software Developers as Generalist Agents on arXiv"
     },
     "answerAliases": [
       "OpenHands",
@@ -1033,9 +1033,9 @@
     "difficulty": 3,
     "explanation": "RoPE rotates query and key vectors by an angle that depends on position, so attention scores carry relative position information. Compression, alignment and retrieval are separate concerns handled by other techniques.",
     "source": {
-      "kind": "wikipedia",
-      "title": "Transformer (deep learning)",
-      "label": "Transformer (deep learning) on Wikipedia"
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2104.09864",
+      "label": "RoFormer: Enhanced Transformer with Rotary Position Embedding on arXiv"
     },
     "answerAliases": [
       "rotary positional embedding",
@@ -2073,5 +2073,715 @@
     ],
     "status": "published",
     "addedAt": "2026-10-19"
+  },
+  {
+    "id": "tec-0071",
+    "text": "In Anthropic's 'Building effective agents' guide, what separates a workflow from an agent?",
+    "options": [
+      "Workflows follow fixed code paths; agents steer their own process",
+      "Workflows need a human at every step; agents never ask for approval",
+      "Workflows run in the cloud; agents run on the developer's machine",
+      "Workflows make one model call; agents always combine several models"
+    ],
+    "answer": "Workflows follow fixed code paths; agents steer their own process",
+    "category": "technology",
+    "tags": [
+      "agents",
+      "workflows",
+      "anthropic"
+    ],
+    "difficulty": 3,
+    "explanation": "A workflow orchestrates the model and tools through predefined code paths. An agent lets the model direct its own process and tool use. Anthropic advises finding the simplest solution first and adding agentic autonomy only when it is needed.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "label": "Building effective agents (Anthropic)"
+    },
+    "answerAliases": [
+      "predefined code paths",
+      "dynamically direct their own processes"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0072",
+    "text": "Anthropic calls the Claude Agent SDK a general-purpose 'agent harness'. What does a harness provide around the model?",
+    "options": [
+      "The benchmark suite that scores the model's answers",
+      "The training data and weights the model learns from",
+      "The GPU cluster that serves the model's requests",
+      "The tool loop and context management the model works inside"
+    ],
+    "answer": "The tool loop and context management the model works inside",
+    "category": "technology",
+    "tags": [
+      "harness",
+      "agents",
+      "claude-agent-sdk"
+    ],
+    "difficulty": 2,
+    "explanation": "The model supplies the reasoning; the harness supplies the loop that calls tools, feeds results back and manages context, for example by compacting a long session. Claude Code is a harness, which is why Anthropic could later reuse it as the Agent SDK.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+      "label": "Effective harnesses for long-running agents (Anthropic)"
+    },
+    "answerAliases": [
+      "agent harness",
+      "context management"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0073",
+    "text": "In the orchestrator-worker pattern behind Anthropic's Research feature, what does the lead agent do?",
+    "options": [
+      "Waits for a human to assign each subtask to a worker",
+      "Retrains the subagents on the user's query before starting",
+      "Plans the task and hands pieces to parallel subagents",
+      "Runs every search itself while subagents only proofread"
+    ],
+    "answer": "Plans the task and hands pieces to parallel subagents",
+    "category": "technology",
+    "tags": [
+      "multi-agent",
+      "orchestrator",
+      "subagents"
+    ],
+    "difficulty": 3,
+    "explanation": "The lead agent analyses the query, develops a strategy and spawns specialised subagents that search different aspects at the same time. This is the orchestrator half of the orchestrator-worker split, and it is where the word 'orchestrator' in agent tooling comes from.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+      "label": "How we built our multi-agent research system (Anthropic)"
+    },
+    "answerAliases": [
+      "lead agent",
+      "orchestrator-worker",
+      "subagents"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0074",
+    "text": "Why did Anthropic rename the Claude Code SDK the Claude Agent SDK in 2025?",
+    "options": [
+      "The SDK gained support for languages other than TypeScript",
+      "The harness behind Claude Code can power many kinds of agents",
+      "Anthropic merged the SDK into its chat app's source code",
+      "Claude Code was retired and replaced by a new product"
+    ],
+    "answer": "The harness behind Claude Code can power many kinds of agents",
+    "category": "technology",
+    "tags": [
+      "claude-agent-sdk",
+      "claude-code",
+      "harness"
+    ],
+    "difficulty": 3,
+    "explanation": "Anthropic said the agent harness that powers Claude Code can power many other types of agents, so the old name undersold it.",
+    "source": {
+      "kind": "url",
+      "url": "https://claude.com/blog/building-agents-with-the-claude-agent-sdk",
+      "label": "Building agents with the Claude Agent SDK (Anthropic)"
+    },
+    "answerAliases": [
+      "agent harness",
+      "other types of agents"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0075",
+    "text": "The MCP specification defines stdio and which second standard transport, the one that replaced the older HTTP+SSE transport?",
+    "options": [
+      "Streamable HTTP",
+      "gRPC",
+      "WebSockets",
+      "GraphQL subscriptions"
+    ],
+    "answer": "Streamable HTTP",
+    "category": "technology",
+    "tags": [
+      "mcp",
+      "transport",
+      "protocol"
+    ],
+    "difficulty": 4,
+    "explanation": "With stdio the client launches the MCP server as a subprocess and talks over standard input and output. Streamable HTTP is for servers that run as independent processes, and it replaced HTTP+SSE from the 2024-11-05 protocol version. WebSockets are not a standard MCP transport.",
+    "source": {
+      "kind": "url",
+      "url": "https://modelcontextprotocol.io/specification/2025-06-18/basic/transports",
+      "label": "MCP transports specification"
+    },
+    "answerAliases": [
+      "Streamable HTTP"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0076",
+    "text": "The official MCP documentation compares the Model Context Protocol to which everyday hardware standard?",
+    "options": [
+      "An HDMI cable",
+      "An Ethernet jack",
+      "A Bluetooth pairing code",
+      "A USB-C port"
+    ],
+    "answer": "A USB-C port",
+    "category": "technology",
+    "tags": [
+      "mcp",
+      "analogy",
+      "protocol"
+    ],
+    "difficulty": 2,
+    "explanation": "The docs say to think of MCP like a USB-C port for AI applications: one standard way to plug a model-powered app into different tools and data sources, instead of a custom connector for each pair.",
+    "source": {
+      "kind": "url",
+      "url": "https://modelcontextprotocol.io/docs/getting-started/intro",
+      "label": "What is MCP? (modelcontextprotocol.io)"
+    },
+    "answerAliases": [
+      "USB-C"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0077",
+    "text": "In December 2025 Anthropic donated MCP to a new fund. Which organization hosts that fund?",
+    "options": [
+      "The Apache Software Foundation",
+      "The Eclipse Foundation",
+      "The Linux Foundation",
+      "The Open Source Initiative"
+    ],
+    "answer": "The Linux Foundation",
+    "category": "technology",
+    "tags": [
+      "mcp",
+      "governance",
+      "agentic-ai-foundation"
+    ],
+    "difficulty": 2,
+    "explanation": "MCP went to the Agentic AI Foundation, a directed fund under the Linux Foundation co-founded by Anthropic, Block and OpenAI. goose and AGENTS.md joined as founding projects, so the protocol is no longer governed by Anthropic alone.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation",
+      "label": "Donating MCP and establishing the Agentic AI Foundation (Anthropic)"
+    },
+    "answerAliases": [
+      "Linux Foundation"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0078",
+    "text": "How does Google's Agent2Agent (A2A) protocol differ from MCP?",
+    "options": [
+      "A2A works only with Gemini models, while MCP works only with Claude",
+      "A2A links agents to each other; MCP links agents to tools and context",
+      "A2A is closed source, while MCP is open source",
+      "A2A defines how models are trained, while MCP defines how they are served"
+    ],
+    "answer": "A2A links agents to each other; MCP links agents to tools and context",
+    "category": "technology",
+    "tags": [
+      "a2a",
+      "mcp",
+      "protocol"
+    ],
+    "difficulty": 3,
+    "explanation": "Google launched A2A in April 2025 so agents built on different frameworks can communicate and collaborate. Google describes it as complementing MCP, which gives an individual agent its tools and context. Both are open protocols.",
+    "source": {
+      "kind": "url",
+      "url": "https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/",
+      "label": "Announcing the Agent2Agent Protocol (Google)"
+    },
+    "answerAliases": [
+      "agents to each other",
+      "communicate with each other",
+      "tools and context"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0079",
+    "text": "Zed created the Agent Client Protocol in 2025. What does it standardize?",
+    "options": [
+      "How code editors talk to coding agents",
+      "How an agent fetches data from a database",
+      "How two agents hand tasks to each other",
+      "How models report benchmark scores to editors"
+    ],
+    "answer": "How code editors talk to coding agents",
+    "category": "technology",
+    "tags": [
+      "acp",
+      "zed",
+      "protocol"
+    ],
+    "difficulty": 3,
+    "explanation": "Any agent that speaks ACP can plug into any editor that supports it, so editors no longer need a custom integration per agent. Zed launched it in August 2025 with Google's Gemini CLI as the first integration. Agent-to-agent talk is A2A, and tools and data is MCP.",
+    "source": {
+      "kind": "url",
+      "url": "https://zed.dev/blog/bring-your-own-agent-to-zed",
+      "label": "Bring Your Own Agent to Zed (Zed blog, August 2025)"
+    },
+    "answerAliases": [
+      "editors and coding agents",
+      "code editors/IDEs and coding agents"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0080",
+    "text": "AGENTS.md is a plain file that you add to a software project. Who is it written for?",
+    "options": [
+      "Human reviewers, as a changelog of merged work",
+      "Compilers, as a build configuration file",
+      "Package registries, as a list of dependencies",
+      "AI coding agents, as a README for them"
+    ],
+    "answer": "AI coding agents, as a README for them",
+    "category": "technology",
+    "tags": [
+      "agents-md",
+      "convention",
+      "coding-agents"
+    ],
+    "difficulty": 2,
+    "explanation": "The site's own pitch is to think of AGENTS.md as a README for agents: setup commands, code style and test instructions in one predictable place. READMEs are written for humans, so the extra file keeps agent instructions from cluttering them.",
+    "source": {
+      "kind": "url",
+      "url": "https://agents.md",
+      "label": "AGENTS.md"
+    },
+    "answerAliases": [
+      "README for agents",
+      "coding agents"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0081",
+    "text": "Anthropic's Agent Skills are what kind of thing?",
+    "options": [
+      "Benchmarks that score how well Claude uses tools",
+      "Fine-tuned model checkpoints for specialist tasks",
+      "Folders of instructions, scripts and resources Claude loads when relevant",
+      "Browser extensions that let Claude click and type"
+    ],
+    "answer": "Folders of instructions, scripts and resources Claude loads when relevant",
+    "category": "technology",
+    "tags": [
+      "skills",
+      "claude",
+      "agents"
+    ],
+    "difficulty": 3,
+    "explanation": "A skill is a folder holding instructions, scripts and resources. Claude only pulls one in when it is relevant to the task, which keeps the context window free the rest of the time. Nothing about the model's weights changes.",
+    "source": {
+      "kind": "url",
+      "url": "https://claude.com/blog/skills",
+      "label": "Introducing Agent Skills (Anthropic)"
+    },
+    "answerAliases": [
+      "folders",
+      "instructions, scripts, and resources"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0082",
+    "text": "The 'Ralph' technique popularized by Geoffrey Huntley in 2025 is, in its purest form, what?",
+    "options": [
+      "A prompt format that ranks agent answers by confidence",
+      "A Bash loop that keeps feeding the same prompt to a coding agent",
+      "A benchmark that scores agents on real repository issues",
+      "A sandbox that isolates each agent in its own git worktree"
+    ],
+    "answer": "A Bash loop that keeps feeding the same prompt to a coding agent",
+    "category": "technology",
+    "tags": [
+      "ralph",
+      "coding-agents",
+      "technique"
+    ],
+    "difficulty": 3,
+    "explanation": "Huntley's post says that in its purest form Ralph is a Bash loop: the same prompt file is piped into the agent over and over until the job is done. The worktree sandbox option describes orchestrators, a different layer of the tooling.",
+    "source": {
+      "kind": "url",
+      "url": "https://ghuntley.com/ralph/",
+      "label": "Ralph Wiggum as a software engineer (Geoffrey Huntley)"
+    },
+    "answerAliases": [
+      "Bash loop"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0083",
+    "text": "Tools like Emdash run Claude Code and Codex side by side. What do they add on top of the coding agents?",
+    "options": [
+      "Running many agents in parallel, each in its own git worktree",
+      "Translating agent output between programming languages",
+      "Replacing the cloud model with a local one automatically",
+      "Training a custom model on your repository"
+    ],
+    "answer": "Running many agents in parallel, each in its own git worktree",
+    "category": "technology",
+    "tags": [
+      "orchestrator",
+      "worktrees",
+      "emdash"
+    ],
+    "difficulty": 3,
+    "explanation": "An orchestrator sits above harnesses such as Claude Code or Codex, starts several of them at once and gives each task an isolated git worktree so they never touch each other's files. The harness still runs the tool loop; the orchestrator manages the fleet.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/generalaction/emdash",
+      "label": "Emdash on GitHub"
+    },
+    "answerAliases": [
+      "run coding agents in parallel",
+      "isolated Git worktrees"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0084",
+    "text": "A gateway such as Claude Code Router sits between coding agents and what?",
+    "options": [
+      "The editors they plug into",
+      "The git repositories they edit",
+      "The terminals they run commands in",
+      "The model providers they call"
+    ],
+    "answer": "The model providers they call",
+    "category": "technology",
+    "tags": [
+      "routing",
+      "gateway",
+      "claude-code-router"
+    ],
+    "difficulty": 4,
+    "explanation": "It acts as a local model gateway for coding agents: they talk to one stable local endpoint, and it routes each request to whichever provider you configured, with failover. That is routing across models, not an orchestrator running several agents at once.",
+    "source": {
+      "kind": "url",
+      "url": "https://github.com/musistudio/claude-code-router",
+      "label": "Claude Code Router on GitHub"
+    },
+    "answerAliases": [
+      "model gateway",
+      "model providers",
+      "providers"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0085",
+    "text": "How does Anthropic say context engineering differs from prompt engineering?",
+    "options": [
+      "It moves the prompt out of the model into a separate database",
+      "It picks the best of many prompts once, ahead of release",
+      "It curates what goes into the context window every time the model is called",
+      "It fine-tunes the model on the user's own documents"
+    ],
+    "answer": "It curates what goes into the context window every time the model is called",
+    "category": "technology",
+    "tags": [
+      "context-engineering",
+      "prompting",
+      "anthropic"
+    ],
+    "difficulty": 3,
+    "explanation": "Writing a prompt is a discrete task. Context engineering is iterative: each time an agent runs, something decides which of the available instructions, files and tool results get into the limited window. That curation matters because models lose focus as context grows.",
+    "source": {
+      "kind": "url",
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "label": "Effective context engineering for AI agents (Anthropic)"
+    },
+    "answerAliases": [
+      "curating",
+      "context window"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0086",
+    "text": "GitHub added 'agent mode' to Copilot in February 2025. What does it do that classic autocomplete does not?",
+    "options": [
+      "Predicts the next few characters you are about to type",
+      "Carries out a programming task itself by running commands",
+      "Summarizes a pull request after it has been merged",
+      "Translates comments between spoken languages"
+    ],
+    "answer": "Carries out a programming task itself by running commands",
+    "category": "technology",
+    "tags": [
+      "copilot",
+      "agent-mode",
+      "autocomplete"
+    ],
+    "difficulty": 2,
+    "explanation": "Autocomplete suggests code as you type. Agent mode is given a programming task and tries to accomplish it by executing commands in your environment, choosing among several models. It is the same shift from suggestion to action that defines agents everywhere.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "GitHub Copilot",
+      "label": "GitHub Copilot on Wikipedia"
+    },
+    "answerAliases": [
+      "agent mode",
+      "executing commands"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-06"
+  },
+  {
+    "id": "tec-0087",
+    "text": "QLoRA (2023) fine-tunes a 65B-parameter model on a single GPU with how much memory?",
+    "options": [
+      "12 GB",
+      "48 GB",
+      "24 GB",
+      "640 GB"
+    ],
+    "answer": "48 GB",
+    "category": "technology",
+    "tags": [
+      "qlora",
+      "fine-tuning"
+    ],
+    "difficulty": 4,
+    "explanation": "QLoRA backpropagates through a frozen 4-bit quantized model into LoRA adapters. Its Guanaco models reached 99.3% of ChatGPT on the Vicuna benchmark after 24 hours of fine-tuning on one GPU.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2305.14314",
+      "label": "arXiv:2305.14314"
+    },
+    "answerAliases": [
+      "48GB"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "tec-0088",
+    "text": "The vLLM paper's PagedAttention improved throughput of popular LLMs by what factor at the same latency?",
+    "options": [
+      "1.1 to 1.3 times",
+      "50 to 100 times",
+      "10 to 20 times",
+      "2 to 4 times"
+    ],
+    "answer": "2 to 4 times",
+    "category": "technology",
+    "tags": [
+      "vllm",
+      "kv-cache"
+    ],
+    "difficulty": 4,
+    "explanation": "PagedAttention borrows virtual-memory paging to manage the KV cache, giving near-zero waste and sharing across requests. The gain grows with longer sequences and larger models.",
+    "source": {
+      "kind": "url",
+      "url": "https://arxiv.org/abs/2309.06180",
+      "label": "arXiv:2309.06180"
+    },
+    "answerAliases": [
+      "2-4x"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "tec-0089",
+    "text": "Google said on 24 November 2026 that agents must use Workspace MCP servers or the Workspace CLI, not REST APIs, once technical enforcement begins. When?",
+    "options": [
+      "1 January 2027",
+      "1 April 2027",
+      "1 August 2026",
+      "1 February 2027"
+    ],
+    "answer": "1 February 2027",
+    "category": "technology",
+    "tags": [
+      "mcp",
+      "google-workspace",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "The announcement made the MCP servers and CLI generally available, with a Scaled tier for higher quotas. Agents calling Workspace REST APIs directly are covered by the change.",
+    "source": {
+      "kind": "url",
+      "url": "https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html",
+      "label": "Workspace MCP servers and CLI, standardized usage tiers (Google, Nov 2026)"
+    },
+    "answerAliases": [
+      "February 1, 2027"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "tec-0090",
+    "text": "A 6 November 2026 post on vLLM adopting the LibTorch Stable ABI says it means that updating LibTorch does what?",
+    "options": [
+      "Breaks old wheels at each patch",
+      "Needs no rebuild or update of vLLM",
+      "Needs a full recompile of every CUDA kernel",
+      "Removes the need for CUDA"
+    ],
+    "answer": "Needs no rebuild or update of vLLM",
+    "category": "technology",
+    "tags": [
+      "vllm",
+      "pytorch",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "With a stable ABI, users can swap the torch wheel without rebuilding vLLM. The post notes compatibility still depends on Python APIs, CUDA versions and third-party dependencies, and that v0.33.0 publishes stable-ABI CUDA wheels.",
+    "source": {
+      "kind": "url",
+      "url": "https://vllm.ai/blog/2026-11-06-stable-abi-cuda",
+      "label": "Migrating vLLM to the LibTorch Stable ABI (vLLM blog, Nov 2026)"
+    },
+    "answerAliases": [
+      "Stable ABI"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "tec-0091",
+    "text": "A December 2026 LiteRT-LM post says Qwen4-35B-A3B runs on laptops with 256K context by default, extendable to what maximum?",
+    "options": [
+      "512K tokens",
+      "1 million tokens",
+      "2 million tokens",
+      "10 million tokens"
+    ],
+    "answer": "1 million tokens",
+    "category": "technology",
+    "tags": [
+      "qwen",
+      "litert-lm",
+      "2026"
+    ],
+    "difficulty": 4,
+    "explanation": "LiteRT-LM is Google's production LLM runtime, and the post says Qwen4-35B-A3B works from day 0 with image understanding and tool calling on Apple Silicon and NVIDIA RTX GPUs.",
+    "source": {
+      "kind": "url",
+      "url": "https://huggingface.co/blog/litert-community/qwen4-in-litertlm",
+      "label": "Bringing Qwen 4 to your laptop with LiteRT-LM (Hugging Face blog, Dec 2026)"
+    },
+    "answerAliases": [
+      "1M"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-11"
+  },
+  {
+    "id": "tec-0092",
+    "text": "Philip Gage first described byte-pair encoding in 1994. What was the algorithm originally designed for?",
+    "options": [
+      "Data compression",
+      "Spell checking",
+      "Speech recognition",
+      "Machine translation"
+    ],
+    "answer": "Data compression",
+    "category": "technology",
+    "tags": [
+      "byte-pair-encoding",
+      "tokenization",
+      "history"
+    ],
+    "difficulty": 4,
+    "explanation": "Gage's 1994 algorithm replaced the most frequent pair of bytes with an unused byte, keeping a lookup table to rebuild the data, so it was a compression method. A modified version that builds tokens from single characters up to whole words is used in LLM tokenizers.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Byte-pair encoding",
+      "label": "Byte-pair encoding on Wikipedia"
+    },
+    "answerAliases": [
+      "compression"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "tec-0093",
+    "text": "Speculative decoding works because decoding a large model is bottlenecked by what, rather than by arithmetic throughput?",
+    "options": [
+      "Network latency",
+      "Tokenizer speed",
+      "Memory bandwidth",
+      "Disk I/O"
+    ],
+    "answer": "Memory bandwidth",
+    "category": "technology",
+    "tags": [
+      "speculative-decoding",
+      "inference",
+      "hbm"
+    ],
+    "difficulty": 4,
+    "explanation": "Most of each decoding step goes on loading parameters from high-bandwidth memory, so a forward pass over one token takes about as long as one over several. That lets the target model verify a whole draft in one pass, cutting latency roughly two to three times.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Speculative decoding",
+      "label": "Speculative decoding on Wikipedia"
+    },
+    "answerAliases": [
+      "memory bandwidth",
+      "loading parameters from HBM"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
+  },
+  {
+    "id": "tec-0094",
+    "text": "Blockwise parallel decoding (2018), an early precursor of speculative decoding, had which limitation?",
+    "options": [
+      "It required reinforcement learning",
+      "It needed a second GPU",
+      "It only worked on encoder-only models",
+      "It only worked with greedy decoding"
+    ],
+    "answer": "It only worked with greedy decoding",
+    "category": "technology",
+    "tags": [
+      "speculative-decoding",
+      "inference",
+      "history"
+    ],
+    "difficulty": 5,
+    "explanation": "Stern, Shazeer and Uszkoreit predicted several future tokens with auxiliary heads and validated them against the autoregressive model, but their method only worked with greedy decoding and did not preserve the full sampling distribution. Leviathan et al. and Chen et al. later added rejection sampling to keep the output distribution unchanged.",
+    "source": {
+      "kind": "wikipedia",
+      "title": "Speculative decoding",
+      "label": "Speculative decoding on Wikipedia"
+    },
+    "answerAliases": [
+      "Only greedy decoding"
+    ],
+    "status": "published",
+    "addedAt": "2026-12-12"
   }
 ]

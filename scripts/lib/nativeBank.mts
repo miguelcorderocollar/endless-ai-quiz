@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 
-import { nativeBankBundlePath, readPublishedBank } from "../../src/lib/questions/bankBundle";
+import { nativeBankBundlePath, readPublishedBank } from "../../src/lib/content/bankBundle";
 import { bankMeta, parseBankFileStrict } from "../../src/lib/questions/bankFile";
 
 /**

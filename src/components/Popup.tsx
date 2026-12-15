@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+import { Button } from "./Button";
+
 /**
  * Shared popup: dimmed overlay, centered sharp-cornered panel, × to close.
  * Escape and overlay clicks close it; the first field autofocuses; background
@@ -52,14 +54,9 @@ export function Popup({
       >
         <div className="flex items-baseline justify-between">
           <p className="label text-muted">{label}</p>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="close"
-            className="label cursor-pointer text-muted transition-colors hover:text-signal"
-          >
+          <Button variant="secondary" onClick={onClose} aria-label="close">
             ×
-          </button>
+          </Button>
         </div>
         <h2 className="mt-2 font-display text-2xl">{title}</h2>
         <div className="mt-5">{children}</div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { sourceHref, sourceLabel } from "@/lib/questions/schema";
+import { sourceHref, sourceLabel } from "@/lib/questions/source";
 import type { Question } from "@/lib/questions/schema";
 import { buildDoneList, resolveDoneList } from "@/lib/answers/doneList";
 
@@ -33,7 +33,10 @@ export function DoneList({
   /** Published bank size. */
   total: number;
 }) {
-  const rows = resolveDoneList(buildDoneList({ completedIds, attempts }), bank);
+  const rows = resolveDoneList(
+    buildDoneList({ completedIds, attempts, known: new Set(bank.map((q) => q.id)) }),
+    bank,
+  );
 
   return (
     <>

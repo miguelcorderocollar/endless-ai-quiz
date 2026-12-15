@@ -1,7 +1,7 @@
 /**
  * The rating histogram's geometry, shared by the server that builds it
- * (`convex/stats.ts`), the web chart (`src/components/Stats.tsx`) and the
- * native chart (`apps/mobile/src/components/Stats.tsx`).
+ * (`convex/lib/reads.ts`, `convex/lib/rollups.ts`) and the native chart (`apps/mobile/src/components/Stats.tsx`).
+ * The web chart went with #116; the read-only leaderboard (#127) will reuse this.
  *
  * Three numbers and two rules that used to be restated in all three places:
  * the histogram covers 600–2200 in 20 bins, a rating maps to a bin by
@@ -15,12 +15,12 @@
  * numbers at roughly thirds, and both views render the same three strings.
  */
 
-export const HISTOGRAM_MIN = 600;
-export const HISTOGRAM_MAX = 2200;
+const HISTOGRAM_MIN = 600;
+const HISTOGRAM_MAX = 2200;
 export const HISTOGRAM_BINS = 20;
 
 /** Width of one bin in rating points. */
-export const HISTOGRAM_WIDTH = (HISTOGRAM_MAX - HISTOGRAM_MIN) / HISTOGRAM_BINS;
+const HISTOGRAM_WIDTH = (HISTOGRAM_MAX - HISTOGRAM_MIN) / HISTOGRAM_BINS;
 
 /** Which bin a rating falls in, clamped to the histogram. */
 export function bucketForRating(rating: number): number {
@@ -28,6 +28,11 @@ export function bucketForRating(rating: number): number {
     HISTOGRAM_BINS - 1,
     Math.max(0, Math.floor((rating - HISTOGRAM_MIN) / HISTOGRAM_WIDTH)),
   );
+}
+
+/** The rating range `[low, high)` a bin covers. The inverse of `bucketForRating`. */
+export function bucketRange(bin: number): [number, number] {
+  return [HISTOGRAM_MIN + bin * HISTOGRAM_WIDTH, HISTOGRAM_MIN + (bin + 1) * HISTOGRAM_WIDTH];
 }
 
 /**

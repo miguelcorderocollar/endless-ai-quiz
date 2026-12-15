@@ -1,14 +1,18 @@
 import { ConvexError, v } from "convex/values";
-import { getAuthSessionId, getAuthUserId } from "@convex-dev/auth/server";
 
 import { internalMutation, mutation, query } from "./_generated/server";
-import type { MutationCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
-import { isAdminEmail, requireAdmin, requireUser } from "./access";
+import {
+  currentSessionId, isAdminEmail, optionalUser, requireAuthUserId, requireUser, requireUserDoc,
+} from "./access";
+import {
+  deleteResetBatch, historyStart, rebuildMissingStats, scheduleResetBatch, userEvents,
+} from "./lib/history";
 import { rateLimiter } from "./rateLimits";
+import { roleValidator } from "./schema";
 import { STARTING_ELO } from "../src/lib/quiz/elo";
 
 import { beginUserDeletion, deleteUserBatch } from "./lib/deleteUser";
+import { removeRollups } from "./lib/rollups";
 
 const HANDLE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
@@ -23,8 +27,14 @@ function randomHandle(): string {
 /** Current signed-in profile, or null for guests. */
 export const me = query({
   args: {},
+  returns: v.union(v.null(), v.object({
+    handle: v.union(v.string(), v.null()),
+    displayName: v.union(v.string(), v.null()),
+    role: roleValidator,
+    isAnonymous: v.boolean(),
+  })),
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const user = await ctx.db.get(userId);
     if (!user) return null;
@@ -44,6 +54,7 @@ export const me = query({
  */
 export const ensureProfile = mutation({
   args: {},
+  returns: v.object({ ok: v.boolean() }),
   handler: async (ctx) => {
     const userId = await requireUser(ctx);
     const user = await ctx.db.get(userId);
@@ -71,7 +82,15 @@ export const ensureProfile = mutation({
       patch.handle ??= `player-${userId.slice(-6)}`;
     }
     if (!user.role) {
-      patch.role = isAdminEmail(user.email) ? "admin" : "user";
+      // Backfilled admin comes only from a password account's email, the way
+      // sign-up assigns it. Other providers set the role at creation: Google
+      // (#112) grants admin only for an email Google is authoritative for, so
+      // a Google account registered on an admin address cannot get it here.
+      const password = await ctx.db
+        .query("authAccounts")
+        .withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", "password"))
+        .first();
+      patch.role = password !== null && isAdminEmail(user.email) ? "admin" : "user";
     }
     if (!user.tier) patch.tier = "free";
     if (!user.createdAt) patch.createdAt = user._creationTime;
@@ -128,7 +147,9 @@ export const claimProgress = mutation({
   },
   returns: v.object({ seeded: v.boolean() }),
   handler: async (ctx, args) => {
-    const userId = await requireUser(ctx);
+    const user = await requireUserDoc(ctx);
+    const userId = user._id;
+    const since = historyStart(user);
 
     const existingStats = await ctx.db
       .query("userStats")
@@ -136,15 +157,9 @@ export const claimProgress = mutation({
       .take(1);
     if (existingStats.length > 0) return { seeded: false };
 
-    const hasEvents =
-      (
-        await ctx.db
-          .query("answerEvents")
-          .withIndex("by_user", (q) => q.eq("userId", userId))
-          .take(1)
-      ).length > 0;
+    const hasEvents = (await userEvents(ctx, userId, since).take(1)).length > 0;
     if (hasEvents) {
-      await rebuildStatsFromOwnEvents(ctx, userId);
+      await rebuildMissingStats(ctx, userId, since);
       return { seeded: false };
     }
 
@@ -173,119 +188,80 @@ export const claimProgress = mutation({
 });
 
 /**
- * Rebuilds a missing rollup from the account's own events only. Used when an
- * existing account predates userStats: the existing history stays (rating =
- * latest event, counts folded), device-local totals are ignored.
- */
-async function rebuildStatsFromOwnEvents(ctx: MutationCtx, userId: Id<"users">) {
-  let answered = 0;
-  let correct = 0;
-  let bestStreak = 0;
-  let trailingStreak = 0;
-  let rating = STARTING_ELO;
-  const byCategory: { category: string; answered: number; correct: number }[] = [];
-  let cursor: string | null = null;
-
-  for (let pages = 0; pages < 40; pages++) {
-    const page = await ctx.db
-      .query("answerEvents")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .paginate({ cursor, numItems: 500 });
-    for (const e of page.page) {
-      answered += 1;
-      rating = e.ratingAfter;
-      if (e.correct) {
-        correct += 1;
-        trailingStreak += 1;
-        bestStreak = Math.max(bestStreak, trailingStreak);
-      } else {
-        trailingStreak = 0;
-      }
-      const entry = byCategory.find((c) => c.category === e.category);
-      if (entry) {
-        entry.answered += 1;
-        if (e.correct) entry.correct += 1;
-      } else {
-        byCategory.push({
-          category: e.category,
-          answered: 1,
-          correct: e.correct ? 1 : 0,
-        });
-      }
-    }
-    if (page.isDone) break;
-    cursor = page.continueCursor;
-  }
-
-  await ctx.db.insert("userStats", {
-    userId,
-    rating,
-    answered,
-    serverAnswered: answered,
-    correct,
-    streak: trailingStreak,
-    bestStreak,
-    byCategory,
-    updatedAt: Date.now(),
-  });
-}
-
-/**
  * Wipes the caller's play history: all answer events and their rollup. The
  * account, handle, and role survive — only the points/history go. This is the
  * "start over" button and is irreversible by design.
+ *
+ * Bounded (#65): the rollup and the first `RESET_BATCH` events go now; a
+ * longer history is stamped with `progressResetAt` and deleted by
+ * `continueReset` in fresh transactions. Every history read already skips
+ * the stamped events, so the reset is complete for the player when this
+ * returns. `events` counts this call's batch; `done` is false while the
+ * continuation runs, and `resetStatus` reports when it has finished.
  */
 export const resetProgress = mutation({
   args: {},
+  returns: v.object({ events: v.number(), stats: v.number(), done: v.boolean() }),
   handler: async (ctx) => {
-    const userId = await requireUser(ctx);
-    let events = 0;
+    const user = await requireUserDoc(ctx);
+    const userId = user._id;
+    const resetAt = Date.now();
+
     let stats = 0;
-
-    let cursor: string | null = null;
-    for (;;) {
-      const page = await ctx.db
-        .query("answerEvents")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .paginate({ cursor, numItems: 200 });
-      for (const doc of page.page) {
-        await ctx.db.delete(doc._id);
-        events++;
-      }
-      if (page.isDone) break;
-      cursor = page.continueCursor;
-    }
-
     const statRows = await ctx.db
       .query("userStats")
       .withIndex("by_user", (q) => q.eq("userId", userId))
-      .collect();
+      .take(10);
     for (const doc of statRows) {
       await ctx.db.delete(doc._id);
       stats++;
     }
+    // The progress rollup and histogram slot go with the stats (#108).
+    await removeRollups(ctx, userId);
 
-    return { events, stats };
+    // A reset while an earlier one is still cleaning up moves the stamp
+    // forward and starts a second chain beside the first. That is safe: each
+    // batch re-reads the current stamp, deletes from the start of its range
+    // (so no cursor goes stale) and only events at or before it, and the
+    // chain that finds the range empty clears the stamp; the other then
+    // finds no stamp and stops. Repeating a batch deletes nothing twice.
+    const { deleted, done } = await deleteResetBatch(ctx, userId, resetAt);
+    if (!done) {
+      await ctx.db.patch(userId, { progressResetAt: resetAt });
+      await scheduleResetBatch(ctx, userId);
+    } else if (user.progressResetAt !== undefined) {
+      // An earlier reset's chain is still running; its range is inside this one.
+      await ctx.db.patch(userId, { progressResetAt: undefined });
+    }
+    return { events: deleted, stats, done };
   },
 });
 
-/**
- * Proves the admin gate from #2: population counts for future admin tooling
- * (#30). Throws "Admin only." for everyone else.
- */
-export const adminStats = query({
+/** One batch of a pending reset, then the next, until the stamped range is empty. */
+export const continueReset = internalMutation({
+  args: { userId: v.id("users") },
+  returns: v.null(),
+  handler: async (ctx, { userId }) => {
+    const user = await ctx.db.get(userId);
+    // Account deletion removes every event anyway, with its own batches.
+    if (!user || user.deletionStartedAt !== undefined) return null;
+    const resetAt = user.progressResetAt;
+    if (resetAt === undefined) return null;
+    const { done } = await deleteResetBatch(ctx, userId, resetAt);
+    if (done) await ctx.db.patch(userId, { progressResetAt: undefined });
+    else await scheduleResetBatch(ctx, userId);
+    return null;
+  },
+});
+
+/** Whether the caller's last reset is still deleting old events. Guests: false. */
+export const resetStatus = query({
   args: {},
+  returns: v.object({ pending: v.boolean() }),
   handler: async (ctx) => {
-    await requireAdmin(ctx);
-    const [users, questions] = await Promise.all([
-      ctx.db.query("users").take(1000),
-      ctx.db.query("questions").take(20000),
-    ]);
-    return {
-      users: users.length,
-      questions: questions.length,
-      admins: users.filter((u) => u.role === "admin").length,
-    };
+    const userId = await optionalUser(ctx);
+    const user = userId ? await ctx.db.get(userId) : null;
+    return { pending: historyStart(user) !== undefined };
   },
 });
 
@@ -294,8 +270,7 @@ export const deleteAccount = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new ConvexError("Sign in required.");
+    const userId = await requireAuthUserId(ctx);
     const user = await ctx.db.get(userId);
     if (!user) return null;
     // Resume a stalled chain without requiring a fresh session for a deletion
@@ -304,7 +279,7 @@ export const deleteAccount = mutation({
       await beginUserDeletion(ctx, userId);
       return null;
     }
-    const sessionId = await getAuthSessionId(ctx);
+    const sessionId = await currentSessionId(ctx);
     const session = sessionId ? await ctx.db.get(sessionId) : null;
     if (!session || session.userId !== userId ||
         session.expirationTime <= Date.now() ||

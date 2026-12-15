@@ -17,13 +17,30 @@ here are a command aimed at the wrong backend, and both backends answer.
 | Convex project | `mikelon797:ai-endless-quiz` | `npx convex login` |
 
 `npx convex run ... --prod` resolves the production deployment from your CLI
-login, not from `.env.local`, which only ever points at dev. There is no
+login, not from `.env.local`, which only ever points at dev. Outside a checkout
+with an `.env.local` (a fresh worktree) `--prod` fails with "No CONVEX_DEPLOYMENT
+set"; pass `--deployment <name>` from the table above instead. There is no
 read-only command that lists deployments, so confirm with a harmless call before
 acting:
 
 ```bash
 npx convex run questions:publishedList '{}' --prod   # read-only
 ```
+
+### Backend environment variables
+
+`ADMIN_EMAILS` (comma-separated) is declared in `convex/convex.config.ts` and read
+through the typed `env` export of `convex/_generated/server`. It is optional:
+unset or empty means nobody is granted the admin role, and the deploy still
+succeeds, so check it with `npx convex env list --deployment <name>` after a
+change. The auth variables (`JWKS`, `JWT_PRIVATE_KEY`, `SITE_URL`) are read by
+the auth library from `process.env` and are deliberately not declared.
+
+`GOOGLE_ID_TOKEN_AUDIENCES` (#112) is declared the same way. It is a
+comma-separated list of the Google OAuth client ids whose ID tokens the
+`google-id-token` provider accepts: the web client id, and the iOS one later.
+Unset means native Google sign-in refuses every token, which is the state of
+both deployments until #113. The setup is in [`auth-google.md`](auth-google.md).
 
 ## Mental model
 
@@ -61,8 +78,13 @@ but never hand-edit it — `convex dev` / `convex deploy` regenerate it.
 ```bash
 npm run validate                  # must pass before anything ships
 npx tsx scripts/publish.mts       # syncs the bank to dev
-npx tsx scripts/publish.mts --prod  # syncs the bank to prod
+npx tsx scripts/publish.mts --prod  # syncs the bank to prod, after you type "prod"
 ```
+
+Flags: `--yes` skips the production prompt (the only way to publish `--prod` from a
+script or CI; without a terminal the prompt refuses). `--force` lets `--prod` publish
+from a dirty tree (dev only warns). `--check` (with `--prod`, or `CONVEX_CHECK_URL`) is the read-only drift
+report below and never calls the CLI.
 
 Rules:
 
@@ -77,10 +99,40 @@ Rules:
   already `archived`, so a live question cannot be destroyed by one mistake. Check
   `npx convex data questions --deployment <dev|prod> --limit 400` first. `publish.mts`
   never calls it.
-- Publish only from a clean tree (`git status` clean).
-- Sync is idempotent per `questionId`: inserts new rows, patches changed ones,
-  archives published rows removed from git. Adding one question costs one write.
-- Full-content fingerprint short-circuits unchanged banks (no write at all).
+- Publish to production only from a clean tree. `publish.mts --prod` refuses
+  uncommitted changes to tracked files, and new files under `content/` or
+  `convex/`, unless `--force`. Dev only warns, since it is disposable. Either way a
+  dirty publish records `<sha>-dirty` as the commit on each row it writes.
+- A bank with a published id used twice is refused before anything is written (the
+  two rows could land in different batches, and sync would overwrite one).
+- `--prod` shows the target, the diff (`+added ~changed -removed`) and the commit,
+  then needs the word `prod` typed. A bank that already matches the target prompts
+  for nothing and writes nothing.
+- Sync is idempotent per `questionId`: it inserts new rows and patches changed ones.
+  It never archives; `questions:prune` archives published rows removed from git
+  (`publish.mts` runs it last). Adding one question costs one write.
+- Publishing is not atomic. Rows go up in a few size-packed `convex run` calls
+  (about 64 KB of JSON each, since `convex run` takes its arguments as a single argv
+  string), so a failure leaves the target partly synced. The error says which batch
+  failed and that prune has not run; re-run the same command, because sync leaves
+  rows already written alone.
+- `questions:sync` itself refuses a batch whose rows break the invariants `validate`
+  enforces (four options, an answer among them, the `LENGTH_CAPS` limits, a unique
+  id), so a hand-run `npx convex run questions:sync` cannot bypass the gate. Nothing
+  in a refused batch is written.
+- **`questionKeys` (#239).** Grading reads a slim row per question (answer, category,
+  difficulty, status and the `questions` row it points at), not the whole question.
+  `questions:sync` and `questions:prune` keep that table in step, and `purgeArchived`
+  deletes a purged question's key. The table is additive and derived: a deployment
+  without keys still grades correctly, from `questions`, so it can ship before anyone
+  publishes. Run `npx tsx scripts/publish.mts` on each deployment after the change
+  deploys (dev, then prod) to fill it: a bank that already matches is not skipped
+  while `questions:keysDrift` reports keys missing or stale, and the run says
+  `grading keys +N`. `npx convex run questions:keysDrift '{}'` reads the drift
+  (`missingOrStale`, `extra`); both are 0 when it is filled. `--check` compares
+  questions only, and never reads keys: it cannot see a missing one.
+- The diff against the target (all fields, answers included) short-circuits unchanged
+  banks: no write at all, once the keys are in step too.
 - Only `status: "published"` questions ship.
 - Writes go through the internal `questions:sync` mutation via authenticated
   `npx convex run`, so publishing needs CLI login — the shipped client cannot
@@ -113,10 +165,33 @@ Do not set `NEXT_PUBLIC_CONVEX_URL` manually in Vercel for production —
 `convex deploy` provides it to the build. If the frontend ever needs a
 differently named var, pass `--cmd-url-env-var-name <NAME>`.
 
+## Previews only for UI work (`ignoreCommand`)
+
+The Hobby plan allows 100 Vercel deployments a day, and agents push often, so
+on 2026-12-06 previews used up the quota and blocked three production deploys.
+The `ignoreCommand` therefore builds a **preview** only when the branch starts
+with `ui/` or the commit message contains `[preview]`. Production builds are
+unaffected. UI and design PRs (the ones the owner reviews on a preview) use a
+`ui/<issue>-<slug>` branch; any other PR can ask for one preview by pushing a
+commit whose message contains `[preview]`.
+
+That was not enough: a build the ignore step skips still counts as a
+deployment, and a night of parallel agents used the quota up again, so
+`vercel.json` also sets `git.deploymentEnabled` to `false` for the branch
+prefixes agents and bots push to (`wp*/**`, `content/**`, `t3/**`, `fix/**`,
+`docs/**`, `dependabot/**`, `codex/**`, `claude/**`). Pushes to those
+branches create no deployment at all, so `[preview]` only works on a branch
+outside them. No pattern may match `main` or `ui/**`: production and UI
+previews must keep deploying (`src/lib/deploy/vercelConfig.test.ts` checks it).
+
 ## Skipping builds for non-app pushes (`ignoreCommand`)
 
-`vercel.json` sets an `ignoreCommand`, so a push that only touches `docs/`,
-`data/`, or any `*.md` cancels instead of building:
+`vercel.json` sets `ignoreCommand` to `bash scripts/vercel-ignore.sh`, so a
+push that only touches `docs/`, `data/`, or any `*.md` cancels instead of
+building. The logic lives in the script because Vercel's schema caps
+`ignoreCommand` (and `buildCommand`) at 256 characters; an inline command over
+the cap failed every deployment, production included, until it was moved
+(`src/lib/deploy/vercelConfig.test.ts` now checks the lengths). The core of it:
 
 ```
 git diff --quiet "${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}" HEAD -- . \
@@ -139,9 +214,9 @@ Two things to know:
 - **`content/` is deliberately not excluded.** Nothing in the build reads it on
   `main` today — the bank reaches Convex through `scripts/publish.mts`, not
   Vercel — but the offline bank bundle on the `pwa-offline-outbox` branch
-  (`src/lib/questions/bankBundle.ts`, generated from `content/` inside
+  (`src/lib/content/bankBundle.ts`, generated from `content/` inside
   `next.config.ts`) makes `content/` a build input: skipping a content-only
-  push there would ship a stale offline fallback. If that stops being true,
+  push there would ship a stale offline bank. If that stops being true,
   change the pathspec in `vercel.json`, not the dashboard — the file is the
   reviewed source of truth for this command.
 
@@ -158,11 +233,13 @@ environments have different jobs:
 | Preview | **missing** | plain `npm run build` against `NEXT_PUBLIC_CONVEX_URL` from the environment, which points at **dev** |
 
 That last row is the useful one. It means any PR gets a buildable, phone-
-testable URL with no dashboard work, against the dev backend where the bank is
-already published. The trade-off is that a preview writes to dev: signups,
-answer events and profile edits from preview testing land in the dev backend
-rather than a throwaway. Fine for a prototype, worth revisiting when previews
-need to be isolated or seeded (`--preview-run`).
+testable URL with no dashboard work.
+
+Since #116 the web makes no Convex call at all: there is no web sign-in, no
+Convex client in the bundle, and play reads only the static `/bank.json`. So
+`NEXT_PUBLIC_CONVEX_URL` no longer reaches the browser and a web preview writes
+nothing to any backend. The deploy key is still what ships `convex/` (the app's
+backend) on a push to `main`, so the build branch above stays as it is.
 
 Setting the Preview env var:
 
@@ -171,6 +248,38 @@ vercel env add NEXT_PUBLIC_CONVEX_URL preview "" --value <dev convex url>
 vercel env ls    # confirm which environment each key is scoped to
 ```
 
+
+## Security headers (#71)
+
+Every response, public files and `public/sw.js` included, carries a CSP,
+`X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` and
+`frame-ancestors 'none'` (with `X-Frame-Options: DENY` for old browsers).
+
+- **Where.** The policy is `src/lib/deploy/securityHeaders.ts`; `headers()` in
+  `next.config.ts` applies it to `/:path*`. It is a pure module with unit tests
+  (`securityHeaders.test.ts`), and `e2e/security-headers.spec.ts` checks the
+  headers on the built app and that a full session raises no CSP violation.
+- **What it allows.** Only the page's own origin. The web is guest-only and
+  self-contained: the bank is its own `/bank.json`, `next/font` self-hosts the
+  fonts, and no Convex origin is named (`e2e/guest-only.spec.ts` also treats a
+  blocked Convex call as a failure). `script-src` keeps `'unsafe-inline'` for
+  Next's inline bootstrap scripts on the prerendered pages; `'unsafe-eval'` is
+  never in a production policy.
+- **Adding an origin** (analytics, an image host, a font service): add it to the
+  one directive that needs it in `contentSecurityPolicy`, extend
+  `securityHeaders.test.ts` (the test that says "names no other origin" must
+  change on purpose), run `npm run test:e2e`, and say why in the PR. Do not widen
+  `default-src`.
+- **Previews.** On a Vercel preview (`VERCEL_ENV=preview`) the policy also
+  allows the Vercel toolbar and comments, from the origins Vercel documents
+  (`https://vercel.live`, `wss://ws-us3.pusher.com`, `https://vercel.com`,
+  `https://assets.vercel.com`, per directive; see
+  [Managing the visibility of the Vercel Toolbar](https://vercel.com/docs/vercel-toolbar/managing-toolbar)),
+  so the owner can review UI work there. Production and every local build keep
+  the strict policy. `next dev` additionally gets script eval and a websocket
+  for hot reload.
+- **Checking.** Locally, `npm run build && npx next start -p 3000`, then
+  `curl -I http://127.0.0.1:3000/`. After a deploy, `curl -I` the production URL.
 
 ## Useful commands
 
@@ -206,6 +315,8 @@ bank does not move backend code.
 
 ## The native build (`apps/mobile`, issue #18)
 
+**Publish the bank before shipping an app bank that adds questions (#106).** The app plays from its bundled `bank.json` and sends signed-in answers to Convex, which re-grades them. A question Convex does not know is rejected as `Unknown question.` and dropped by the outbox, so run `npx tsx scripts/publish.mts --prod` before releasing an APK whose bank has new ids.
+
 A third target, and the only one whose backend URL cannot be changed after the
 fact. Add it to the identities table when it actually ships:
 
@@ -221,14 +332,100 @@ corrected one means shipping a new build. So a release profile must set
 `EXPO_PUBLIC_CONVEX_URL` to the **production** host (`moonlit-blackbird-812`),
 not the dev one — an APK pointed at `careful-salmon-552` is a public app reading
 and writing dev data that a later deploy can erase. `apps/mobile/src/lib/backend.ts`
-logs an error when a non-`__DEV__` bundle carries a `.convex.cloud` URL, which
+logs an error when a non-`__DEV__` bundle carries the dev deployment (`careful-salmon-552`; production is on `.convex.cloud` too, so the check matches the name), which
 is a runtime console message on the device — not a build failure, so it catches
 the mistake in review and on-device logs rather than at build time.
 
-Nothing else about the native app is a deployment concern: EAS Build compiles in
-the cloud, so there is no Android SDK on this machine and no native folder to
+### Build profiles, versions and updates (#130)
+
+`apps/mobile/eas.json` has three profiles. Each sets `EXPO_PUBLIC_CONVEX_URL` and
+an update `channel` itself, so a profile never inherits a backend:
+
+| Profile | Artifact | Convex | Channel |
+| --- | --- | --- | --- |
+| `development` | dev-client APK | `careful-salmon-552` | `development` |
+| `preview` | release APK, internal distribution | `careful-salmon-552` | `preview` |
+| `production` | AAB for Play | `moonlit-blackbird-812` | `production` |
+
+`EXPO_PUBLIC_CONVEX_URL` is not in `eas.json`: it lives in the EAS environments
+(`development`, `preview`, `production`), and each build profile names its
+`environment`. An update is different: `eas update` reads no profile, takes only
+the environment named by `--environment` plus any local `.env`, and sets no
+`EAS_BUILD_PROFILE`. So updates go through `npm run update:preview` and
+`npm run update:production` in `apps/mobile`, which pass `--channel X
+--environment X` and set `EXPO_UPDATE_TARGET=X`.
+
+`app.config.ts` runs when EAS evaluates the project, for builds and updates, and
+throws if `production` does not carry the production URL, if another profile or
+update target carries it, if `production` uses `APP_VARIANT=development`, or if
+it is evaluated by a bare `eas update`. The URL is public client config, not a
+secret (`EXPO_PUBLIC_*` variables cannot be secret). Not guarded: local `npm run
+build:apk` and `expo run:android --variant release` have no EAS environment, so
+their output must never be distributed.
+
+The `development` profile sets `APP_VARIANT=development`, which gives it its own
+application id `com.endlessai.quiz.dev`, name "Endless AI Quiz (dev)" and scheme
+`endlessai-dev`, so it installs beside the Play or preview build. `npm run android`
+and `npm run start:dev` set it too, so the dev client and Metro agree on the
+scheme. Google sign-in needs its own Android OAuth client for the `.dev` package
+(package name plus SHA-1) and redirect scheme (#112). This is a separate commit
+and can be reverted.
+
+**Versions.** `cli.appVersionSource` is `remote`: EAS stores the Android
+`versionCode` and `preview` and `production` use `autoIncrement`, so it rises on
+every build and a newer APK installs over an older one. `version` in `app.json` is
+the user-facing version, bumped by hand per release. **Runtime version:**
+`policy: "appVersion"`, so the runtime version equals `version` and an update
+reaches only builds of that `version`. The rule that keeps it safe: *any change to
+native code or a native dependency needs a `version` bump and a new build*;
+`eas update` is for JS and assets only. (`fingerprint` would detect that
+automatically, but Expo still calls it experimental in the deploy guide.) The
+minimum-supported-version gate (#131) should compare `version`, which the app can
+read at runtime; `versionCode` cannot be read without `expo-application`.
+
+**Updates.** `npm run update:<preview|production>` (`eas update --channel X --environment X`) publishes the JS bundle to the
+branch of the same name, and builds on that channel fetch it on launch. Production
+fixes ship with `npm run update:production -- --message "..."` (in `apps/mobile`) and apply on the next cold start.
+Roll back with `eas update:republish` of the previous update, or `eas update:rollback`.
+
+**Owner steps** (these need the Expo account; an agent does not run them):
+
+0. Create three EAS environments (`eas env:create` or the dashboard), each with
+   `EXPO_PUBLIC_CONVEX_URL`, visibility "plain text": `development` and
+   `preview` = `https://careful-salmon-552.convex.cloud`, `production` =
+   `https://moonlit-blackbird-812.convex.cloud`.
+
+1. `npx expo install expo-updates` in `apps/mobile`, commit the lockfile. Until
+   then `runtimeVersion` and `updates.url` are inert.
+2. `eas login`. The project id is already in `app.json` (`extra.eas.projectId`),
+   so `eas init` is not needed unless the project is not on the account.
+3. Seed the version counter: `eas build:version:set -p android` to the highest
+   `versionCode` ever installed (the side-loaded APK is 1).
+4. `eas build -p android --profile production`: the AAB (acceptance 1).
+5. `eas build -p android --profile preview`, install it, change JS, then
+   `npm run update:preview -- --message "..."` and relaunch twice (acceptance 2).
+6. Paste the build and update links in the PR for #130.
+
+Nothing else about the native app is a deployment concern: EAS Build compiles in the
+cloud, so there is no Android SDK on this machine and no native folder to
 commit. The Play listing itself is the $25 account plus the content rating and
 data safety forms, and none of that is set up yet.
+
+## Backups and restore (#102)
+
+Production is backed up weekly by `.github/workflows/backup.yml` as an
+**encrypted** artifact (the repo is public, so a plaintext ZIP would be
+downloadable by anyone). Restore only into **dev** (`careful-salmon-552`)
+unless there is a written reason:
+
+```bash
+npx convex export --deployment careful-salmon-552 --path /tmp/before   # the way back
+npx convex import --deployment careful-salmon-552 --replace -y snapshot.zip
+```
+
+Never `import` into `moonlit-blackbird-812` as a drill. The full runbook (free-plan
+limits, the deploy key and GPG secrets the owner must set, RPO/RTO, the row-count
+comparison and the 2026-12-06 rehearsal) is in [`docs/backups.md`](backups.md).
 
 ## Deploy checklist (before `git push`)
 

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { EMPTY_PROGRESS, RECENT_CAP, type SavedProgress } from "../progress";
-import { CATEGORY_KEYS, type CategoryKey, type Question } from "../questions/schema";
+import { EMPTY_PROGRESS, RECENT_CAP, type SavedProgress } from "./progress";
+import { CATEGORY_KEYS, type CategoryKey } from "../questions/categories";
+import type { Question } from "../questions/schema";
 import { scoreAnswer } from "./elo";
+import { matchWeight, weightedSample } from "./weighting";
 import {
   applyAnswer,
   drawPage,
@@ -10,6 +12,7 @@ import {
   filterBank,
   firstQuestion,
   grade,
+  hasDecodableAnswer,
   nextQuestion,
   presentOptions,
   presentationSeed,
@@ -238,8 +241,8 @@ describe("applyAnswer", () => {
   it("moves the rating by exactly the Elo formula", () => {
     const right = applyAnswer(base, { question: q, correct: true, now: NOW });
     const wrong = applyAnswer(base, { question: q, correct: false, now: NOW });
-    expect(right.rating).toBe(scoreAnswer(1000, 3, true).rating);
-    expect(wrong.rating).toBe(scoreAnswer(1000, 3, false).rating);
+    expect(right.rating).toBe(scoreAnswer(1000, 3, true, 0).rating);
+    expect(wrong.rating).toBe(scoreAnswer(1000, 3, false, 0).rating);
     expect(right.rating).toBeGreaterThan(1000);
     expect(wrong.rating).toBeLessThan(1000);
   });
@@ -283,5 +286,56 @@ describe("applyAnswer", () => {
     const frozen = Object.freeze({ ...base, completed: Object.freeze([]) as unknown as string[], recent: Object.freeze([]) as unknown as SavedProgress["recent"] });
     expect(() => applyAnswer(frozen, { question: q, correct: true, now: NOW })).not.toThrow();
     expect(frozen.answered).toBe(0);
+  });
+});
+
+describe("hasDecodableAnswer and the draws (#194)", () => {
+  const stray = question({ id: "tst-9999", answer: "" });
+  const mismatched = question({ id: "tst-9998", answer: "not an option" });
+  const mixed = [...bank(10), stray, mismatched];
+
+  it("is true only when the answer is one of the options", () => {
+    expect(hasDecodableAnswer(question({ id: "tst-0001" }))).toBe(true);
+    expect(hasDecodableAnswer(stray)).toBe(false);
+    expect(hasDecodableAnswer(mismatched)).toBe(false);
+  });
+
+  it("nextQuestion, firstQuestion and drawPage never return an ungradable question", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const random = seededRandom(seed);
+      expect(hasDecodableAnswer(nextQuestion(mixed, ctx(), random)!)).toBe(true);
+      expect(hasDecodableAnswer(firstQuestion(mixed, random)!)).toBe(true);
+      const page = drawPage(mixed, ctx(), 12, random);
+      expect(page).toHaveLength(10);
+      expect(page.every(hasDecodableAnswer)).toBe(true);
+    }
+  });
+
+  it("returns null and an empty page when only ungradable questions are left", () => {
+    expect(nextQuestion([stray, mismatched], ctx(), Math.random)).toBeNull();
+    expect(drawPage([stray, mismatched], ctx(), 5, Math.random)).toEqual([]);
+  });
+
+  it("nextQuestion on a clean bank picks exactly what the pre-#194 algorithm picked", () => {
+    // The algorithm as it was before the guard: one filter, one draw.
+    const before = (b: readonly Question[], c: ReturnType<typeof ctx>, random: () => number) => {
+      const pool = filterBank(b, c);
+      if (pool.length === 0) return null;
+      if (c.rating === null || random() < 0.15) return pool[Math.floor(random() * pool.length)] ?? null;
+      return weightedSample(pool, pool.map((q) => matchWeight(q.difficulty, c.rating!)), 1, random)[0] ?? null;
+    };
+    const clean = bank(40);
+    for (let seed = 1; seed <= 100; seed++) {
+      const c = ctx({ rating: seed % 3 === 0 ? null : 800 + seed * 5, seen: new Set(["tst-0003", "tst-0010"]) });
+      expect(nextQuestion(clean, c, seededRandom(seed))?.id).toBe(before(clean, c, seededRandom(seed))?.id);
+    }
+  });
+
+  it("a clean bank draws exactly as before: same picks for the same seed", () => {
+    // The guard adds no `random` calls when nothing is skipped.
+    const clean = bank(40);
+    const a = drawPage(clean, ctx(), 10, seededRandom(7)).map((q) => q.id);
+    const b = drawPageOf(clean, (q) => q.id, ctx(), 10, seededRandom(7)).map((q) => q.id);
+    expect(a).toEqual(b);
   });
 });

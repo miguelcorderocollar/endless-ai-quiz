@@ -1,17 +1,19 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
 import {
   appendQueued,
   EMPTY_OUTBOX,
   type OutboxState,
   type QueuedAnswer,
-  type SendAnswer,
+  type DrainResult,
+  type SendBatch,
   resetReconcile,
   runDrain,
   sanitizeQueue,
+  shouldFlushNow,
   shouldReconcile,
   withoutSent,
 } from "@shared/lib/answers/outboxCore";
+
+import { createPersistedStore } from "./persistedStore";
 
 /**
  * The native answer outbox: the AsyncStorage adapter over the shared core
@@ -41,7 +43,7 @@ import {
 const KEY = "endless-ai:answer-outbox:v1";
 
 export { shouldReconcile, OUTBOX_CAP } from "@shared/lib/answers/outboxCore";
-export type { QueuedAnswer, SendAnswer } from "@shared/lib/answers/outboxCore";
+export type { QueuedAnswer, SendBatch } from "@shared/lib/answers/outboxCore";
 
 /**
  * Client-generated id. Not a UUID: `crypto.randomUUID` is not in Hermes, and
@@ -54,9 +56,6 @@ export function newEventId(): string {
   return `${Date.now().toString(16)}-${rand()}-${rand()}`;
 }
 
-let current: OutboxState = EMPTY_OUTBOX;
-const listeners = new Set<() => void>();
-
 /**
  * Invalidates drains that are already in flight. `clearOutbox` bumps this;
  * every drain captures the value it started under and stops before its next
@@ -64,61 +63,66 @@ const listeners = new Set<() => void>();
  */
 let generation = 0;
 
-function notify(): void {
-  for (const listener of listeners) listener();
-}
+/** Drains between their start and their end. Only the answer-time flush reads it. */
+let draining = 0;
 
-function set(pending: readonly QueuedAnswer[], retryAt?: number): void {
-  current = { pending, ...(retryAt === undefined ? {} : { retryAt }) };
-  void AsyncStorage.setItem(KEY, JSON.stringify([...pending])).catch(() => {
-    /* a full disk costs a sync, not the answer the player just gave */
-  });
-  notify();
-}
-
-export function subscribeOutbox(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+/**
+ * Whether answering should start a drain now (#110): a full batch is queued, no
+ * rate-limit deadline is pending and no drain is already sending. The last
+ * check keeps a long queue from being sent twice over while its first batches
+ * are still on the wire. Fewer than a batch wait for the app going to the
+ * background, a reconnect or a launch (`OutboxFlusher`).
+ */
+export function shouldFlushOnAnswer(account: string | null, now = Date.now()): boolean {
+  return draining === 0 && shouldFlushNow(store.get(), account, now);
 }
 
 /**
- * `useSyncExternalStore` snapshot. Stable between changes, so it is safe as a
- * cache slot: `current` is only replaced with a new object by `set`.
+ * The queue's persisted store. Only `pending` goes to disk (`retryAt` is a
+ * session-local backoff), as the bare array earlier builds wrote. An answer
+ * enqueued before hydration finished is merged after the stored queue instead
+ * of replacing it, so neither is lost.
  */
-export function getOutboxSnapshot(): OutboxState {
-  return current;
+const store = createPersistedStore<OutboxState>({
+  key: KEY,
+  empty: EMPTY_OUTBOX,
+  sanitize: (raw) => {
+    const pending = sanitizeQueue(raw);
+    return pending.length > 0 ? { pending } : EMPTY_OUTBOX;
+  },
+  serialize: (state) => [...state.pending],
+  merge: (stored, current) => ({
+    ...current,
+    pending: current.pending.reduce(
+      (all, event) => (all.some((e) => e.eventId === event.eventId) ? all : appendQueued(all, event)),
+      stored.pending,
+    ),
+  }),
+});
+
+function set(pending: readonly QueuedAnswer[], retryAt?: number): void {
+  store.set({ pending, ...(retryAt === undefined ? {} : { retryAt }) });
 }
+
+export const subscribeOutbox = store.subscribe;
+
+/** `useSyncExternalStore` snapshot: stable, replaced only by `set`. */
+export const getOutboxSnapshot = store.get;
 
 /** Mirrors the web's server snapshot. */
 export function getOutboxServerSnapshot(): OutboxState {
   return EMPTY_OUTBOX;
 }
 
-/**
- * Seeds the in-memory mirror from disk. Call once, before anything reads the
- * snapshot — the root layout does it next to `hydrateProgress`.
- *
- * Until this resolves the queue reads empty, so a drain in that window has
- * nothing to send. That is the safe direction: nothing is lost, and the
- * enqueue-then-drain path re-orders itself because every enqueue reads the
- * mirror, which by then is loaded.
- */
-export async function hydrateOutbox(): Promise<void> {
-  try {
-    const raw = await AsyncStorage.getItem(KEY);
-    const pending = raw ? sanitizeQueue(JSON.parse(raw)) : [];
-    if (pending.length > 0) current = { pending };
-  } catch {
-    /* unreadable queue: start empty rather than wedge the quiz */
-  }
-  notify();
+export function enqueueAnswer(event: QueuedAnswer): void {
+  const { pending, retryAt } = store.get();
+  set(appendQueued(pending, event), retryAt);
 }
 
-export function enqueueAnswer(event: QueuedAnswer): void {
-  set(appendQueued(current.pending, event), current.retryAt);
-}
+/** Seeds the mirror from disk; the root layout calls it once, next to `hydrateProgress`.
+ * Until it resolves the queue reads empty, so a drain in that window sends nothing, and an
+ * answer enqueued meanwhile is merged after the stored queue rather than replacing it. */
+export const hydrateOutbox = store.hydrate;
 
 /**
  * Empties the queue, on disk as well as in memory. Same contract as the web
@@ -127,34 +131,45 @@ export function enqueueAnswer(event: QueuedAnswer): void {
  * resurrect the history that was just deleted.
  *
  * Bumps the drain generation and forgets the reconcile watermarks, for the
- * in-flight drain and the stale result it would otherwise apply.
+ * in-flight drain and the stale result it would otherwise apply. A clear before
+ * hydration also stops the stored queue being merged back in.
  */
+
 export function clearOutbox(): void {
   generation += 1;
   resetReconcile();
-  set([]);
+  store.clear();
 }
 
 /**
- * Sends the queue for the given account and reports how many left the device,
- * the server's rating after the last one, and the newest record time sent, so
- * the caller can reconcile the local Elo to truth.
+ * Sends the queue for the given account in batches and reports how many
+ * answers the server holds, its rating after the last batch, and the newest
+ * record time sent, so the caller can reconcile the local Elo to truth.
  */
 export async function drainOutbox(
-  send: SendAnswer,
+  send: SendBatch,
   account: string | null,
-): Promise<{ sent: number; lastRating: number | null; maxAt: number | null }> {
+  batchSize?: number,
+): Promise<DrainResult> {
   const gen = generation;
-  const { sent, lastRating, maxAt, settledIds, retryAfter } = await runDrain(
-    current.pending,
-    send,
-    account,
-    () => gen === generation,
-  );
-  if (gen === generation) {
-    const pending = withoutSent(current.pending, settledIds);
-    const retryAt = retryAfter === undefined ? undefined : Date.now() + retryAfter;
-    if (pending.length !== current.pending.length || current.retryAt !== retryAt) set(pending, retryAt);
+  const { pending: queued } = store.get();
+  draining += 1;
+  try {
+    const { sent, recorded, lastRating, lastServerAnswered, maxAt, settledIds, retryAfter } = await runDrain(
+      queued,
+      send,
+      account,
+      () => gen === generation,
+      batchSize,
+    );
+    if (gen === generation) {
+      const now = store.get();
+      const pending = withoutSent(now.pending, settledIds);
+      const retryAt = retryAfter === undefined ? undefined : Date.now() + retryAfter;
+      if (pending.length !== now.pending.length || now.retryAt !== retryAt) set(pending, retryAt);
+    }
+    return { sent, recorded, lastRating, lastServerAnswered, maxAt };
+  } finally {
+    draining -= 1;
   }
-  return { sent, lastRating, maxAt };
 }

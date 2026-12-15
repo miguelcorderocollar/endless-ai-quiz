@@ -3,6 +3,8 @@
  * has been shown. Kept apart from `progress.ts` so a reset of progress does not
  * bring the explanation back, and so storage trouble stays contained here.
  */
+import { readItem, writeItem } from "./web/storage";
+
 const ELO_EXPLAINED_KEY = "endless-ai:elo-explained:v1";
 
 // Storage can be unavailable (private mode, blocked site data). The module
@@ -12,20 +14,13 @@ let eloExplainedInMemory = false;
 
 export function hasSeenEloExplained(): boolean {
   if (eloExplainedInMemory) return true;
-  try {
-    return window.localStorage.getItem(ELO_EXPLAINED_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readItem(ELO_EXPLAINED_KEY) === "1";
 }
 
 export function markEloExplained(): void {
   eloExplainedInMemory = true;
-  try {
-    window.localStorage.setItem(ELO_EXPLAINED_KEY, "1");
-  } catch {
-    /* in-memory flag above still holds for this page load */
-  }
+  // The in-memory flag above still holds for this page load if storage throws.
+  writeItem(ELO_EXPLAINED_KEY, "1");
 }
 
 /** "1,035": fixed locale so the server and client render the same text. */

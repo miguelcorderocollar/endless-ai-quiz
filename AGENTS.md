@@ -9,16 +9,15 @@ Some code still predates that decision; the roadmap issues track the migration.
 ## Commands
 
 - `npm run dev` starts the app.
-- `npm run validate` checks every question for schema, answer integrity, distractor shape, balance, and source grounding.
+- `npm run validate` checks every question for schema, unique ids, answer integrity, distractor shape, answer-length bias, and source grounding. A check that could not run (Wikipedia or a site was busy or slow) is the warning `unchecked`, not an error, but a live run that left any unchecked exits 1 ("validate INCOMPLETE") unless `--allow-unchecked`: re-run it.
 - `npm run validate:offline` skips live Wikipedia and URL checks.
 - `npm run typecheck` runs TypeScript.
 - `npm run lint` runs ESLint.
-- `npm run test` runs the unit tests (vitest).
+- `npm run test` runs the unit tests (vitest). It is fast and deterministic on purpose (about 4 s on a 12-core laptop): no test sends hundreds of mutations, boots the Next ESLint preset or needs a per-test timeout above 5 s. Drive a limiter or clock directly instead (see `spendAnswerQuota` in `convex/hardening.test.ts`); script behaviour is tested in-process through `main(argv)`, never by spawning the script.
 - `npm run test:e2e` runs the browser tests (Playwright). It builds the app and starts it on port 3210, so it needs no dev server running.
 - `npm run test:all` runs both suites.
 - `npm run build` builds the Next.js production app.
-- `npm run verify` runs validate, typecheck, lint, unit tests, build, and the browser suite.
-- `npm run rebalance` reports answer-slot balance; add `--write` only after reviewing the diff.
+- `npm run verify` runs validate, typecheck, lint, the app's typecheck and lint (`check:mobile`), unit tests, build, and the browser suite.
 - `npm run bundle:bank` regenerates `apps/mobile/assets/bank.json`, the bank baked into the APK. Like the web's `public/bank.json` it carries `version` and `generatedAt` and stores an `answerKey` and an encoded explanation instead of the plain answer (#105, `src/lib/questions/bankCodec.ts`). `npm run validate` fails when it drifts from `content/questions`, so a question change that does not reach the phone app fails the gate.
 - `npm run assets:grain` regenerates `apps/mobile/assets/images/grain.png`, the film grain baked into the APK. Rarely needed; it only changes if the noise parameters in `scripts/lib/grain.mts` do. The same script used to emit the blob sprite for the `AmbientBackground` backdrop; that is gone from both apps, see `docs/native-parity.md`.
 - `npm run assets:og` regenerates the link-preview card, `src/app/opengraph-image.png` (1200x630). Committed, not built; needs network for the Google Fonts. Only when the card's design changes.
@@ -26,13 +25,35 @@ Some code still predates that decision; the roadmap issues track the migration.
 - `npm run dupe:refresh` re-adjudicates every pair, ignoring the cache. Use after changing the definition or the pinned model.
 - `npm run dupe:score` scores the reporting threshold against the hand-labelled pairs in `data/dupe/labelled.json`.
 - `npm run dupe -- --offline` runs the embedding shortlist only, no network.
+- `npm run loadtest` measures what a signed-in player costs on the Convex free tier (#103). It signs throwaway `loadtest-…@example.invalid` accounts up on **dev only** (it refuses production and any deployment it does not know, with no flag to override), plays them through `answers:submitBatch` and the profile's queries, and deletes them. It is a few hundred calls at `--players 20`, not a stress test: keep it that small. `--analyze` reads a `convex logs --jsonl` capture and prints per-session calls and database I/O. The procedure, and what the dashboard still has to confirm, are in `docs/load-test.md`.
 - `npm run probe -- "Title" ...` inspects Wikipedia lead sections before authoring.
 - `npm run review` builds `review/review.html`, a self-contained page for human review of draft questions (search, filter, per-ID verdicts). It also shows a `near-duplicate` flag when `npm run dupe` has run, read from `data/dupe/pairs.json`. It stays offline and keyless: the flags are whatever dupe already decided, never a fresh model call.
 - `npm run review:serve` builds it and serves it at `http://localhost:8901/review.html`.
 - `npx convex dev` syncs the backend to your dev deployment (watch mode); `npm run dev` is the frontend.
-- `npx tsx scripts/publish.mts` syncs the validated bank to dev (`--prod` for prod).
+- `npx tsx scripts/publish.mts` syncs the validated bank to dev (`--prod` for prod, which asks you to type `prod`; `--yes` skips that for a script, `--force` lets `--prod` publish from a dirty tree, recorded as `<sha>-dirty`; dev only warns; `--check` is the read-only drift report). Details: `docs/deployment.md`.
 - `npm start` inside `apps/mobile` runs the Expo app (issue #18). Copy `apps/mobile/.env.example` to `.env` and set `EXPO_PUBLIC_CONVEX_URL` first. It needs no Android SDK: Expo Go runs the JS and EAS Build compiles in the cloud.
-- `npm run typecheck` inside `apps/mobile` checks the native app. The root `typecheck` skips it, and the root `test` picks up only its pure helpers.
+- `npm run check:mobile` runs the native app's `typecheck` and `lint` (`npm --prefix apps/mobile run …`). `verify` and CI run it; the root `typecheck` skips the app, and the root `test` picks up only its pure helpers. The app lint is the react-hooks rules, run by the root's ESLint (`apps/mobile/eslint.config.mjs`), because the app's TypeScript 7 has no JS API for typescript-eslint. Typecheck needs `npm ci --prefix apps/mobile`; `npm test` does not.
+
+## Scripts and content checks
+
+- The validator's checks are pure modules in `src/lib/content/checks/*.ts`. Each
+  takes questions (plus a fetched page or a `head` function where it needs the
+  network) and returns `Finding[]` (`src/lib/content/finding.ts`).
+  `scripts/lib/runChecks.mts` wires them to Wikipedia and the native bank file;
+  `validate` prints the result and `review` flags questions from the same
+  `Finding[]`. A new check goes in a new file there with a unit test, never into
+  `validate.mts`.
+- Every script exports `main(argv)` and runs it through `runMain` in
+  `scripts/lib/cli.mts`, so importing a script has no side effects and a test
+  can call it. Flags go through `parseCli` (`node:util` `parseArgs`, strict):
+  an unknown flag is a usage error, not a silent no-op. `scripts/lib/cli.mts`
+  is the only file under `scripts/` that reads `process.argv`.
+- `publish`, `seed`, `dupe`, `dupe:score` and `simulate` read `content/questions`
+  through `loadBankStrict` (`scripts/lib/content.mts`), which fails on a
+  malformed file with its message. `validate` and `review` read it leniently,
+  so they can report every file's errors as findings, and `bundle:bank` reads
+  it through `readPublishedBank`. A malformed JSON file still crashes
+  `validate` with a stack trace before its `schema` finding prints (#72).
 
 ## The native app (apps/mobile)
 
@@ -41,13 +62,20 @@ An Expo / React Native build of the same quiz, for issue #18. Read
 
 - **The quiz logic is imported, never copied.** `src/lib/quiz/*`,
   `src/lib/questions/*` and `src/lib/answers/outboxCore.ts` are reached through
-  the `@shared/*` alias, which is declared in both `apps/mobile/tsconfig.json` and
-  `metro.config.js`. If you add a file under one of those, the native app can
-  import it — do not fork it into `apps/mobile`. Storage is the only thing
+  the `@shared/*` alias, which is declared in `apps/mobile/tsconfig.json` (Expo's
+  Metro reads its `paths`; vitest has the twin in `vitest.config.ts`). If you add
+  a file under one of those, the native app can import it — do not fork it into
+  `apps/mobile`. Storage is the only thing
   reimplemented, because localStorage and AsyncStorage are different stores. The
   replay rules are shared rather than ported on purpose: `outboxCore.ts` owns
-  ordering, the cap, stop-at-first-failure and per-account attribution, and the
-  two adapters only decide where the list lives.
+  ordering, the cap, stop-at-first-failure and per-account attribution. Only the
+  app has an adapter now: the web is guest-only and has no outbox (#116), but the
+  core stays under `src/lib/answers` because the app reaches it from there.
+- **The Convex api is the generated one (#183).** The app calls
+  `api.answers.answer` and the rest from `@convex/_generated/api` (`@convex/*` in
+  the same tsconfig) and derives the result types it stores with
+  `FunctionReturnType` (`src/lib/apiTypes.ts`). Never declare a function
+  reference by hand: a server `returns` change must be an app type error.
 - **A release build bakes in its Convex URL.** `EXPO_PUBLIC_*` is inlined by
   Metro, so there is no runtime override: an APK pointed at the dev deployment
   is a public app reading disposable dev data. See `docs/deployment.md`.
@@ -83,8 +111,8 @@ project. Its reasoning lives in `docs/architecture.md`.
 - **Finishing.** Open a PR that says `Closes #<n>`. Its description has a
   **Validation** section with the evidence for every acceptance criterion, in
   order: command output, test names, screenshots or device notes, exactly as
-  **How to validate** asks. Run `npm run verify` (and
-  `npm --prefix apps/mobile run typecheck` when `apps/mobile` changed). Move the
+  **How to validate** asks. Run `npm run verify`
+  (it includes `npm run check:mobile`). Move the
   issue to `In review`, then to `Done` once merged.
 - **Unblocking.** After closing an issue, check what it blocked. Any issue whose
   blockers are now all closed moves from `Backlog` to `Ready`. When the last
@@ -98,7 +126,7 @@ project. Its reasoning lives in `docs/architecture.md`.
 
 ## Before you commit
 
-`npm run verify` is the gate: validate, typecheck, lint, unit tests, build, then
+`npm run verify` is the gate: validate, typecheck, lint, the app checks, unit tests, build, then
 the browser suite. Run it whole rather than the parts you remember, so nothing
 lands on `main` untested. A push to `main` deploys to production, so this is the
 only check between the two.
@@ -114,10 +142,13 @@ Keep the browser suite worth running:
 - Specs assert the shipped UI, so a change to markup is a change to the spec.
   The suite builds a production app itself and needs no dev server.
 - Specs must never depend on dev or prod Convex, or on `content/questions`.
-  They seed a local draw cache and cut the network on purpose, so the degraded
-  path is what runs on every pass. If a spec starts passing for the wrong
-  reason — for instance the real deployment answers a query — fix the fixture,
-  not the assertion.
+  They serve a seeded `/bank.json` (`seed()` in `e2e/fixtures.ts`, `DEFAULT_BANK`
+  unless a spec passes its own) and cut Convex off on purpose, so the guest path
+  with no backend is what runs on every pass. The one exception is the offline
+  spec that pins the build's own `/bank.json` (`questions: null`); nothing else
+  may play the real bank.
+  If a spec starts passing for the wrong reason — for instance the real
+  deployment answers a query — fix the fixture, not the assertion.
 - `manifest.shortcuts` and the worker's `ROUTES` must agree; the PWA spec fails
   if they drift, because a shortcut to an un-cached route 404s offline.
 - Bump `VERSION` in `public/sw.js` when the shell changes shape.
@@ -131,6 +162,8 @@ Keep the browser suite worth running:
 - A push to `main` ships the whole `convex/` directory to production, so a staged change
   in any function file rides along with the one you meant to push.
 - `content/questions/*.json` is the source of truth; Convex holds the published questions (one doc per questionId).
+- Grading reads `questionKeys`, a slim derived table (answer, category, difficulty, status) that `questions:sync` and `prune` keep in step (#239). It falls back to `questions` while a key is missing, so it is safe to deploy first; run `npx tsx scripts/publish.mts` on each deployment afterwards to fill it (`questions:keysDrift` reads the gap). Never write a question row without going through `sync`.
+- Backups and restore: `docs/backups.md`. Restore into dev only; never import into `moonlit-blackbird-812` without a written reason. Backup ZIPs hold user emails, so keep them under `/tmp`, never in the repo, and never as a plaintext artifact (the repo is public).
 - Never commit `.env.local` (`CONVEX_DEPLOYMENT`, `NEXT_PUBLIC_CONVEX_URL`) or any deploy key.
 
 ## Content rules
@@ -187,7 +220,62 @@ four reworded, so check both options before removing an id.
 
 - Keep the quiz loop simple: no timer, immediate feedback, Learn when a source exists.
 - Elo updates belong in shared quiz code so the UI and backend can reuse them.
-- Prototype progress is local only. Do not present it as an account, leaderboard, or shared result.
+- The web plays from the local bank (`PlayQuiz.tsx`): `playableBank` in
+  `src/lib/quiz/localDraw.ts` is the one place that removes the done list and
+  applies the filter. Everything read from `localStorage` (progress, filter,
+  list and count caches) is validated on read and resets to a safe value; do not
+  add a raw `JSON.parse(...) as T` read.
+- **One name per bank module (#177).** `src/lib/questions/bankClient.ts` is the
+  browser's bank: `loadBank()` fetches `/bank.json`, `loadedBank()` reads it
+  synchronously. `src/lib/content/` is the Node side: `readContentBank()` reads
+  `content/questions`, `bankBundle.ts` writes `bank.json`, `publishCheck.ts`
+  checks Convex against it. Nothing in `src/lib/questions`, `src/lib/web`,
+  `src/components`, `src/app` or `apps/mobile` may import `src/lib/content`, `fs`,
+  `path`, `child_process` or `node:*` (ESLint, plus a scan of `apps/mobile/src`
+  in `src/lib/quiz/lintBoundary.test.ts`). Every question the web plays carries
+  its answer, so a pick is graded with `grade(question, picked)` and never waits.
+- **No zod in the browser bundle (#71).** `src/lib/questions/schema.ts` (zod) is for
+  Node, Convex and tests. Anything the web, `src/lib/quiz` or the app bundles takes
+  `CATEGORIES` from `questions/categories.ts`, `sourceHref` / `sourceLabel` from
+  `questions/source.ts`, and checks a question row with `questions/rowCheck.ts`, a
+  hand-written twin of `questionSchema`. `src/lib/content/rowCheckParity.test.ts`
+  runs both over the whole bank and every field pushed past each bound, so a rule
+  changed in only one of them fails. ESLint refuses a value import of `schema` or
+  `zod` there (types are fine). Change a rule in `schema.ts` and in `rowCheck.ts` together.
+- **Security headers (#71).** `next.config.ts` sends the policy in
+  `src/lib/deploy/securityHeaders.ts`: a CSP that names no origin (the web is
+  guest-only and self-contained), no `unsafe-eval` in production, `frame-ancestors 'none'`,
+  `nosniff`, `Referrer-Policy`, `Permissions-Policy`. `e2e/security-headers.spec.ts`
+  checks the headers and that a full session raises no CSP violation. A new
+  third-party origin (analytics, an image host) must be added there on purpose;
+  a Vercel preview also allows the toolbar. See `docs/deployment.md`.
+- **The landing page (`/landing`).** The promotional page linked from outside. Its
+  words live in `src/lib/landing/copy.ts`; its numbers and sample questions come
+  from the bank at build time (`src/lib/landing/facts.ts`, computed in
+  `next.config.ts` and passed as the `LANDING_FACTS` env var, because pages may
+  not read files). Never write a count into the copy. It is guest-only and
+  self-hosted like the rest of the web, and it is not in the worker's `ROUTES`.
+- Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
+- `src/lib/quiz` is the pure shared core: no framework import and no browser
+  global (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`),
+  both enforced by ESLint and proven by `src/lib/quiz/lintBoundary.test.ts`.
+  The progress model (`src/lib/quiz/progress.ts`) and `sanitizeFilter` live
+  there, and so does the play session (#178): `src/lib/quiz/session.ts` is the
+  reducer for pick, reveal, Next and resume, with `random` and `now` passed in.
+  The web wires it in `src/lib/web/usePlaySession.ts` (seed, progress store,
+  `quizSession`); `src/components/Quiz.tsx` only lays out `OptionList`,
+  `Reveal`, `Masthead` and `useQuizKeyboard`. Buttons go through `Button` /
+  `ButtonLink` (`src/components/Button.tsx`), and the end-state screens through
+  `StatusFrame`. Web-only adapters (stores, caches, the play session) live in
+  `src/lib/web/`, and every localStorage read and write goes through
+  `src/lib/web/storage.ts` (`readJson(key, sanitize, fallback)`, `writeJson`,
+  `removeKeys`), which owns the window guard and the swallow-on-failure.
+- The web has no sign-in and no Convex client (#116). ESLint rejects a
+  `convex/react`, `convex/browser` or `_generated` import under `src/app` and
+  `src/components`, and `e2e/guest-only.spec.ts` fails on any request or socket
+  to Convex during a full session. A player who signed in on the web before is
+  told on the profile that the account lives in the app; their local progress
+  and old tokens are left in place.
 - Follow the invariants in `docs/architecture.md`: guests make zero Convex calls, the web never writes ranked state, nothing scans answer history during play, the server re-grades every pick, and feedback is local and instant.
 
 ## The installed app (PWA)
@@ -202,17 +290,30 @@ no native wrapper and no app-store build. Two rules keep it honest:
   parses as a bank, so offline plays the last good bank and a newer version
   lands on the next launch. Any other cached question set (a Convex draw, a
   page of questions) is a bug, not a feature.
+  The caches are bounded (#70). Cache-first applies only to `/_next/static/`
+  and `/icons/`: a `.json` or `.txt` anywhere else goes to the network, never
+  to a cache. Shell entries are keyed by pathname, so a query string or a
+  tracking parameter never adds one. The asset cache is pruned on `activate` to
+  the chunks the fresh shell references, and capped between activations.
+  `src/lib/pwa/sw.test.ts` runs the shipped `public/sw.js` in a `vm` sandbox, so
+  a change to the policy is a change to that test. `manifest.shortcuts` and
+  `ROUTES` are checked there as well as in the PWA spec.
 - **Bump `VERSION` in `public/sw.js` when the shell changes shape.** It is
   served from `public/`, so Next never fingerprints it and a deploy will not
   retire the old caches on its own. Anything added to `ROUTES` (which the
   manifest shortcuts point at) has to be reachable offline.
 
+Registration and the update checks (on `visibilitychange` and hourly) live in
+`src/lib/pwa/register.ts`. `beforeinstallprompt` is caught by an inline script
+in `layout.tsx` (`src/lib/pwa/earlyPrompt.ts`), because it can fire before
+hydration and fires once. The manual install copy depends on the browser
+(`detectInstallGuide` in `install.ts`).
+
 The install banner waits for ten answered questions and remembers a refusal.
 The profile always keeps a way in. `src/lib/pwa/install.ts` holds the platform
 branches and is unit-tested; `e2e/pwa.spec.ts` covers the wiring. Both e2e and
-the offline quiz run against a seeded local draw cache with Convex cut off, so
-they exercise the degraded path on every run instead of only when the network
-happens to be gone.
+the offline quiz run against a seeded bank with Convex cut off, so they exercise
+the guest path on every run instead of only when the network happens to be gone.
 
 <!-- convex-ai-start -->
 

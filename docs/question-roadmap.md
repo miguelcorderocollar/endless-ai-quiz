@@ -48,9 +48,8 @@ Deliberately deprioritized: pre-2000 history beyond the canon already covered
   shockwave and after), ~30% timeless foundations (transformers, scaling,
   classic ML), ~20% culture/memes/products, ~10% business/power. History
   stays capped — the app is about the field as it is now.
-- **Answer slots:** even A/B/C/D across the bank (validator enforces <40%
-  per slot; `npm run rebalance` reports drift — apply `--write` only after
-  reviewing the diff).
+- **Answer slots:** not curated. Options are shuffled for every presentation
+  (#54), so the slot stored in the file never reaches a player.
 - **Sources:** ≥90% verified (wikipedia + url). `none` stays rare; the
   explanation must then carry all teaching value.
 

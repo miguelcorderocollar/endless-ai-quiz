@@ -112,7 +112,8 @@ export function decodeRow(row: unknown): unknown {
  * on first read and then kept (#105). Decoding the whole bank up front costs
  * one hash per option and one base64 decode per row, which is a visible pause
  * on a phone without a JIT; a run only ever reads a handful of them. A row whose
- * key matches no option reads `answer` as "" and grades every pick wrong.
+ * key matches no option reads `answer` as "" and grades every pick wrong, so the
+ * shared draw (`hasDecodableAnswer`, `src/lib/quiz/core.ts`) never hands one out (#194).
  * Spreading or serialising the object reads the getters, so it still looks like
  * a plain question to every caller.
  */
