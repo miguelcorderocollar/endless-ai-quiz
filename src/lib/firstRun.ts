@@ -1,0 +1,34 @@
+/**
+ * First-visit state that is not progress: whether the one-time Elo explanation
+ * has been shown. Kept apart from `progress.ts` so a reset of progress does not
+ * bring the explanation back, and so storage trouble stays contained here.
+ */
+import { readItem, writeItem } from "./web/storage";
+
+const ELO_EXPLAINED_KEY = "endless-ai:elo-explained:v1";
+
+// Storage can be unavailable (private mode, blocked site data). The module
+// flag keeps the explanation to once per page load in that case, rather than
+// repeating it after every answer.
+let eloExplainedInMemory = false;
+
+export function hasSeenEloExplained(): boolean {
+  if (eloExplainedInMemory) return true;
+  return readItem(ELO_EXPLAINED_KEY) === "1";
+}
+
+export function markEloExplained(): void {
+  eloExplainedInMemory = true;
+  // The in-memory flag above still holds for this page load if storage throws.
+  writeItem(ELO_EXPLAINED_KEY, "1");
+}
+
+/** "1,035": fixed locale so the server and client render the same text. */
+export function formatCount(count: number): string {
+  return count.toLocaleString("en-US");
+}
+
+/** Signed Elo change for display: "+12", "\u221218" (a real minus sign). Zero is not shown. */
+export function formatDelta(delta: number): string {
+  return delta < 0 ? `\u2212${Math.abs(delta)}` : `+${delta}`;
+}

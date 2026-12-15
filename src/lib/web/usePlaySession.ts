@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from "react";
 
 import type { Question } from "../questions/schema";
 import { presentOptions } from "../quiz/core";
@@ -18,7 +18,11 @@ import {
   subscribeProgress,
   updateProgress,
 } from "../progress";
+import { hasSeenEloExplained, markEloExplained } from "../firstRun";
 import { quizSession } from "./session";
+
+/** The Elo change of the answer on screen, and whether this reveal explains what Elo is. */
+export type EloChange = { delta: number; explain: boolean };
 
 /** Session storage, or null where it is blocked: the order then holds per render path only. */
 function sessionStore() {
@@ -83,13 +87,22 @@ export function usePlaySession({
   const { current, seed } = state;
   const shown = useMemo(() => presentOptions(current, seed).options, [current, seed]);
 
+  // Local to the reveal on screen: a restored or later reveal shows neither.
+  const [eloChange, setEloChange] = useState<EloChange | null>(null);
+
   const answer = useCallback(
     (option: string) => {
       // Graded on the device (#91): the verdict renders in the same tick as the
       // click, with no request and no "checking" state. Local only: the web is
       // guest-only and sends no answer anywhere (#116).
-      const updated = progressAfter(state, option, readProgress(), Date.now());
+      const before = readProgress();
+      const updated = progressAfter(state, option, before, Date.now());
       if (updated === null) return;
+      // Explained once, to someone who has not played yet. A player who already
+      // has answers (before this shipped, or on a returning device) has met Elo.
+      const explain = before.answered === 0 && !hasSeenEloExplained();
+      if (explain) markEloExplained();
+      setEloChange({ delta: updated.rating - before.rating, explain });
       dispatch({ type: "answer", option });
       updateProgress(updated);
     },
@@ -97,8 +110,9 @@ export function usePlaySession({
   );
 
   const next = useCallback(() => {
+    setEloChange(null);
     dispatch({ type: "next", bank, categories, rating: progress.rating, random: Math.random });
   }, [bank, categories, progress.rating]);
 
-  return { state, shown, correct: pickedCorrect(state), progress, answer, next };
+  return { state, shown, correct: pickedCorrect(state), progress, eloChange, answer, next };
 }

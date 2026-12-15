@@ -23,7 +23,8 @@ export function siteOrigin(env: Record<string, string | undefined>): URL {
 export function landingMetadata(): Metadata {
   const description = landingDescription(landingFacts());
   return {
-    title: LANDING_TITLE,
+    // Absolute: the root layout's title template would add the brand a second time.
+    title: { absolute: LANDING_TITLE },
     description,
     alternates: { canonical: "/landing" },
     openGraph: {

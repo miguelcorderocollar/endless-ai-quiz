@@ -2,16 +2,50 @@ import type { Metadata, Viewport } from "next";
 
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { EARLY_PROMPT_SCRIPT } from "@/lib/pwa/earlyPrompt";
+import { PRODUCTION_HOST } from "@/lib/site";
 import { FONT_VARIABLES } from "./fonts";
 import "./globals.css";
 
 /** Dev-only branding (#28): automatic via NODE_ENV, zero prod effect. */
 const isDev = process.env.NODE_ENV === "development";
 
+/** The deployment's own origin, so link-preview image URLs are absolute and a
+ * preview deployment's card points at its own image, not production's. */
+function siteUrl(): string {
+  const { VERCEL_ENV, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_URL, PORT } = process.env;
+  if (VERCEL_ENV === "production") {
+    return `https://${VERCEL_PROJECT_PRODUCTION_URL ?? PRODUCTION_HOST}`;
+  }
+  if (VERCEL_URL) return `https://${VERCEL_URL}`;
+  return `http://localhost:${PORT ?? 3000}`;
+}
+
+const SITE_NAME = "Endless AI";
+const HOME_TITLE = "Endless AI: an endless quiz about AI";
+const DESCRIPTION =
+  "An endless general knowledge quiz about AI. Four options, no timer, no sign-up. Keep going until you quit.";
+const devPrefix = isDev ? "[dev] \u{1F477} " : "";
+
 export const metadata: Metadata = {
-  title: isDev ? "[dev] 👷 Endless AI" : "Endless AI",
-  description:
-    "An endless general knowledge quiz about AI. Four options, no timer, keep going until you quit.",
+  metadataBase: new URL(siteUrl()),
+  // Each route sets its own `title` and the template adds the brand, so a tab,
+  // a bookmark and a shared link all say which screen they are.
+  title: { default: `${devPrefix}${HOME_TITLE}`, template: `${devPrefix}%s | ${SITE_NAME}` },
+  description: DESCRIPTION,
+  // The card a shared link unfurls into. The image comes from the
+  // `opengraph-image` and `twitter-image` files next to this one.
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: HOME_TITLE,
+    description: DESCRIPTION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: HOME_TITLE,
+    description: DESCRIPTION,
+  },
   icons: {
     icon: [{ url: isDev ? "/icon-dev.svg" : "/icon.svg", type: "image/svg+xml" }],
     apple: "/icons/apple-touch-icon.png",

@@ -1,0 +1,1 @@
+Endless AI: an endless quiz about AI. A sample question with four options, and the answer revealed. No login, no timer.

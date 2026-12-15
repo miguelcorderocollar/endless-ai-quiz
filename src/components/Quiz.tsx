@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { sourceHref } from "@/lib/questions/source";
 import type { Question } from "@/lib/questions/schema";
 import { usePlaySession } from "@/lib/web/usePlaySession";
+import { FirstRunIntro } from "./FirstRunIntro";
 import { InstallBanner } from "./InstallPrompt";
 import { Masthead } from "./Masthead";
 import { OptionList } from "./OptionList";
@@ -35,7 +36,7 @@ export function Quiz({
   /** Clears a spent filter and plays the whole bank (#68). */
   onPlayEverything: () => void;
 }) {
-  const { state, shown, correct, progress, answer, next } = usePlaySession({
+  const { state, shown, correct, progress, eloChange, answer, next } = usePlaySession({
     bank,
     initial,
     categories,
@@ -73,6 +74,7 @@ export function Quiz({
         />
       ) : (
         <main className="flex flex-1 flex-col pt-4">
+          {progress.answered === 0 ? <FirstRunIntro /> : null}
           <div key={current.id} className="stagger pt-3">
             <h1 className="mt-3 font-display text-[1.75rem] leading-[1.25] text-balance sm:text-4xl">
               {current.text}
@@ -93,6 +95,7 @@ export function Quiz({
               key={`reveal-${current.id}`}
               question={current}
               correct={correct}
+              eloChange={eloChange}
               onNext={next}
               nextRef={nextRef}
             />
