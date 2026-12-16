@@ -98,7 +98,7 @@ export function WhereProgressLives() {
           ,{" "}
           <Link
             href={APP_COMING_SOON_HREF}
-            className="text-paper underline decoration-ink-line underline-offset-4 transition-colors hover:text-signal"
+            className="hit text-paper underline decoration-ink-line underline-offset-4 transition-colors hover:text-signal"
           >
             coming soon
           </Link>
