@@ -274,6 +274,13 @@ four reworded, so check both options before removing an id.
   is a new field there, a row in `SettingsSection.tsx`, and a line in the
   privacy notice and `e2e/privacy.spec.ts`.
 - Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
+- **"Get the app" (#117).** The profile always notes that progress lives in this
+  browser and rank in the app ("coming soon", linking to `/landing#apps`). The
+  dismissible "Get the app" card (after ten answers, beside the install row)
+  shows only when `GET_THE_APP.url` (`src/lib/web/getTheApp.ts`) is a real https
+  store listing; it is `null` until the Play listing exists (#132), and then the
+  card renders nothing and keeps no dismiss state. Never point it at an APK or
+  a dead link.
 - `src/lib/quiz` is the pure shared core: no framework import and no browser
   global (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`),
   both enforced by ESLint and proven by `src/lib/quiz/lintBoundary.test.ts`.
