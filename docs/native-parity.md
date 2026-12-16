@@ -183,6 +183,14 @@ Each of these was a real gap. What follows is what replaced it, because the
    holding a phone, which is the honest state of a React Native app without
    adding a second test environment. Worth fixing with `detox` or Maestro if the
    app keeps growing.
+4. **The phone-first scale and reveal layout (#148).** The web reads its type,
+   spacing and tap-target sizes from `src/lib/design/tokens.ts`, steps the
+   question down by length (`questionStep`), makes long options dense
+   (`optionDensity`), pins Next to the bottom of the screen and has an
+   "Explanations" setting (`src/lib/quiz/settings.ts`). The app still types its
+   own sizes per screen and has none of the rest. The module is pure and
+   reachable as `@shared/lib/design/tokens`; the reasoning is in
+   `docs/design/phone-scale.md`.
 
 ## What is at parity
 
