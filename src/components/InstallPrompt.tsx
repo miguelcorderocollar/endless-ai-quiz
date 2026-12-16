@@ -57,7 +57,7 @@ function InstallActions({ state }: { state: InstallState }) {
 /** The manual route for this browser; each one is what that browser really shows. */
 function InstallSteps({ guide }: { guide: InstallGuide }) {
   const hint = (children: React.ReactNode) => (
-    <p className="min-w-0 text-sm leading-relaxed text-muted">{children}</p>
+    <p className="min-w-0 text-body-sm text-muted">{children}</p>
   );
   switch (guide) {
     case "ios":
@@ -117,7 +117,7 @@ export function InstallBanner() {
   }
 
   return (
-    <div className="rise mt-10 border-t border-ink-line pt-4">
+    <div className="rise mt-8 border-t border-ink-line pt-4">
       {/*
         Stacked on a phone, side by side from `sm`. The manual route is a whole
         sentence ("Open the browser menu and choose Install app."), so beside
@@ -125,7 +125,7 @@ export function InstallBanner() {
         word per line. Both parts shrink (`min-w-0`), none is a fixed column.
       */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-        <p className="text-sm leading-relaxed text-muted sm:flex-1">
+        <p className="text-body-sm text-muted sm:flex-1">
           Put it on your home screen. It opens fullscreen and works offline.
         </p>
         <div className="flex items-start justify-between gap-3 sm:max-w-xs sm:shrink-0 sm:items-center">
@@ -134,7 +134,7 @@ export function InstallBanner() {
             type="button"
             onClick={dismissInstall}
             aria-label="dismiss install prompt"
-            className="label cursor-pointer text-muted transition-colors hover:text-fail"
+            className="label hit cursor-pointer text-muted transition-colors hover:text-fail"
           >
             ×
           </button>
@@ -152,7 +152,7 @@ export function InstallRow() {
     <div className="mt-8 border-t border-ink-line pt-6">
       <p className="label text-muted">app</p>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <p className="max-w-xs text-sm leading-relaxed text-muted">
+        <p className="max-w-xs text-body-sm text-muted">
           Launch from your home screen: fullscreen, no browser chrome, and the
           quiz keeps working without a connection.
         </p>

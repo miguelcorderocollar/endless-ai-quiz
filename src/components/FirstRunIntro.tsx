@@ -12,10 +12,10 @@ export function FirstRunIntro({ ghost = false }: { ghost?: boolean }) {
     // `ghost` is the invisible copy the loading frame uses to hold the intro's
     // height; only the real one is addressable.
     <div
-      className="mt-2 mb-1 border-l-2 border-signal pl-4"
+      className="mb-5 border-l-2 border-signal pl-4"
       data-testid={ghost ? undefined : "first-run-intro"}
     >
-      <p className="text-[0.95rem] leading-snug text-paper">
+      <p className="text-body text-paper">
         An endless quiz about AI. Four options, no timer, no sign-up.
       </p>
       {BANK_SIZE !== null ? (

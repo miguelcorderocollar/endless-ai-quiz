@@ -21,6 +21,7 @@ Some code still predates that decision; the roadmap issues track the migration.
 - `npm run bundle:bank` regenerates `apps/mobile/assets/bank.json`, the bank baked into the APK. Like the web's `public/bank.json` it carries `version` and `generatedAt` and stores an `answerKey` and an encoded explanation instead of the plain answer (#105, `src/lib/questions/bankCodec.ts`). `npm run validate` fails when it drifts from `content/questions`, so a question change that does not reach the phone app fails the gate.
 - `npm run assets:grain` regenerates `apps/mobile/assets/images/grain.png`, the film grain baked into the APK. Rarely needed; it only changes if the noise parameters in `scripts/lib/grain.mts` do. The same script used to emit the blob sprite for the `AmbientBackground` backdrop; that is gone from both apps, see `docs/native-parity.md`.
 - `npm run assets:og` regenerates the link-preview card, `src/app/opengraph-image.png` (1200x630). Committed, not built; needs network for the Google Fonts. Only when the card's design changes.
+- `npm run audit:phone` measures and screenshots the quiz, the reveal, the profile and the categories at the common phone sizes, whole and at browser-tab height, with the bank's longest real questions (#148). It drives a running production build (`npx next start -p 3261`): `-- --tag before|after` captures, `-- --compose` pairs them into `docs/screenshots/148/`. Local only, never in `verify`. See `docs/design/phone-scale.md`.
 - `npm run dupe` finds near-duplicate questions (embeddings + Jev, issue #38). Needs `OPENROUTER_API_KEY` in `.env`. Costs ~$0.005 for the current bank and re-runs are free from the verdict cache. Writes `data/dupe/report.md`. Local only, never in CI.
 - `npm run dupe:refresh` re-adjudicates every pair, ignoring the cache. Use after changing the definition or the pinned model.
 - `npm run dupe:score` scores the reporting threshold against the hand-labelled pairs in `data/dupe/labelled.json`.
@@ -255,6 +256,23 @@ four reworded, so check both options before removing an id.
   `next.config.ts` and passed as the `LANDING_FACTS` env var, because pages may
   not read files). Never write a count into the copy. It is guest-only and
   self-hosted like the rest of the web, and it is not in the worker's `ROUTES`.
+- **Sizes come from the scale (#148).** `src/lib/design/tokens.ts` holds the
+  type steps, the named distances and the 44 px touch target; `@theme` in
+  `src/app/globals.css` declares the same values and `tokens.test.ts` fails when
+  they differ, so change both together. Use `text-body`, `text-option`,
+  `text-title` and the rest, never `text-[…rem]` or a bare Tailwind size, outside
+  the landing page. Anything tappable is 44 px each way: a button's own box, or
+  `hit` around something drawn smaller. The question's size is
+  `questionStep(text.length)` and the options' `optionDensity(options)`, pure
+  functions of length, never a measurement of the screen. After a pick, Next and
+  the verdict live in the bar pinned to the bottom of the screen (`Reveal.tsx`),
+  and `e2e/phone-fit.spec.ts` fails if a question at every length cap pushes
+  Next off any common phone size. The reasoning and the measurements are in
+  `docs/design/phone-scale.md`.
+- **Settings (#148).** `src/lib/quiz/settings.ts` is the model and sanitizer,
+  `src/lib/web/settings.ts` the store (`endless-ai:settings:v1`). A new setting
+  is a new field there, a row in `SettingsSection.tsx`, and a line in the
+  privacy notice and `e2e/privacy.spec.ts`.
 - Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
 - **"Get the app" (#117).** The profile always notes that progress lives in this
   browser and rank in the app ("coming soon", linking to `/landing#apps`). The

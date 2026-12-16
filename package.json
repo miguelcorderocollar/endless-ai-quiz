@@ -30,7 +30,8 @@
     "assets:grain": "tsx scripts/grain.mts",
     "simulate": "tsx scripts/simulate-elo.mts",
     "loadtest": "tsx scripts/loadtest.mts",
-    "assets:og": "tsx scripts/og-image.mts"
+    "assets:og": "tsx scripts/og-image.mts",
+    "audit:phone": "tsx scripts/phone-audit.mts"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",

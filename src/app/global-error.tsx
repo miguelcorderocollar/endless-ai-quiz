@@ -29,8 +29,8 @@ export default function GlobalError({
     <html lang="en" className={FONT_VARIABLES}>
       <body className="min-h-dvh antialiased">
         <div className="frame-x frame-t frame-b relative z-2 mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
-          <header className="flex items-center border-b border-ink-line py-5">
-            <span className="font-display text-2xl tracking-tight">
+          <header className="flex h-masthead shrink-0 items-center border-b border-ink-line sm:h-16">
+            <span className="font-display text-brand sm:text-brand-wide">
               Endless <span className="text-signal">AI</span>
             </span>
           </header>

@@ -54,7 +54,7 @@
  * close and simply repopulates.
  */
 
-const VERSION = "v6";
+const VERSION = "v7";
 const SHELL_CACHE = `endless-ai:shell:${VERSION}`;
 const ASSET_CACHE = `endless-ai:assets:${VERSION}`;
 const CURRENT_CACHES = [SHELL_CACHE, ASSET_CACHE];

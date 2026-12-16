@@ -20,6 +20,7 @@ const BANK: SeedQuestion[] = Array.from({ length: 12 }, (_, i) => ({
 const LOCAL_KEYS = {
   "endless-ai:progress:v1": /your progress/,
   "endless-ai:filter:v1": /categories you picked/,
+  "endless-ai:settings:v1": /whether explanations are shown after each answer/,
   "endless-ai:bank-list:v1": /copy of the question list/,
   "endless-ai:install-dismissed:v1": /dismissed the install banner/,
   "endless-ai:elo-explained:v1": /explanation of the Elo rating has been shown/,
@@ -52,6 +53,9 @@ test("a session stores only what the privacy notice lists, and sets no cookie", 
   await expectPlaying(page);
   await page.goto("/profile");
   await expect(page.getByText(/10 answered/)).toBeVisible();
+  // Changing a setting is what writes it; put it back so the session ends as it began.
+  await page.getByRole("switch", { name: /Explanations/ }).click();
+  await page.getByRole("switch", { name: /Explanations/ }).click();
 
   const readKeys = () =>
     page.evaluate(() => ({

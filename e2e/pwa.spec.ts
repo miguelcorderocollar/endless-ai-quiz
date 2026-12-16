@@ -114,8 +114,8 @@ test.describe("pwa", () => {
     const state = await page.evaluate(async () => {
       const registration = await navigator.serviceWorker.getRegistration();
       const names = await caches.keys();
-      const shell = await caches.open("endless-ai:shell:v6");
-      const assets = await caches.open("endless-ai:assets:v6");
+      const shell = await caches.open("endless-ai:shell:v7");
+      const assets = await caches.open("endless-ai:assets:v7");
       return {
         active: registration?.active?.state ?? null,
         names: names.sort(),
@@ -125,7 +125,7 @@ test.describe("pwa", () => {
     });
 
     expect(state.active).toBe("activated");
-    expect(state.names).toEqual(["endless-ai:assets:v6", "endless-ai:shell:v6"]);
+    expect(state.names).toEqual(["endless-ai:assets:v7", "endless-ai:shell:v7"]);
     expect(state.shell).toEqual(
       expect.arrayContaining(["/", "/categories", "/profile", "/manifest.webmanifest"]),
     );
@@ -142,7 +142,7 @@ test.describe("pwa", () => {
     await page.goto("/?utm_source=again");
 
     const keys = await page.evaluate(async () => {
-      const shell = await caches.open("endless-ai:shell:v6");
+      const shell = await caches.open("endless-ai:shell:v7");
       return (await shell.keys()).map((r) => new URL(r.url).pathname + new URL(r.url).search);
     });
 
@@ -164,11 +164,11 @@ test.describe("pwa", () => {
       return out;
     });
 
-    for (const path of cached["endless-ai:assets:v6"] ?? []) {
+    for (const path of cached["endless-ai:assets:v7"] ?? []) {
       expect(path.startsWith("/_next/static/") || path.startsWith("/icons/"), path).toBe(true);
     }
     // The shell cache is the routes, the manifest and the bank: the one `.json` it may hold.
-    expect((cached["endless-ai:shell:v6"] ?? []).filter((p) => /\.(json|txt)$/.test(p))).toEqual([
+    expect((cached["endless-ai:shell:v7"] ?? []).filter((p) => /\.(json|txt)$/.test(p))).toEqual([
       "/bank.json",
     ]);
   });

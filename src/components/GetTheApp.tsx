@@ -65,7 +65,7 @@ function AppCard({ answered }: { answered: number }) {
           ×
         </button>
       </div>
-      <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
+      <p className="mt-3 max-w-sm text-body-sm text-muted">
         Your rating here counts in this browser only. The Android and iOS apps
         add an account and ranked play, so it follows you.
       </p>
@@ -89,7 +89,7 @@ function AppCard({ answered }: { answered: number }) {
  */
 export function WhereProgressLives() {
   return (
-    <p role="note" className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+    <p role="note" className="mt-4 max-w-sm text-body-sm text-muted">
       Your progress lives in this browser. Rank lives in the app
       {isAppAvailable() ? (
         "."
@@ -98,7 +98,7 @@ export function WhereProgressLives() {
           ,{" "}
           <Link
             href={APP_COMING_SOON_HREF}
-            className="text-paper underline decoration-ink-line underline-offset-4 transition-colors hover:text-signal"
+            className="hit text-paper underline decoration-ink-line underline-offset-4 transition-colors hover:text-signal"
           >
             coming soon
           </Link>

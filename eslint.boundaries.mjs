@@ -103,7 +103,10 @@ export const quizBoundaryConfig = {
   // It also touches no browser global (#175): storage and the DOM belong to
   // the web adapters in `src/lib/web/`, and none of them exist on a phone or
   // in a Convex function.
-  files: ["src/lib/quiz/**/*.{ts,tsx}"],
+  //
+  // `src/lib/design/**` is the same kind of code (#148): the type and spacing
+  // tokens both apps read, values and pure functions only.
+  files: ["src/lib/quiz/**/*.{ts,tsx}", "src/lib/design/**/*.{ts,tsx}"],
   rules: {
     "no-restricted-globals": [
       "error",
@@ -121,7 +124,7 @@ export const convexBoundaryConfig = {
   // The rest of `src/lib` (answers, pwa, content, ...). The trees above carry
   // `noConvexClient` themselves.
   files: ["src/lib/**/*.{ts,tsx}"],
-  ignores: ["src/lib/quiz/**", "src/lib/web/**", "src/lib/questions/**"],
+  ignores: ["src/lib/quiz/**", "src/lib/design/**", "src/lib/web/**", "src/lib/questions/**"],
   rules: {
     "no-restricted-imports": ["error", { patterns: [noConvexClient] }],
   },

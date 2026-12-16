@@ -21,9 +21,9 @@ export function UpdatePrompt() {
   if (!update.ready) return null;
 
   return (
-    <div className="rise mt-10 border-t border-ink-line pt-4">
+    <div className="rise mt-8 border-t border-ink-line pt-4">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm leading-relaxed text-muted">
+        <p className="text-body-sm text-muted">
           A new version is ready. It takes over on reload.
         </p>
         <Button size="md" onClick={applyUpdate} className="shrink-0">
