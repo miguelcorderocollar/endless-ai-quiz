@@ -50,3 +50,7 @@ experiments/
 /run*.json
 /logs*.jsonl
 /data/loadtest/
+
+# raw screenshots and measurements from `npm run audit:phone` (#148); the
+# side-by-side images it composes live in docs/screenshots/
+.phone-audit/

@@ -17,6 +17,7 @@ import type { Question } from "@/lib/questions/schema";
 import { loadBank } from "@/lib/questions/bankClient";
 import { DoneList } from "@/components/DoneList";
 import { InstallRow } from "@/components/InstallPrompt";
+import { SettingsSection } from "@/components/SettingsSection";
 import { DoneListSkeleton, Shell } from "@/components/Skeletons";
 
 /**
@@ -70,12 +71,12 @@ export default function ProfilePage() {
     <Shell showElo={false}>
       <main className="flex flex-1 flex-col pt-6">
         <p className="label text-muted">profile</p>
-        <h1 className="mt-3 font-display text-3xl">Playing as guest</h1>
-        <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+        <h1 className="mt-2 font-display text-title">Playing as guest</h1>
+        <p className="mt-3 max-w-sm text-body-sm text-muted">
           Your Elo and done list live on this device only.
         </p>
         {hadAccount ? (
-          <p role="note" className="mt-4 max-w-sm text-sm leading-relaxed text-paper">
+          <p role="note" className="mt-3 max-w-sm text-body-sm text-paper">
             Your account lives in the app now. Everything it recorded is kept
             there; this browser keeps playing as a guest.
           </p>
@@ -83,7 +84,7 @@ export default function ProfilePage() {
 
         <div className="mt-8 border-t border-ink-line pt-6">
           <p className="label text-muted">elo rating</p>
-          <p className="mt-2 font-display text-7xl leading-none tracking-tight">
+          <p className="mt-2 font-display text-stat sm:text-stat-wide">
             {displayRating(progress.rating)}
           </p>
           <p className="label mt-4 text-muted">
@@ -109,14 +110,16 @@ export default function ProfilePage() {
           )}
         </div>
 
-        <Link href="/privacy" className="label mt-8 w-fit text-muted hover:text-signal">
+        <SettingsSection />
+
+        <Link href="/privacy" className="label hit mt-8 w-fit text-muted hover:text-signal">
           privacy notice
         </Link>
         <InstallRow />
 
         <Link
           href="/"
-          className="label mt-10 w-fit cursor-pointer text-muted transition-colors hover:text-signal"
+          className="label hit mt-10 w-fit cursor-pointer text-muted transition-colors hover:text-signal"
         >
           ← keep playing
         </Link>

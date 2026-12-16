@@ -58,7 +58,7 @@ export function Popup({
             ×
           </Button>
         </div>
-        <h2 className="mt-2 font-display text-2xl">{title}</h2>
+        <h2 className="mt-2 font-display text-heading">{title}</h2>
         <div className="mt-5">{children}</div>
       </div>
     </div>

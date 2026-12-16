@@ -57,7 +57,7 @@ function InstallActions({ state }: { state: InstallState }) {
 /** The manual route for this browser; each one is what that browser really shows. */
 function InstallSteps({ guide }: { guide: InstallGuide }) {
   const hint = (children: React.ReactNode) => (
-    <p className="text-sm leading-relaxed text-muted">{children}</p>
+    <p className="text-body-sm text-muted">{children}</p>
   );
   switch (guide) {
     case "ios":
@@ -117,18 +117,18 @@ export function InstallBanner() {
   }
 
   return (
-    <div className="rise mt-10 border-t border-ink-line pt-4">
+    <div className="rise mt-8 border-t border-ink-line pt-4">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm leading-relaxed text-muted">
+        <p className="text-body-sm text-muted">
           Put it on your home screen. It opens fullscreen and works offline.
         </p>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-5">
           <InstallActions state={state} />
           <button
             type="button"
             onClick={dismissInstall}
             aria-label="dismiss install prompt"
-            className="label cursor-pointer text-muted transition-colors hover:text-fail"
+            className="label hit cursor-pointer text-muted transition-colors hover:text-fail"
           >
             ×
           </button>
@@ -146,7 +146,7 @@ export function InstallRow() {
     <div className="mt-8 border-t border-ink-line pt-6">
       <p className="label text-muted">app</p>
       <div className="mt-3 flex items-center justify-between gap-4">
-        <p className="max-w-xs text-sm leading-relaxed text-muted">
+        <p className="max-w-xs text-body-sm text-muted">
           Launch from your home screen: fullscreen, no browser chrome, and the
           quiz keeps working without a connection.
         </p>

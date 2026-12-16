@@ -13,6 +13,66 @@
   --font-display: var(--font-instrument), Georgia, serif;
   --font-sans: var(--font-plex-sans), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /*
+   * The phone-first scale (#148). These mirror src/lib/design/tokens.ts, and
+   * tokens.test.ts fails when a value here differs from it. Sizes are rem
+   * (px / 16) so they follow the browser's text-size setting.
+   */
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-label--letter-spacing: 0.12em;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+  --text-option: 1rem;
+  --text-option--line-height: 1.5rem;
+  --text-option-dense: 0.875rem;
+  --text-option-dense--line-height: 1.25rem;
+  --text-brand: 1.375rem;
+  --text-brand--line-height: 1.75rem;
+  --text-brand--letter-spacing: -0.02em;
+  --text-brand-wide: 1.5rem;
+  --text-brand-wide--line-height: 2rem;
+  --text-brand-wide--letter-spacing: -0.02em;
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.75rem;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.125rem;
+  --text-question-lg: 1.75rem;
+  --text-question-lg--line-height: 2.125rem;
+  --text-question-md: 1.5rem;
+  --text-question-md--line-height: 1.875rem;
+  --text-question-sm: 1.3125rem;
+  --text-question-sm--line-height: 1.6875rem;
+  --text-question-wide-lg: 2.25rem;
+  --text-question-wide-lg--line-height: 2.75rem;
+  --text-question-wide-md: 1.875rem;
+  --text-question-wide-md--line-height: 2.375rem;
+  --text-question-wide-sm: 1.625rem;
+  --text-question-wide-sm--line-height: 2.0625rem;
+  --text-stat: 3.5rem;
+  --text-stat--line-height: 3.5rem;
+  --text-stat--letter-spacing: -0.025em;
+  --text-stat-wide: 4.5rem;
+  --text-stat-wide--line-height: 4.5rem;
+  --text-stat-wide--letter-spacing: -0.025em;
+
+  --spacing-gutter: 1.25rem;
+  --spacing-gutter-narrow: 1rem;
+  --spacing-target: 2.75rem;
+  --spacing-masthead: 3rem;
+}
+
+/* The side padding of every screen: 20 px, 16 px on a 320 px phone. */
+:root {
+  --gutter: var(--spacing-gutter);
+}
+@media (max-width: 359px) {
+  :root {
+    --gutter: var(--spacing-gutter-narrow);
+  }
 }
 
 html {
@@ -39,9 +99,28 @@ body::after {
 
 @utility label {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.16em;
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--text-label--letter-spacing);
   text-transform: uppercase;
+}
+
+/*
+ * A 44 px touch target around something drawn smaller (an icon, a text link),
+ * without changing its size or the layout around it. The area is a centred
+ * `::after`, so neighbours need at least the gap that keeps two areas apart.
+ */
+@utility hit {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--spacing-target));
+    height: max(100%, var(--spacing-target));
+    transform: translate(-50%, -50%);
+  }
 }
 
 /*
@@ -56,8 +135,40 @@ body::after {
 }
 
 @utility frame-x {
-  padding-left: max(1.25rem, env(safe-area-inset-left));
-  padding-right: max(1.25rem, env(safe-area-inset-right));
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+
+/* Runs a child of a `frame-x` box out to the screen edges, padding its content back in. */
+@utility bleed-x {
+  margin-left: calc(-1 * max(var(--gutter), env(safe-area-inset-left)));
+  margin-right: calc(-1 * max(var(--gutter), env(safe-area-inset-right)));
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+
+/*
+ * Text that scrolls under the action bar fades out instead of being cut
+ * mid-line, which also says there is more below. Over the page background the
+ * fade is invisible.
+ */
+@utility fade-above {
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 1.5rem;
+    margin-bottom: 1px;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--color-ink), transparent);
+  }
+}
+
+/* The quiz ends in the action bar, which sits on the home indicator itself. */
+@utility frame-b-bar {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 @utility frame-b {
@@ -88,6 +199,24 @@ body::after {
 .stagger > *:nth-child(4) { animation-delay: 0.18s; }
 .stagger > *:nth-child(5) { animation-delay: 0.23s; }
 .stagger > *:nth-child(6) { animation-delay: 0.28s; }
+
+/*
+ * The action bar appears at the bottom of the screen the moment an option is
+ * tapped, which can be right under the finger. It takes no tap for a quarter
+ * of a second, so a double tap on an option cannot also press Next.
+ */
+@keyframes arm {
+  from {
+    pointer-events: none;
+  }
+  to {
+    pointer-events: auto;
+  }
+}
+
+.arm {
+  animation: arm 0.25s step-end both;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .rise,

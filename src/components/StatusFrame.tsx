@@ -24,9 +24,9 @@ export function StatusFrame({
   return (
     <main className={`flex flex-1 flex-col ${className}`}>
       <p className="label text-muted">{kicker}</p>
-      <h1 className="mt-3 font-display text-3xl">{title}</h1>
+      <h1 className="mt-3 font-display text-title">{title}</h1>
       {body ? (
-        <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">{body}</p>
+        <p className="mt-4 max-w-sm text-body-sm text-muted">{body}</p>
       ) : null}
       {action}
     </main>

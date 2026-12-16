@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { displayRating } from "../lib/quiz/elo";
 import { useSyncExternalStore } from "react";
 
 import {
@@ -9,8 +7,8 @@ import {
   getProgressSnapshot,
   subscribeProgress,
 } from "@/lib/progress";
-import { ButtonLink } from "./Button";
 import { FirstRunIntro } from "./FirstRunIntro";
+import { Masthead } from "./Masthead";
 import { UpdatePrompt } from "./UpdatePrompt";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
@@ -47,45 +45,7 @@ export function Shell({
   );
   return (
     <div className="frame-x frame-t frame-b mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
-      <header className="flex items-center justify-between border-b border-ink-line py-5">
-        <span className="font-display text-2xl tracking-tight">
-          <Link href="/" aria-label="back to the game">
-            Endless <span className="text-signal">AI</span>
-          </Link>
-        </span>
-        <div className="flex items-center gap-5">
-          {showElo ? (
-            <div className="flex items-center gap-5">
-            <span className="label text-muted">
-              elo <span className="ml-1.5 font-mono text-sm text-paper">{displayRating(progress.rating)}</span>
-            </span>
-            <ButtonLink href="/categories" variant="secondary">
-              cats
-            </ButtonLink>
-            <Link
-              href="/profile"
-              aria-label="profile and settings"
-              className="text-muted transition-colors hover:text-signal"
-            >
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-              </svg>
-            </Link>
-          </div>
-          ) : null}
-        </div>
-      </header>
+      <Masthead progress={progress} showNav={showElo} />
       {children}
       {/* Every route, not just the quiz: a long-lived profile tab deserves
           the update prompt as much as a long-lived game. */}
@@ -118,7 +78,7 @@ export function QuizSkeleton() {
   const firstRun = ready && progress.answered === 0;
   return (
     <Shell>
-      <main className="flex flex-1 flex-col pt-4" role="status" aria-busy="true">
+      <main className="flex flex-1 flex-col pt-5 sm:pt-8" role="status" aria-busy="true">
         <span className="sr-only">Loading questions…</span>
         {/* One grid cell, so the frame is as tall as the intro in every state
             and nothing below it moves when the words swap in. */}
@@ -131,28 +91,29 @@ export function QuizSkeleton() {
               {firstRun ? (
                 <FirstRunIntro />
               ) : (
-                <p className="label mt-2 mb-1 text-muted">Loading questions…</p>
+                <p className="label text-muted">Loading questions…</p>
               )}
             </div>
           ) : null}
         </div>
-        <div className="stagger pt-3" aria-hidden="true">
-          <div className="mt-3 flex flex-col gap-3">
-            <span className="block h-9 w-full bg-paper/[0.07] motion-safe:animate-pulse" />
+        {/* Two lines of the full-size question: 34 px each, bars inset to the text. */}
+        <div className="stagger" aria-hidden="true">
+          <div className="flex flex-col gap-1.5 py-[3px]">
+            <span className="block h-7 w-full bg-paper/[0.07] motion-safe:animate-pulse" />
             <span
-              className="block h-9 w-3/5 bg-paper/[0.07] motion-safe:animate-pulse"
+              className="block h-7 w-3/5 bg-paper/[0.07] motion-safe:animate-pulse"
               style={{ animationDelay: "0.15s" }}
             />
           </div>
         </div>
 
-        <ul className="stagger mt-8 flex flex-col gap-2" aria-hidden="true">
+        <ul className="stagger mt-5 flex flex-col gap-2 sm:mt-8" aria-hidden="true">
           {LETTERS.map((letter, i) => (
             <li
               key={letter}
-              className="flex w-full items-center gap-4 border border-ink-line px-4 py-3.5"
+              className="flex min-h-12 w-full items-center gap-3 border border-ink-line px-3.5 py-3 sm:gap-4 sm:px-4"
             >
-              <span className="label mt-0.5 w-4 shrink-0 opacity-60">{letter}</span>
+              <span className="label w-4 shrink-0 opacity-60">{letter}</span>
               <span
                 className="block h-4 bg-paper/[0.07] motion-safe:animate-pulse"
                 style={{
@@ -180,7 +141,7 @@ export function DoneListSkeleton() {
     <div role="status" aria-busy="true">
       <span className="sr-only">Loading done list…</span>
       <div aria-hidden="true">
-        <span className="mt-2 block h-16 w-40 bg-paper/[0.07] motion-safe:animate-pulse" />
+        <span className="mt-2 block h-14 w-40 sm:h-[4.5rem] bg-paper/[0.07] motion-safe:animate-pulse" />
         <span
           className="mt-4 block h-3 w-56 max-w-full bg-paper/[0.07] motion-safe:animate-pulse"
           style={{ animationDelay: "0.15s" }}

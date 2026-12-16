@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { questionStep } from "@/lib/design/tokens";
 import { sourceHref } from "@/lib/questions/source";
 import type { Question } from "@/lib/questions/schema";
 import { usePlaySession } from "@/lib/web/usePlaySession";
@@ -13,6 +14,16 @@ import { Reveal } from "./Reveal";
 import { SpentFrame } from "./SpentFrame";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { useQuizKeyboard } from "./useQuizKeyboard";
+
+/**
+ * The question's size by its length (#148), on a phone and from `sm` up.
+ * Written out so Tailwind sees every class.
+ */
+const QUESTION_CLASS = {
+  lg: "text-question-lg sm:text-question-wide-lg",
+  md: "text-question-md sm:text-question-wide-md",
+  sm: "text-question-sm sm:text-question-wide-sm",
+} as const;
 
 /**
  * The quiz screen. The play session (draw, pick, reveal, next, resume after a
@@ -60,37 +71,54 @@ export function Quiz({
     learnHref: sourceHref(current.source),
   });
 
+  const revealed = phase === "revealed";
+  const step = questionStep(current.text.length);
+
   return (
-    <div className="frame-x frame-t frame-b mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
+    <div className="frame-x frame-t mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
       <Masthead progress={progress} />
 
       {exhausted ? (
-        <SpentFrame
-          className="pt-6"
-          bank={fullBank}
-          categories={categories}
-          done={progress.completed}
-          onPlayEverything={onPlayEverything}
-        />
-      ) : (
-        <main className="flex flex-1 flex-col pt-4">
-          {progress.answered === 0 ? <FirstRunIntro /> : null}
-          <div key={current.id} className="stagger pt-3">
-            <h1 className="mt-3 font-display text-[1.75rem] leading-[1.25] text-balance sm:text-4xl">
-              {current.text}
-            </h1>
+        <>
+          <SpentFrame
+            className="pt-6"
+            bank={fullBank}
+            categories={categories}
+            done={progress.completed}
+            onPlayEverything={onPlayEverything}
+          />
+          <div className="frame-b">
+            <InstallBanner />
+            <UpdatePrompt />
           </div>
+        </>
+      ) : (
+        // Before a pick the screen ends in the usual bottom inset; after it, in
+        // the action bar, which brings its own (`Reveal`).
+        <main className={`flex flex-1 flex-col pt-5 sm:pt-8 ${revealed ? "" : "frame-b"}`}>
+          {progress.answered === 0 ? <FirstRunIntro /> : null}
+          <h1
+            key={current.id}
+            data-step={step}
+            className={`rise font-display text-balance ${QUESTION_CLASS[step]}`}
+          >
+            {current.text}
+          </h1>
 
           <OptionList
             question={current}
             shown={shown}
             picked={picked}
-            revealed={phase === "revealed"}
+            revealed={revealed}
             onPick={answer}
             optionRefs={optionRefs}
           />
 
-          {phase === "revealed" ? (
+          {/* Above the bar, so the bar stays the last thing on the screen. */}
+          <InstallBanner />
+          <UpdatePrompt />
+
+          {revealed ? (
             <Reveal
               key={`reveal-${current.id}`}
               question={current}
@@ -102,9 +130,6 @@ export function Quiz({
           ) : null}
         </main>
       )}
-
-      <InstallBanner />
-      <UpdatePrompt />
     </div>
   );
 }
