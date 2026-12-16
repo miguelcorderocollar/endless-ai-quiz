@@ -256,6 +256,13 @@ four reworded, so check both options before removing an id.
   not read files). Never write a count into the copy. It is guest-only and
   self-hosted like the rest of the web, and it is not in the worker's `ROUTES`.
 - Web progress is local only, because the web is guest-only (`docs/architecture.md`). Do not present it as an account, leaderboard, or shared result; accounts, server Elo and ranked play live in the app.
+- **"Get the app" (#117).** The profile always notes that progress lives in this
+  browser and rank in the app ("coming soon", linking to `/landing#apps`). The
+  dismissible "Get the app" card (after ten answers, beside the install row)
+  shows only when `GET_THE_APP.url` (`src/lib/web/getTheApp.ts`) is a real https
+  store listing; it is `null` until the Play listing exists (#132), and then the
+  card renders nothing and keeps no dismiss state. Never point it at an APK or
+  a dead link.
 - `src/lib/quiz` is the pure shared core: no framework import and no browser
   global (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`),
   both enforced by ESLint and proven by `src/lib/quiz/lintBoundary.test.ts`.
